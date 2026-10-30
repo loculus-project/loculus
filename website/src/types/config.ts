@@ -57,6 +57,38 @@ export const customDisplayTypes = z.enum([
     'variantReference',
 ]);
 
+/**
+ * A link to an external tool for the files of a file category whose names match `regex`.
+ * With `per: 'file'` (the default) a link is shown next to each matching file, and `__url__` and `__name__` in `url`
+ * are replaced with the URL-encoded file URL and name.
+ * With `per: 'entry'` one link is shown for all matching files of the entry, sorted by name, and `__url1__`,
+ * `__name1__`, `__url2__`, ... refer to the first, second, ... file. If `numberOfFiles` is set, the link is only
+ * shown when exactly that many files match (e.g. 2 for paired reads).
+ */
+export const fileLinkOut = z
+    .object({
+        name: z.string(),
+        url: z.string(),
+        regex: z.string().refine(
+            (regex) => {
+                try {
+                    new RegExp(regex);
+                    return true;
+                } catch {
+                    return false;
+                }
+            },
+            { message: 'Invalid regular expression' },
+        ),
+        per: z.enum(['file', 'entry']).optional(),
+        numberOfFiles: z.number().int().positive().optional(),
+    })
+    .refine((linkOut) => linkOut.numberOfFiles === undefined || linkOut.per === 'entry', {
+        message: "numberOfFiles can only be set for linkOuts with per: 'entry'",
+    });
+
+export type FileLinkOut = z.infer<typeof fileLinkOut>;
+
 export const customDisplay = z.object({
     type: customDisplayTypes,
     url: z.string().optional(),
@@ -199,6 +231,10 @@ export const fileCategory = z.object({
 
 export type FileCategory = z.infer<typeof fileCategory>;
 
+export const outputFileCategory = fileCategory.extend({
+    linkOuts: z.array(fileLinkOut).optional(),
+});
+
 export const submissionFiles = z.object({
     enabled: z.boolean(),
     categories: z.array(fileCategory).optional(),
@@ -215,7 +251,7 @@ export type SubmissionDataTypes = z.infer<typeof submissionDataTypesSchema>;
 export const schema = z.object({
     organismName: z.string(),
     image: z.string().optional(),
-    files: z.array(fileCategory).optional(),
+    files: z.array(outputFileCategory).optional(),
     metadata: z.array(metadata),
     metadataTemplate: z.array(z.string()).optional(),
     inputFields: z.array(inputField),

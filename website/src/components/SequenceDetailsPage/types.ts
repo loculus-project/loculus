@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import type { DataUseTermsHistoryEntry } from '../../types/backend.ts';
-import { customDisplay, metadataPossibleTypes } from '../../types/config.ts';
+import { customDisplay, fileLinkOut, metadataPossibleTypes } from '../../types/config.ts';
 import type { SequenceEntryHistory } from '../../types/lapis.ts';
 import type { SegmentReferenceSelections } from '../../utils/sequenceTypeHelpers.ts';
 
@@ -17,6 +17,7 @@ export const tableDataEntrySchema = z.object({
     value: z.union([z.string(), z.number(), z.boolean()]),
     header: z.string(),
     customDisplay: customDisplay.optional(),
+    fileLinkOuts: z.array(fileLinkOut).optional(),
     type: tableDataEntryTypeSchema,
     orderOnDetailsPage: z.number().optional(),
 });

@@ -70,3 +70,20 @@ describe('metadata comparison rows', () => {
         expect(result.unchangedFields.map(({ name }) => name)).toEqual(['same']);
     });
 });
+
+describe('getMetadataTableData', () => {
+    test('attaches the linkOuts of the matching file category', () => {
+        const linkOut = { name: 'View', regex: '\\.fastq$', url: 'https://tool.example.com/?url=__url__' };
+        const rows = getMetadataTableData(
+            [
+                { name: 'rawReads', type: 'string', customDisplay: { type: 'fileList' } },
+                { name: 'annotations', type: 'string', customDisplay: { type: 'fileList' } },
+            ],
+            { rawReads: '[]', annotations: '[]' },
+            [{ name: 'rawReads', linkOuts: [linkOut] }, { name: 'annotations' }],
+        );
+
+        expect(rows[0].fileLinkOuts).toEqual([linkOut]);
+        expect(rows[1]).not.toHaveProperty('fileLinkOuts');
+    });
+});

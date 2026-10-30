@@ -7,7 +7,7 @@ import { MutationStringContainers, SubstitutionsContainer, SubstitutionsContaine
 import { PlainValueDisplay } from './PlainValueDisplay.tsx';
 import { type TableDataEntry } from './types.ts';
 import { type DataUseTermsHistoryEntry } from '../../types/backend.ts';
-import type { MutationBadgeData } from '../../types/config.ts';
+import type { FileLinkOut, MutationBadgeData } from '../../types/config.ts';
 import type { FileEntry } from '../../types/lapis.ts';
 import type { ReferenceGenomesInfo } from '../../types/referencesGenomes.ts';
 import { getReferenceDisplayNameMap } from '../../utils/sequenceTypeHelpers.ts';
@@ -119,20 +119,82 @@ const VariantReferenceComponent: React.FC<{ jsonString: string; referenceGenomes
     return <>{referenceDisplayName ?? reference ?? 'N/A'}</>;
 };
 
-export const FileListComponent: React.FC<{ jsonString: string }> = ({ jsonString }) => {
+const FileLinkOutLink: React.FC<{ linkOut: FileLinkOut; url: string; title: string }> = ({ linkOut, url, title }) => (
+    <a href={url} target='_blank' rel='noopener noreferrer' className='underline text-primary-700' title={title}>
+        {linkOut.name}
+    </a>
+);
+
+const perFileLinkOutUrl = (urlTemplate: string, fileEntry: FileEntry) =>
+    urlTemplate
+        .replaceAll('__url__', encodeURIComponent(fileEntry.url))
+        .replaceAll('__name__', encodeURIComponent(fileEntry.name));
+
+// __url1__, __name1__, __url2__, ... refer to the files in order; missing files are replaced with nothing
+const perEntryLinkOutUrl = (urlTemplate: string, fileEntries: FileEntry[]) =>
+    urlTemplate.replace(/__(url|name)(\d+)__/g, (_, field: 'url' | 'name', index: string) => {
+        const position = Number(index) - 1;
+        return position >= 0 && position < fileEntries.length ? encodeURIComponent(fileEntries[position][field]) : '';
+    });
+
+const matchingFiles = (linkOut: FileLinkOut, fileEntries: FileEntry[]) => {
+    const regex = new RegExp(linkOut.regex);
+    return fileEntries.filter((fileEntry) => regex.test(fileEntry.name));
+};
+
+export const FileListComponent: React.FC<{ jsonString: string; fileLinkOuts?: FileLinkOut[] }> = ({
+    jsonString,
+    fileLinkOuts = [],
+}) => {
     const fileEntries = JSON.parse(jsonString) as FileEntry[];
+    const perFileLinkOuts = fileLinkOuts.filter((linkOut) => linkOut.per !== 'entry');
+    const perEntryLinks = fileLinkOuts
+        .filter((linkOut) => linkOut.per === 'entry')
+        .map((linkOut) => ({
+            linkOut,
+            files: matchingFiles(linkOut, fileEntries).sort((a, b) => a.name.localeCompare(b.name)),
+        }))
+        .filter(
+            ({ linkOut, files }) =>
+                files.length > 0 && (linkOut.numberOfFiles === undefined || files.length === linkOut.numberOfFiles),
+        );
 
     return (
-        <ul>
-            {fileEntries.map((fileEntry) => (
-                <li key={fileEntry.fileId}>
-                    <a href={fileEntry.url} className='underline mr-2'>
-                        {fileEntry.name}
-                    </a>
-                    <FileSizeComponent url={fileEntry.url} />
-                </li>
-            ))}
-        </ul>
+        <>
+            <ul>
+                {fileEntries.map((fileEntry) => (
+                    <li key={fileEntry.fileId}>
+                        <a href={fileEntry.url} className='underline mr-2'>
+                            {fileEntry.name}
+                        </a>
+                        <FileSizeComponent url={fileEntry.url} />
+                        {perFileLinkOuts
+                            .filter((linkOut) => matchingFiles(linkOut, [fileEntry]).length > 0)
+                            .map((linkOut, index) => (
+                                <span key={index} className='ml-2'>
+                                    <FileLinkOutLink
+                                        linkOut={linkOut}
+                                        url={perFileLinkOutUrl(linkOut.url, fileEntry)}
+                                        title={fileEntry.name}
+                                    />
+                                </span>
+                            ))}
+                    </li>
+                ))}
+            </ul>
+            {perEntryLinks.length > 0 && (
+                <div className='flex flex-wrap gap-x-3'>
+                    {perEntryLinks.map(({ linkOut, files }, index) => (
+                        <FileLinkOutLink
+                            key={index}
+                            linkOut={linkOut}
+                            url={perEntryLinkOutUrl(linkOut.url, files)}
+                            title={files.map((file) => file.name).join(' + ')}
+                        />
+                    ))}
+                </div>
+            )}
+        </>
     );
 };
 
@@ -254,7 +316,7 @@ const CustomDisplayComponent: React.FC<Props> = ({ data, dataUseTermsHistory, re
                     <VariantReferenceComponent jsonString={value} referenceGenomesInfo={referenceGenomesInfo} />
                 )}
                 {customDisplay?.type === 'fileList' && typeof value == 'string' && (
-                    <FileListComponent jsonString={value} />
+                    <FileListComponent jsonString={value} fileLinkOuts={data.fileLinkOuts} />
                 )}
             </div>
         </div>
