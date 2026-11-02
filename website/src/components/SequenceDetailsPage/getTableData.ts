@@ -3,6 +3,9 @@ import { err, ok, Result } from 'neverthrow';
 import { getMetadataTableData } from './getMetadataTableData.ts';
 import type { TableDataEntry } from './types.js';
 import { type ServerLapisApi } from '../../services/serverApi.ts';
+import { getNextcladeDatasets } from './getNextcladeDatasets.ts';
+import type { NextcladeDatasetInfo, TableDataEntry } from './types.js';
+import { type LapisClient } from '../../services/lapisClient.ts';
 import type { ProblemDetail } from '../../types/backend.ts';
 import {
     DEFAULT_AA_MUTATION_DETAILS_HEADER,
@@ -30,6 +33,7 @@ export type GetTableDataResult = {
     data: TableDataEntry[];
     isRevocation: boolean;
     segmentReferences?: SegmentReferenceSelections;
+    nextcladeDatasets: NextcladeDatasetInfo[];
 };
 
 export async function getTableData(
@@ -79,16 +83,17 @@ export async function getTableData(
                     }
                     const segmentReferences = schema.referenceIdentifierField
                         ? getSelectedReferences({
-                              referenceGenomesInfo,
-                              referenceIdentifierField: schema.referenceIdentifierField,
-                              state: data.details,
-                          })
+                            referenceGenomesInfo,
+                            referenceIdentifierField: schema.referenceIdentifierField,
+                            state: data.details,
+                        })
                         : undefined;
 
                     return ok({
                         data: toTableData(schema, referenceGenomesInfo, data),
                         isRevocation: isRevocationEntry(data.details),
                         segmentReferences,
+                        nextcladeDatasets: getNextcladeDatasets(referenceGenomesInfo, data.details),
                     });
                 }),
         );
