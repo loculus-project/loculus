@@ -273,7 +273,6 @@ class SeqSetCitationsDatabaseService(
             .orderBy(SeqSetRecordsTable.isFocal to SortOrder.DESC, SeqSetRecordsTable.accession to SortOrder.ASC)
             .map {
                 SeqSetRecord(
-                    seqSetRecordId = it[SeqSetRecordsTable.seqSetRecordId],
                     // The API returns "accession" or "accession.version", in the same format as submitted
                     accession = SeqSetRecordAccession(
                         it[SeqSetRecordsTable.accession],
