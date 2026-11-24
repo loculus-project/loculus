@@ -2,12 +2,14 @@ package org.loculus.backend.types
 
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Min
+import org.loculus.backend.service.query.QueryNode
 import org.springframework.core.convert.converter.Converter
 import org.springframework.stereotype.Component
 
 data class QueryParams(
     @field:Valid
     val organism: Organism,
+    val q: QueryNode?,
     @field:Min(0)
     val limit: Int?,
     @field:Min(0)
