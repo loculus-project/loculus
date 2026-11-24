@@ -5,7 +5,11 @@ import { authMiddleware } from './middleware/authMiddleware.ts';
 import { catchErrorMiddleware } from './middleware/catchErrorMiddleware.ts';
 import { organismValidatorMiddleware } from './middleware/organismValidatorMiddleware.ts';
 import { submissionPagesDisablingMiddleware } from './middleware/submissionPagesDisablingMiddleware.ts';
-import { routes } from './routes/routes.ts';
+import { installOutgoingRequestLogging, isRequestLoggingEnabled } from './utils/outgoingRequestLogger.ts';
+
+if (isRequestLoggingEnabled()) {
+    installOutgoingRequestLogging();
+}
 
 const websiteConfig = safeGetWebsiteConfig();
 const middlewares = [catchErrorMiddleware, organismValidatorMiddleware, authMiddleware];
