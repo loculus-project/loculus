@@ -112,7 +112,8 @@ reads, then reads it again to extract gzip-compressed temporary FASTA for Deacon
 The original BAM is preserved for deposition.
 
 Primary reads must have complete sequences and unique read-name/mate identifiers.
-Hard-clipped primaries are rejected.
+Hard-clipped primaries are rejected: hard clipping removes bases from the stored
+sequence, so a clipped human read could escape screening.
 
 Confirmed compression damage is reported as invalid input. Other samtools failures
 are reported as processing errors, including malformed BAM records beyond the

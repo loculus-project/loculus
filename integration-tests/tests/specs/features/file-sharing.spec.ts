@@ -39,6 +39,7 @@ const FILES_DOUBLE: Record<string, string> = {
     'file2.fastq.gz': EBOLA_SUDAN_SMALL_FASTQ(2),
 };
 const BAM_BYTES = readFileSync(join(__dirname, '../../test-data/valid.bam'));
+const CONTAMINATED_BAM_BYTES = readFileSync(join(__dirname, '../../test-data/contaminated.bam'));
 const FILES_BAM = { 'reads.bam': BAM_BYTES };
 
 // File cells can be formatted either as a list of file names,
@@ -153,9 +154,7 @@ const RAW_READS_FAILURES: { id: string; files: Record<string, string | Buffer>; 
         },
         {
             id: 'host-contaminated-bam',
-            files: {
-                'reads.bam': readFileSync(join(__dirname, '../../test-data/contaminated.bam')),
-            },
+            files: { 'reads.bam': CONTAMINATED_BAM_BYTES },
             error: /high proportion of human reads/i,
         },
         {

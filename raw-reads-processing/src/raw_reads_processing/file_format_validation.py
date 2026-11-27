@@ -211,6 +211,9 @@ def validate_file_numbers(file_format: FileFormat, file_names: list[FileName]) -
 
 GZIP_MAGIC = b"\x1f\x8b"
 _BAM_MAGIC = b"BAM\x01"
+_BGZF_EOF_BLOCK = bytes.fromhex(
+    "1f8b08040000000000ff0600424302001b0003000000000000000000"
+)
 
 
 def _is_gzip(path: Path) -> bool:
@@ -227,6 +230,8 @@ def _validate_bam_content(file_name: FileName, path: Path) -> None:
         ):
             if bam.read(len(_BAM_MAGIC)) != _BAM_MAGIC:
                 raise ValueError("Missing BAM magic")
+            raw.seek(max(0, path.stat().st_size - len(_BGZF_EOF_BLOCK)))
+            truncated = raw.read() != _BGZF_EOF_BLOCK
     except (ValueError, RuntimeError, struct.error, EOFError, zlib.error) as error:
         raise InvalidSubmission(
             error=Annotation(
@@ -241,6 +246,16 @@ def _validate_bam_content(file_name: FileName, path: Path) -> None:
         raise ProcessingFailure(
             f"Could not read BAM file '{file_name}': {error}"
         ) from error
+    if truncated:
+        raise InvalidSubmission(
+            error=Annotation(
+                fileNames=[file_name],
+                message=(
+                    f"File '{file_name}' is truncated: the BAM end-of-file marker is "
+                    "missing. Please upload the complete file."
+                ),
+            )
+        )
 
 
 def validate_compression(

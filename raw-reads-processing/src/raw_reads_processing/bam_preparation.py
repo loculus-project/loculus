@@ -18,10 +18,9 @@ from raw_reads_processing.errors import (
 
 logger = logging.getLogger(__name__)
 
+# Secondary (0x100) and supplementary (0x800) records repeat reads that already
+# have a primary record, so counting them would count reads twice.
 _ALTERNATIVE_ALIGNMENT_FLAGS = "0x900"
-_BGZF_EOF_BLOCK = bytes.fromhex(
-    "1f8b08040000000000ff0600424302001b0003000000000000000000"
-)
 
 
 @dataclass(frozen=True)
@@ -50,17 +49,6 @@ def _remaining_time(deadline: float) -> float:
     if remaining <= 0:
         raise subprocess.TimeoutExpired("samtools BAM preparation", 0)
     return remaining
-
-
-def _check_eof_marker(file_name: FileName, bam_path: Path) -> None:
-    with bam_path.open("rb") as handle:
-        handle.seek(max(0, bam_path.stat().st_size - len(_BGZF_EOF_BLOCK)))
-        if handle.read() != _BGZF_EOF_BLOCK:
-            raise _invalid_bam(
-                file_name,
-                "is truncated: the BAM end-of-file marker is missing. "
-                "Please upload the complete file.",
-            )
 
 
 def _check_bam_compression(
@@ -120,9 +108,12 @@ def _extract_fasta(
     deadline: float,
 ) -> None:
     first, second, singleton, unpaired = fasta_paths
+    # Primary records only, without hard clipping.
     view_args = [
         "samtools",
         "view",
+        "-@",
+        "2",
         "-u",
         "-F",
         _ALTERNATIVE_ALIGNMENT_FLAGS,
@@ -130,18 +121,25 @@ def _extract_fasta(
         "hclen == 0",
         str(bam_path),
     ]
+    # Puts both mates of a pair next to each other, which samtools fasta needs.
     collate_args = [
         "samtools",
         "collate",
+        "-@",
+        "2",
         "-u",
         "-O",
         "-T",
         str(directory / "collate"),
         "-",
     ]
+    # -1/-2 complete pairs, -s mates without a partner, -0 unpaired reads.
+    # -n keeps read names as they are, -c 1 is light gzip compression.
     fasta_args = [
         "samtools",
         "fasta",
+        "-@",
+        "2",
         "-n",
         "-F",
         _ALTERNATIVE_ALIGNMENT_FLAGS,
@@ -249,9 +247,8 @@ def prepare_bam_for_deacon(
     """Extract and count primary reads. The caller cleans up data_dir."""
     deadline = time.monotonic() + timeout_seconds
     try:
-        _check_eof_marker(file_name, bam_path)
         directory = Path(tempfile.mkdtemp(prefix="bam-reads-", dir=data_dir))
-        primary_args = ["view", "-c", "-F", _ALTERNATIVE_ALIGNMENT_FLAGS]
+        primary_args = ["view", "-@", "2", "-c", "-F", _ALTERNATIVE_ALIGNMENT_FLAGS]
         primary_count = int(
             _run_samtools(
                 [*primary_args, str(bam_path)], file_name, bam_path, deadline
@@ -272,6 +269,7 @@ def prepare_bam_for_deacon(
         )
         _extract_fasta(file_name, bam_path, directory, paths, deadline)
         counts = tuple(_fasta_read_count(path, file_name, deadline) for path in paths)
+        # samtools fasta drops records without an error, so the counts must match.
         if counts[0] != counts[1] or sum(counts) != primary_count:
             hard_clipped_count = int(
                 _run_samtools(

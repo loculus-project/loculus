@@ -3,7 +3,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import requests
-from urllib3.exceptions import HTTPError as Urllib3HTTPError
 
 from raw_reads_processing.bam_preparation import prepare_bam_for_deacon
 from raw_reads_processing.config import Config
@@ -41,16 +40,8 @@ def download_file(
         ) as response:
             response.raise_for_status()
             with save_path.open("wb") as f:
-                while True:
-                    deadline.remaining()
-                    # read1 returns available bytes instead of waiting for a full chunk.
-                    chunk = response.raw.read1(1024 * 1024, decode_content=True)
-                    deadline.remaining()
-                    if not chunk:
-                        break
-                    f.write(chunk)
-        deadline.remaining()
-    except (requests.RequestException, Urllib3HTTPError) as e:
+                f.writelines(response.iter_content(chunk_size=1024 * 1024))
+    except requests.RequestException as e:
         message = f"Error downloading file '{file.name}' from S3: {e}"
         logger.error(message)
         raise ProcessingFailure(message) from e
@@ -94,9 +85,19 @@ def validate_raw_reads_submission(
                     Path(tmp_dir),
                     deadline.remaining(config.bam_preparation_timeout_seconds),
                 )
-                validate_bam_with_deacon(prepared, tmp_dir, config, deadline)
+                validate_bam_with_deacon(
+                    prepared,
+                    tmp_dir,
+                    config,
+                    deadline.remaining(config.deacon_filter_timeout_seconds),
+                )
             else:
-                validate_with_deacon(local_files, tmp_dir, config, deadline)
+                validate_with_deacon(
+                    local_files,
+                    tmp_dir,
+                    config,
+                    deadline.remaining(config.deacon_filter_timeout_seconds),
+                )
             deadline.remaining()
     except ProcessingFailure:
         deadline.remaining()

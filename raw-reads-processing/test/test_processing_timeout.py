@@ -1,5 +1,5 @@
 # ruff: noqa: PLC0414
-from unittest.mock import MagicMock, Mock
+from unittest.mock import Mock
 
 import pytest
 from test_api import VALID_PAYLOAD
@@ -28,9 +28,8 @@ def test_stages_share_one_processing_budget(client, monkeypatch, extension, expi
         assert timeout == 9
         clock[0] += 4
 
-    def screen(files, directory, config, deadline):
-        expected = 5 if extension == "bam" else 9
-        assert deadline.remaining(config.deacon_filter_timeout_seconds) == expected
+    def screen(files, directory, config, timeout):
+        assert timeout == (5 if extension == "bam" else 9)
         if expire:
             clock[0] = 21
 
@@ -55,38 +54,9 @@ def test_stages_share_one_processing_budget(client, monkeypatch, extension, expi
         )
 
 
-def test_download_stops_when_total_budget_expires(client, monkeypatch):
+def test_deacon_receives_remaining_budget_after_sampling(client, monkeypatch, tmp_path):
     clock = [0]
     monkeypatch.setattr(deadline.time, "monotonic", lambda: clock[0])
-
-    def read_chunk(*args, **kwargs):
-        clock[0] += 16
-        return b"chunk"
-
-    response = MagicMock()
-    response.raw.read1.side_effect = read_chunk
-    request = MagicMock()
-    request.__enter__.return_value = response
-    monkeypatch.setattr(process_files.requests, "get", lambda *args, **kwargs: request)
-    readtools = Mock()
-    monkeypatch.setattr(process_files, "validate_with_readtools", readtools)
-
-    result = client.post("/process-files", json=VALID_PAYLOAD)
-
-    assert result.status_code == 500
-    assert result.json()["detail"] == "Raw-read processing timed out after 30 seconds."
-    readtools.assert_not_called()
-    assert response.raw.read1.call_count == 2
-    request.__exit__.assert_called_once()
-
-
-@pytest.mark.parametrize("bam", [False, True])
-def test_deacon_receives_remaining_budget_after_sampling(
-    client, monkeypatch, tmp_path, bam
-):
-    clock = [0]
-    monkeypatch.setattr(deadline.time, "monotonic", lambda: clock[0])
-    budget = deadline.ProcessingDeadline(5)
 
     def sample(*args, **kwargs):
         clock[0] += 2
@@ -99,12 +69,7 @@ def test_deacon_receives_remaining_budget_after_sampling(
     config = api.app.state.config
 
     with pytest.raises(ProcessingFailure, match="stopped"):
-        if bam:
-            prepared = PreparedBamReads("reads.bam", (DeaconInputBatch((path,), 1),), 1)
-            deacon.validate_bam_with_deacon(prepared, str(tmp_path), config, budget)
-        else:
-            deacon.validate_with_deacon(
-                {"reads.fastq.gz": path}, str(tmp_path), config, budget
-            )
+        prepared = PreparedBamReads("reads.bam", (DeaconInputBatch((path,), 1),), 1)
+        deacon.validate_bam_with_deacon(prepared, str(tmp_path), config, 5)
 
     assert runner.call_args.kwargs["timeout_seconds"] == 3

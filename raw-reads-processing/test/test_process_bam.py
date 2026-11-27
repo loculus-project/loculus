@@ -1,8 +1,7 @@
 # ruff: noqa: PLC0414
-import subprocess
-
 import pytest
 from test_api import client as client
+from test_bam_preparation import _bam
 from test_bam_preparation import samtools as samtools
 from test_deacon import (
     FIXTURES_DIR,
@@ -19,27 +18,28 @@ from test_deacon import (
 from raw_reads_processing import deacon, process_files
 
 
-@pytest.mark.usefixtures("readtools_jar", "samtools", "deacon_index")
+@pytest.mark.usefixtures("readtools_jar", "deacon_index")
 @pytest.mark.parametrize("contaminated", [False, True])
 def test_bam_api_with_real_readtools_samtools_and_deacon(
-    tmp_path, monkeypatch, client, contaminated
+    tmp_path, monkeypatch, client, samtools, contaminated
 ):
     sequence, quality = (
         _parse_fastq_records(FIXTURES_DIR / "test_small_1.fastq")[0]
         if contaminated
         else _random_read()
     )
-    sam = "@HD\tVN:1.6\n" + "".join(
-        f"{name}\t{flag}\t*\t0\t0\t*\t*\t0\t0\t{sequence}\t{quality}\n"
-        for name, flag in (("pair", 77), ("unpaired", 4), ("single", 77), ("pair", 141))
-    )
-    bam = tmp_path / "source.bam"
-    subprocess.run(
-        ["samtools", "view", "-b", "-o", str(bam)],
-        input=sam,
-        text=True,
-        check=True,
-        capture_output=True,
+    bam = _bam(
+        tmp_path,
+        samtools,
+        [
+            f"{name}\t{flag}\t*\t0\t0\t*\t*\t0\t0\t{sequence}\t{quality}"
+            for name, flag in (
+                ("pair", 77),
+                ("unpaired", 4),
+                ("single", 77),
+                ("pair", 141),
+            )
+        ],
     )
     original = bam.read_bytes()
     downloads = []

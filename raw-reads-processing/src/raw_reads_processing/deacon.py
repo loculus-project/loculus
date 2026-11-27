@@ -14,7 +14,6 @@ from xopen import xopen
 from raw_reads_processing.bam_preparation import PreparedBamReads
 from raw_reads_processing.config import Config
 from raw_reads_processing.datatypes import Annotation, DeaconSummary, FileName
-from raw_reads_processing.deadline import ProcessingDeadline
 from raw_reads_processing.errors import (
     DECOMPRESSION_ERRORS,
     FALSE_POSITIVE_HINT,
@@ -156,7 +155,7 @@ def run_deacon_filter(
     file_name_to_path: dict[FileName, Path],
     data_dir: str,
     config: Config,
-    processing_deadline: ProcessingDeadline | None = None,
+    timeout_seconds: float | None = None,
 ) -> DeaconSummary:
     deacon_a = _deacon_a_for_reads(file_name_to_path, config)
     return _run_deacon_filter(
@@ -166,9 +165,9 @@ def run_deacon_filter(
         deacon_a,
         config,
         timeout_seconds=(
-            processing_deadline.remaining(config.deacon_filter_timeout_seconds)
-            if processing_deadline is not None
-            else config.deacon_filter_timeout_seconds
+            config.deacon_filter_timeout_seconds
+            if timeout_seconds is None
+            else timeout_seconds
         ),
     )
 
@@ -283,13 +282,13 @@ def validate_with_deacon(
     files: dict[FileName, Path],
     data_dir: str,
     config: Config,
-    processing_deadline: ProcessingDeadline | None = None,
+    timeout_seconds: float | None = None,
 ):
     deacon_summary = run_deacon_filter(
         files,
         data_dir=data_dir,
         config=config,
-        processing_deadline=processing_deadline,
+        timeout_seconds=timeout_seconds,
     )
     _validate_deacon_summary(deacon_summary, list(files), config)
 
@@ -298,12 +297,14 @@ def validate_bam_with_deacon(
     prepared: PreparedBamReads,
     data_dir: str,
     config: Config,
-    processing_deadline: ProcessingDeadline | None = None,
+    timeout_seconds: float | None = None,
 ) -> None:
     """Screen all batches and apply QC thresholds to their combined counts."""
-    deadline = time.monotonic() + config.deacon_filter_timeout_seconds
-    if processing_deadline is not None:
-        deadline = min(deadline, processing_deadline.expires_at)
+    deadline = time.monotonic() + (
+        config.deacon_filter_timeout_seconds
+        if timeout_seconds is None
+        else timeout_seconds
+    )
     file_names = [prepared.original_file_name]
     if (
         not prepared.batches
@@ -348,11 +349,15 @@ def validate_bam_with_deacon(
         _remaining_deacon_time(deadline, file_names, config)
         summaries.append(summary)
 
+    _validate_deacon_summary(_merge_summaries(summaries), file_names, config)
+
+
+def _merge_summaries(summaries: list[DeaconSummary]) -> DeaconSummary:
     seqs_in = sum(summary.seqs_in for summary in summaries)
     seqs_out = sum(summary.seqs_out for summary in summaries)
     bp_in = sum(summary.bp_in for summary in summaries)
     bp_out = sum(summary.bp_out for summary in summaries)
-    deacon_summary = DeaconSummary(
+    return DeaconSummary(
         time=sum(summary.time for summary in summaries),
         seqs_in=seqs_in,
         seqs_out=seqs_out,
@@ -361,7 +366,6 @@ def validate_bam_with_deacon(
         bp_out=bp_out,
         bp_out_proportion=bp_out / bp_in,
     )
-    _validate_deacon_summary(deacon_summary, file_names, config)
 
 
 def _validate_deacon_summary(

@@ -321,6 +321,14 @@ def test_missing_bam_is_a_processing_failure(tmp_path):
         validate_compression({"reads.bam": tmp_path / "missing"}, FileFormat.BAM)
 
 
+def test_bam_without_eof_marker_is_rejected(tmp_path):
+    path = tmp_path / "stored"
+    path.write_bytes((FIXTURES_DIR / "valid.bam").read_bytes()[:-28])
+    with pytest.raises(InvalidSubmission) as error:
+        validate_compression({"reads.bam": path}, FileFormat.BAM)
+    assert "end-of-file marker" in error.value.error.message
+
+
 def test_invalid_gzip_body_is_reported_as_invalid_submission(tmp_path):
     path = tmp_path / "stored"
     path.write_bytes(GZIP_MAGIC + b"not really a gzip member")

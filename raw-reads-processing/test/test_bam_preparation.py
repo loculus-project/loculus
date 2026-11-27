@@ -20,8 +20,6 @@ from raw_reads_processing.file_format_validation import (
     validate_with_readtools,
 )
 
-FIXTURES_DIR = Path(__file__).parent / "fixtures"
-
 
 @pytest.fixture
 def samtools(request):
@@ -164,20 +162,6 @@ def test_corruption_after_readtools_sample_cannot_pass(tmp_path, samtools, corru
     validate_with_readtools({"corrupt.bam": bam}, FileFormat.BAM)
     with pytest.raises(expected):
         prepare_bam_for_deacon("corrupt.bam", bam, tmp_path, 30)
-
-
-def test_missing_eof_marker_is_rejected_before_samtools(tmp_path, monkeypatch):
-    valid = FIXTURES_DIR / "valid.bam"
-    assert bam_preparation._check_eof_marker("valid.bam", valid) is None
-    bam = tmp_path / "truncated.bam"
-    bam.write_bytes(valid.read_bytes()[:-28])
-    monkeypatch.setattr(
-        bam_preparation.subprocess,
-        "run",
-        lambda *args, **kwargs: pytest.fail("samtools must not run"),
-    )
-    with pytest.raises(InvalidSubmission, match="end-of-file marker"):
-        prepare_bam_for_deacon("truncated.bam", bam, tmp_path, 30)
 
 
 @pytest.mark.parametrize("stderr", ["", "invalid BAM", "no space left on device"])
