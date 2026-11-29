@@ -92,6 +92,24 @@ describe('FormattedText', () => {
         expect(link!.getAttribute('href')).toBe('https://example.com');
     });
 
+    it('renders a URL in parentheses as a link', () => {
+        const textContent = 'Find valid hosts in NCBI Taxonomy (https://example.com/taxonomy/). NOTE';
+        const { container } = render(<FormattedText text={textContent} formatLinks />);
+        expect(container.textContent).toBe(textContent);
+        const link = container.querySelector('a');
+        expect(link).not.toBeNull();
+        expect(link!.getAttribute('href')).toBe('https://example.com/taxonomy/');
+    });
+
+    it('keeps a closing parenthesis only if the URL also contains the opening one', () => {
+        const textContent = 'See (https://example.com/a_(b)) or (see https://example.com/c)';
+        const { container } = render(<FormattedText text={textContent} formatLinks />);
+        expect(container.textContent).toBe(textContent);
+        const links = container.querySelectorAll('a');
+        expect(links[0].getAttribute('href')).toBe('https://example.com/a_(b)');
+        expect(links[1].getAttribute('href')).toBe('https://example.com/c');
+    });
+
     it('does not strip punctuation that is part of the URL path', () => {
         const textContent = 'See https://example.com/path.html for details';
         const { container } = render(<FormattedText text={textContent} formatLinks />);

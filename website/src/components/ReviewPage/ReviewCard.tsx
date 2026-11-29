@@ -25,6 +25,7 @@ import { createAuthorizationHeader } from '../../utils/createAuthorizationHeader
 import { displayMetadataField } from '../../utils/displayMetadataField.ts';
 import { getAccessionVersionString } from '../../utils/extractAccessionVersion.ts';
 import { Button } from '../common/Button';
+import { TextWithLinks } from '../common/FormattedText';
 import { Spinner } from '../common/Spinner';
 import BiTrash from '~icons/bi/trash';
 import ClarityNoteEditLine from '~icons/clarity/note-edit-line';
@@ -367,7 +368,7 @@ const Errors: FC<ErrorsProps> = ({ errors, accession, metadataDisplayNames }) =>
                                 data-tooltip-id={'error-tooltip-' + accession + '-' + uniqueKey}
                             >
                                 <span className='sr-only'>Error: </span>
-                                {processedFieldName}: {error.message}
+                                {processedFieldName}: <TextWithLinks text={error.message} />
                             </p>
                             <CustomTooltip
                                 id={'error-tooltip-' + accession + '-' + uniqueKey}
@@ -400,7 +401,7 @@ const Warnings: FC<WarningsProps> = ({ warnings, accession }) => {
                             data-testid='processing-warning'
                         >
                             <span className='sr-only'>Warning: </span>
-                            {processedFieldName}: {warning.message}
+                            {processedFieldName}: <TextWithLinks text={warning.message} />
                         </p>
                     );
                 })}
