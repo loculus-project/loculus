@@ -372,7 +372,10 @@ const Errors: FC<ErrorsProps> = ({ errors, accession, metadataDisplayNames }) =>
                                 data-tooltip-id={'error-tooltip-' + accession + '-' + uniqueKey}
                             >
                                 <span className='sr-only'>Error: </span>
-                                <span className='block font-semibold text-red-600'>{processedFieldName}</span>
+                                <span className='block font-semibold text-red-600'>
+                                    {processedFieldName}
+                                    <span className='sr-only'>: </span>
+                                </span>
                                 <TextWithLinks text={error.message} />
                             </p>
                             <CustomTooltip
@@ -409,7 +412,10 @@ const Warnings: FC<WarningsProps> = ({ warnings, accession, metadataDisplayNames
                             data-testid='processing-warning'
                         >
                             <span className='sr-only'>Warning: </span>
-                            <span className='block font-semibold text-yellow-700'>{processedFieldName}</span>
+                            <span className='block font-semibold text-yellow-700'>
+                                {processedFieldName}
+                                <span className='sr-only'>: </span>
+                            </span>
                             <TextWithLinks text={warning.message} />
                         </p>
                     );

@@ -37,7 +37,7 @@ export const TextWithLinks = ({ text }: { text: string }): ReactNode => {
             return (
                 <Fragment key={i}>
                     {before}
-                    <a href={url} className='text-primary-600' target='_blank' rel='noopener noreferrer'>
+                    <a href={url} className='text-primary-600 underline' target='_blank' rel='noopener noreferrer'>
                         {url}
                     </a>
                     {after}

@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { FormattedText } from './FormattedText';
+import { FormattedText, TextWithLinks } from './FormattedText';
 
 describe('FormattedText', () => {
     it('renders plain text without backticks as-is', () => {
@@ -108,6 +108,14 @@ describe('FormattedText', () => {
         const links = container.querySelectorAll('a');
         expect(links[0].getAttribute('href')).toBe('https://example.com/a_(b)');
         expect(links[1].getAttribute('href')).toBe('https://example.com/c');
+    });
+
+    it('keeps backticks as text in TextWithLinks', () => {
+        const textContent = 'Field `host` see https://example.com';
+        const { container } = render(<TextWithLinks text={textContent} />);
+        expect(container.textContent).toBe(textContent);
+        expect(container.querySelector('code')).toBeNull();
+        expect(container.querySelector('a')!.getAttribute('href')).toBe('https://example.com');
     });
 
     it('does not strip punctuation that is part of the URL path', () => {
