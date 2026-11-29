@@ -4,7 +4,6 @@ import os
 import statistics
 import subprocess
 from pathlib import Path
-from typing import cast
 
 from Bio.SeqIO.QualityIO import FastqGeneralIterator
 from xopen import xopen
@@ -195,12 +194,18 @@ def _percent(share: float) -> str:
     return "<0.01%" if share > 0 and text == "0.00%" else text
 
 
+def _exceeded_limits(
+    deacon_summary: DeaconSummary, config: Config
+) -> tuple[bool, bool]:
+    return (
+        deacon_summary.seqs_out_proportion > config.deacon_max_host_reads_proportion,
+        deacon_summary.bp_out > config.deacon_max_host_bp,
+    )
+
+
 def deacon_message(deacon_summary: DeaconSummary, config: Config) -> str:
     intro = "Our QC pipeline identified reads that map to the human genome. "
-    reads_exceeded = (
-        deacon_summary.seqs_out_proportion > config.deacon_max_host_reads_proportion
-    )
-    bp_exceeded = deacon_summary.bp_out > config.deacon_max_host_bp
+    reads_exceeded, bp_exceeded = _exceeded_limits(deacon_summary, config)
     details = (
         f"Found: {deacon_summary.seqs_out:,} of {deacon_summary.seqs_in:,} reads "
         f"({_percent(deacon_summary.seqs_out_proportion)}, "
@@ -219,22 +224,19 @@ def deacon_message(deacon_summary: DeaconSummary, config: Config) -> str:
 
 
 def log_deacon_summary(deacon_summary: DeaconSummary, config: Config) -> None:
-    reads_ok = deacon_summary.seqs_out_proportion <= cast(
-        float, config.deacon_max_host_reads_proportion
-    )
-    bp_ok = deacon_summary.bp_out <= cast(int, config.deacon_max_host_bp)
-    status = "passed" if reads_ok and bp_ok else "failed"
+    reads_exceeded, bp_exceeded = _exceeded_limits(deacon_summary, config)
+    status = "failed" if reads_exceeded or bp_exceeded else "passed"
 
     logger.info(
         f"Deacon filter {status} in {deacon_summary.time:.2f}s: "
         f"reads {deacon_summary.seqs_out}/{deacon_summary.seqs_in} "
         f"({deacon_summary.seqs_out_proportion:.2%}, "
         f"threshold {config.deacon_max_host_reads_proportion:.2%}) "
-        f"[{'OK' if reads_ok else 'EXCEEDED'}], "
+        f"[{'EXCEEDED' if reads_exceeded else 'OK'}], "
         f"bp {deacon_summary.bp_out}/{deacon_summary.bp_in} "
         f"({deacon_summary.bp_out_proportion:.2%}, "
         f"threshold {config.deacon_max_host_bp} bp) "
-        f"[{'OK' if bp_ok else 'EXCEEDED'}] mapped to the human genome."
+        f"[{'EXCEEDED' if bp_exceeded else 'OK'}] mapped to the human genome."
     )
 
 
@@ -246,9 +248,7 @@ def validate_with_deacon(files: dict[FileName, Path], data_dir: str, config: Con
     )
     log_deacon_summary(deacon_summary, config)
 
-    if deacon_summary.seqs_out_proportion > cast(
-        float, config.deacon_max_host_reads_proportion
-    ) or deacon_summary.bp_out > cast(int, config.deacon_max_host_bp):
+    if any(_exceeded_limits(deacon_summary, config)):
         raise InvalidSubmission(
             Annotation(
                 fileNames=list(files.keys()),

@@ -166,7 +166,7 @@ def test_host_reads_above_threshold_is_an_error(tmp_path):
     )
     with pytest.raises(InvalidSubmission) as exc_info:
         process_files.validate_raw_reads_submission(_config(), files)
-    assert deacon_module.DEACON_ERROR_PROMPT in exc_info.value.error.message
+    assert exc_info.value.error.message.endswith(deacon_module.DEACON_ERROR_PROMPT)
     assert (
         "3 of 4 reads (75.00%, limit 5.00%, exceeded)" in exc_info.value.error.message
     )
