@@ -141,7 +141,7 @@ const RAW_READS_FAILURES: { id: string; files: Record<string, string | Buffer>; 
         {
             id: 'host-contaminated',
             files: { 'reads.fastq.gz': contaminatedReads() },
-            error: /high proportion of human reads/i,
+            error: /too many human reads/i,
         },
         {
             id: 'bam-renamed-as-fastq',

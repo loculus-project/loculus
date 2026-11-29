@@ -184,18 +184,38 @@ def run_deacon_filter(
         raise ProcessingFailure(message) from error
 
 
-# TODO: Add a link to the documentation for removing host reads
 DEACON_ERROR_PROMPT = (
-    "We cannot accept files with a high proportion of human reads, as they may contain "
-    "sensitive human genetic information. Please remove host reads from your data and resubmit. "
-    "Please see our documentation for more information on how to remove host reads from your data."
+    "We cannot accept files with too many human reads, as they may contain "
+    "sensitive human genetic information. Please remove host reads from your data and resubmit."
 )
 
 
-def deacon_message() -> str:
+def _percent(share: float) -> str:
+    text = f"{share:.2%}"
+    return "<0.01%" if share > 0 and text == "0.00%" else text
+
+
+def deacon_message(deacon_summary: DeaconSummary, config: Config) -> str:
     intro = "Our QC pipeline identified reads that map to the human genome. "
+    reads_exceeded = (
+        deacon_summary.seqs_out_proportion > config.deacon_max_host_reads_proportion
+    )
+    bp_exceeded = deacon_summary.bp_out > config.deacon_max_host_bp
+    details = (
+        f"Found: {deacon_summary.seqs_out:,} of {deacon_summary.seqs_in:,} reads "
+        f"({_percent(deacon_summary.seqs_out_proportion)}, "
+        f"limit {_percent(config.deacon_max_host_reads_proportion)}"
+        f"{', exceeded' if reads_exceeded else ''}) "
+        f"and {deacon_summary.bp_out:,} base pairs "
+        f"(limit {config.deacon_max_host_bp:,}{', exceeded' if bp_exceeded else ''}). "
+    )
     prompt = DEACON_ERROR_PROMPT
-    return intro + prompt
+    docs = (
+        f" See {config.host_read_removal_docs_url} for how to remove host reads."
+        if config.host_read_removal_docs_url
+        else ""
+    )
+    return intro + details + prompt + docs
 
 
 def log_deacon_summary(deacon_summary: DeaconSummary, config: Config) -> None:
@@ -232,6 +252,6 @@ def validate_with_deacon(files: dict[FileName, Path], data_dir: str, config: Con
         raise InvalidSubmission(
             Annotation(
                 fileNames=list(files.keys()),
-                message=deacon_message(),
+                message=deacon_message(deacon_summary, config),
             )
         )
