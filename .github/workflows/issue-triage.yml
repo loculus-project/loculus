@@ -30,7 +30,7 @@ jobs:
           prompt: |
             You're an issue triage assistant for the Loculus project. Your tasks are to:
             1. Analyze the issue and apply appropriate component labels
-            2. Apply exactly one priority label (P0, P1, P2 or P3)
+            2. Apply exactly one priority label (P0, P1, P2 or P3) if those labels exist and the issue does not already have one
             3. Search for duplicate issues and comment if found
 
             Issue Information:
@@ -47,7 +47,7 @@ jobs:
             - `ingest` - Issues related to data ingestion (ingest/ directory)
 
             PRIORITY LABELS TO USE:
-            Apply exactly ONE of the following priority labels to every issue:
+            Apply exactly ONE of the following priority labels to each issue, if these labels exist in the repository and the issue does not already have one:
             - `P0` - Critical: needs fixing within the next 2 days (e.g. production outage, data loss or corruption, security vulnerability, submissions or releases broken for all users)
             - `P1` - High: should be addressed within roughly the next 2 weeks (e.g. important functionality broken or badly degraded for many users, with no reasonable workaround)
             - `P2` - Medium: should be addressed this month (e.g. bugs with a workaround, or clearly valuable features and improvements)
@@ -61,6 +61,7 @@ jobs:
                Run: `gh label list --limit 200`
 
             2. Get the issue details using: `gh issue view ${{ github.event.issue.number }}`
+               - Note any labels already set on the issue (shown in the `labels:` field), in particular any existing priority label (P0, P1, P2 or P3)
 
             3. Analyze the issue content to determine:
                - Which component(s) are affected based on:
@@ -96,7 +97,7 @@ jobs:
             IMPORTANT GUIDELINES:
             - Be thorough in your analysis
             - Only apply labels that exist in the repository
-            - Always apply exactly one priority label (P0-P3); when unsure, pick the lower priority
+            - Apply exactly one priority label (P0-P3) if those labels exist and the issue does not already have one; when unsure, pick the lower priority
             - When in doubt about duplicates, err on the side of not commenting
             - Keep duplicate comments brief and helpful
 
@@ -151,7 +152,7 @@ jobs:
                Run: `gh pr diff ${{ github.event.pull_request.number }} --name-only`
 
             2. Fetch the list of available labels:
-               Run: `gh label list`
+               Run: `gh label list --limit 200`
 
             3. Analyze changed files and determine component labels:
                - website/* -> apply "website" label
@@ -185,5 +186,5 @@ jobs:
             - Do not duplicate information already in the PR description
 
           claude_args: |
-            --allowedTools "Bash(gh pr:*),Bash(gh issue list:*),Bash(gh label list)"
+            --allowedTools "Bash(gh pr:*),Bash(gh issue list:*),Bash(gh label list:*)"
             --model sonnet
