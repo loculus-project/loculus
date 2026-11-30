@@ -83,9 +83,8 @@ const validateSeqSetRecords = makeEndpoint({
                 .optional(),
         },
     ],
-    response: z.object({
-        valid: z.boolean(),
-    }),
+    // The backend answers 200 with an empty body when the records are valid and an error otherwise.
+    response: z.unknown(),
     errors: [notAuthorizedError],
 });
 
