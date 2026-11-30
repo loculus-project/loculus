@@ -3,6 +3,7 @@ import { type FC } from 'react';
 import { InputField as InputFieldComponent, type Row } from './InputField.tsx';
 import type { InputField } from '../../types/config.ts';
 import { InputFieldTooltip } from '../Submission/InputFieldTooltip.tsx';
+import { TextWithLinks } from '../common/FormattedText.tsx';
 import { HoverTooltip } from '../common/HoverTooltip.tsx';
 import WarningAmberIcon from '~icons/ic/baseline-warning-amber';
 import DangerousTwoToneIcon from '~icons/ic/twotone-dangerous';
@@ -76,12 +77,12 @@ export const EditableDataRow: FC<EditableRowProps> = ({ inputField, row, onChang
                     <td className='text-xs'>
                         {row.errors.map((error) => (
                             <div key={error} className='text-red-600'>
-                                {error}
+                                <TextWithLinks text={error} />
                             </div>
                         ))}
                         {row.warnings.map((warning) => (
                             <div key={warning} className='text-yellow-600'>
-                                {warning}
+                                <TextWithLinks text={warning} />
                             </div>
                         ))}
                     </td>
