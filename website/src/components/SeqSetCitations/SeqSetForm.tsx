@@ -1,5 +1,5 @@
 import { capitalCase } from 'change-case';
-import { type FC, type FormEvent, useState, useEffect } from 'react';
+import { type FC, type FormEvent, useState, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 
 import { getClientLogger } from '../../clientLogger';
@@ -44,11 +44,14 @@ export const SeqSetForm: FC<SeqSetFormProps> = ({ clientConfig, accessToken, edi
         clientConfig,
         accessToken,
         (message) => toast.error(message, { position: 'top-center', autoClose: false }),
-        setSeqSetRecordValidation,
-        setRecordValidationState,
     );
 
+    // Bumped on every input change so responses to requests for older input are ignored.
+    const latestValidationRequest = useRef(0);
+
     useEffect(() => {
+        const requestId = ++latestValidationRequest.current;
+        const isLatestRequest = () => requestId === latestValidationRequest.current;
         const validationDelay = setTimeout(() => {
             const seqSetRecords = [
                 ...deserializeAccessionInput(focalAccessionsInput, true),
@@ -59,7 +62,22 @@ export const SeqSetForm: FC<SeqSetFormProps> = ({ clientConfig, accessToken, edi
                 setRecordValidationState('idle');
                 return;
             }
-            validateSeqSetRecords(seqSetRecords);
+            validateSeqSetRecords(seqSetRecords, {
+                onSuccess: () => {
+                    if (!isLatestRequest()) return;
+                    setSeqSetRecordValidation('');
+                    setRecordValidationState('valid');
+                },
+                onError: (error) => {
+                    if (!isLatestRequest()) return;
+                    setRecordValidationState('invalid');
+                    void logger.info(`Failed to validate seqSet records. Error: '${JSON.stringify(error)}'`);
+                    if (error instanceof AxiosError && error.response?.data !== undefined) {
+                        const responseData = error.response.data as ProblemDetail;
+                        setSeqSetRecordValidation(`${responseData.title}. ${responseData.detail}`);
+                    }
+                },
+            });
         }, 1000);
         return () => clearTimeout(validationDelay);
     }, [focalAccessionsInput, backgroundAccessionsInput, validateSeqSetRecords]);

@@ -31,6 +31,7 @@ export class SeqSetPage {
     async createSeqSet(input: SeqSetFormInput) {
         await this.openCreateDialog();
         await this.fillSeqSetForm(input);
+        await this.expectRecordsValid();
         await this.submitSeqSetForm();
     }
 
