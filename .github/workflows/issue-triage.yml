@@ -83,7 +83,8 @@ jobs:
                - If no component is clearly identifiable, do not apply component labels
 
             6. Apply the priority label in a separate command:
-               - Run: `gh issue edit ${{ github.event.issue.number }} --add-label "P2"` (replace P2 with the chosen priority)
+               - If the issue already has a priority label (P0, P1, P2 or P3), skip this step and keep the existing one
+               - Otherwise run: `gh issue edit ${{ github.event.issue.number }} --add-label "P2"` (replace P2 with the chosen priority)
                - Apply exactly one priority label, never more than one
                - If the priority labels do not exist in the repository, skip this step
 
