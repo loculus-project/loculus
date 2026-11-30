@@ -110,6 +110,12 @@ describe('FormattedText', () => {
         expect(links[1].getAttribute('href')).toBe('https://example.com/c');
     });
 
+    it('ends a link at a line break', () => {
+        const { container } = render(<TextWithLinks text={'See https://example.com/docs\nnext line'} />);
+        expect(container.textContent).toBe('See https://example.com/docs\nnext line');
+        expect(container.querySelector('a')!.getAttribute('href')).toBe('https://example.com/docs');
+    });
+
     it('keeps backticks as text in TextWithLinks', () => {
         const textContent = 'Field `host` see https://example.com';
         const { container } = render(<TextWithLinks text={textContent} />);

@@ -28,23 +28,20 @@ const splitUrl = (word: string): [string, string, string] | undefined => {
 export const TextWithLinks = ({ text }: { text: string }): ReactNode => {
     if (!text.includes('http://') && !text.includes('https://')) return text;
 
-    const inputParts = text.split(' ');
-    return inputParts
-        .map((part, i) => {
-            const urlParts = splitUrl(part);
-            if (urlParts === undefined) return part;
-            const [before, url, after] = urlParts;
-            return (
-                <Fragment key={i}>
-                    {before}
-                    <a href={url} className='text-primary-600 underline' target='_blank' rel='noopener noreferrer'>
-                        {url}
-                    </a>
-                    {after}
-                </Fragment>
-            );
-        })
-        .flatMap((part, i) => (i < inputParts.length - 1 ? [part, ' '] : part));
+    return text.split(/(\s+)/).map((part, i) => {
+        const urlParts = splitUrl(part);
+        if (urlParts === undefined) return part;
+        const [before, url, after] = urlParts;
+        return (
+            <Fragment key={i}>
+                {before}
+                <a href={url} className='text-primary-600 underline' target='_blank' rel='noopener noreferrer'>
+                    {url}
+                </a>
+                {after}
+            </Fragment>
+        );
+    });
 };
 
 /**
