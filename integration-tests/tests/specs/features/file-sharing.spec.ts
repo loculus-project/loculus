@@ -141,7 +141,7 @@ const RAW_READS_FAILURES: { id: string; files: Record<string, string | Buffer>; 
         {
             id: 'host-contaminated',
             files: { 'reads.fastq.gz': contaminatedReads() },
-            error: /too many human reads/i,
+            error: /reads that map to the human genome/i,
         },
         {
             id: 'bam-renamed-as-fastq',

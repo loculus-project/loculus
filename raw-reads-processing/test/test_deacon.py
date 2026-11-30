@@ -167,9 +167,7 @@ def test_host_reads_above_threshold_is_an_error(tmp_path):
     with pytest.raises(InvalidSubmission) as exc_info:
         process_files.validate_raw_reads_submission(_config(), files)
     assert exc_info.value.error.message.endswith(deacon_module.DEACON_ERROR_PROMPT)
-    assert (
-        "3 of 4 reads (75.00%, limit 5.00%, exceeded)" in exc_info.value.error.message
-    )
+    assert "Found: 3 reads (75.00%)" in exc_info.value.error.message
 
 
 @pytest.mark.usefixtures("mock_downstream", "deacon_index")
@@ -189,7 +187,7 @@ def test_host_reads_at_or_below_threshold_passes(tmp_path):
     assert result is None  # no error raised
 
 
-def test_deacon_message_states_measured_values_and_exceeded_limit():
+def test_deacon_message_states_measured_values_without_limits():
     summary = DeaconSummary(
         time=1.0,
         seqs_in=100000000,
@@ -200,18 +198,15 @@ def test_deacon_message_states_measured_values_and_exceeded_limit():
         bp_out_proportion=0.000027,
     )
     config = _config().model_copy(
-        update={
-            "deacon_max_host_reads_proportion": 0.1,
-            "deacon_max_host_bp": 300000,
-            "host_read_removal_docs_url": "https://example.org/dehost",
-        }
+        update={"host_read_removal_docs_url": "https://example.org/dehost"}
     )
 
     message = deacon_module.deacon_message(summary, config)
 
-    assert "2,700 of 100,000,000 reads (<0.01%, limit 10.00%)" in message
-    assert "405,000 base pairs (limit 300,000, exceeded)" in message
-    assert message.endswith(
+    assert message == (
+        "Our QC pipeline identified reads that map to the human genome. "
+        "Found: 2,700 reads (<0.01%) and 405,000 base pairs. "
+        f"{deacon_module.DEACON_ERROR_PROMPT} "
         "See https://example.org/dehost for how to remove host reads."
     )
 

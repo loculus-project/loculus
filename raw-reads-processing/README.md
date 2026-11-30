@@ -96,7 +96,7 @@ We compare the results against two configured thresholds:
 - `deacon_max_host_bp` — absolute number of host base pairs
 
 Exceeding either threshold is a hard error (`DEACON_ERROR_PROMPT`). The error states the measured
-values and which threshold was exceeded. Set `host_read_removal_docs_url` (under
+values, not the thresholds. Set `host_read_removal_docs_url` (under
 `rawReadsProcessingService.rawReadsProcessingConfig` in the Helm values) to add a link to
 instructions for removing host reads.
 
