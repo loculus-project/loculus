@@ -95,7 +95,10 @@ We compare the results against two configured thresholds:
 - `deacon_max_host_reads_proportion` — proportion of reads mapping to the host genome
 - `deacon_max_host_bp` — absolute number of host base pairs
 
-Exceeding either threshold is a hard error (`DEACON_ERROR_PROMPT`).
+Exceeding either threshold is a hard error (`DEACON_ERROR_PROMPT`). The error states the measured
+values, not the thresholds. Set `host_read_removal_docs_url` (under
+`rawReadsProcessingService.rawReadsProcessingConfig` in the Helm values) to add a link to
+instructions for removing host reads.
 
 The index is expected at `/data/deacon.idx` by default; set `DEACON_INDEX_PATH` to point at a
 different location, e.g. for local development:

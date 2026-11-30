@@ -184,18 +184,31 @@ def run_deacon_filter(
         raise ProcessingFailure(message) from error
 
 
-# TODO: Add a link to the documentation for removing host reads
 DEACON_ERROR_PROMPT = (
-    "We cannot accept files with a high proportion of human reads, as they may contain "
-    "sensitive human genetic information. Please remove host reads from your data and resubmit. "
-    "Please see our documentation for more information on how to remove host reads from your data."
+    "Submitters must ensure that sensitive human data is not uploaded. "
+    "Please ensure you have removed human reads from your data and resubmit."
 )
 
 
-def deacon_message() -> str:
+def _percent(share: float) -> str:
+    text = f"{share:.2%}"
+    return "<0.01%" if share > 0 and text == "0.00%" else text
+
+
+def deacon_message(deacon_summary: DeaconSummary, config: Config) -> str:
     intro = "Our QC pipeline identified reads that map to the human genome. "
+    details = (
+        f"Found: {deacon_summary.seqs_out:,} reads "
+        f"({_percent(deacon_summary.seqs_out_proportion)}) "
+        f"and {deacon_summary.bp_out:,} base pairs. "
+    )
     prompt = DEACON_ERROR_PROMPT
-    return intro + prompt
+    docs = (
+        f" See {config.host_read_removal_docs_url} for how to remove host reads."
+        if config.host_read_removal_docs_url
+        else ""
+    )
+    return intro + details + prompt + docs
 
 
 def log_deacon_summary(deacon_summary: DeaconSummary, config: Config) -> None:
@@ -232,6 +245,6 @@ def validate_with_deacon(files: dict[FileName, Path], data_dir: str, config: Con
         raise InvalidSubmission(
             Annotation(
                 fileNames=list(files.keys()),
-                message=deacon_message(),
+                message=deacon_message(deacon_summary, config),
             )
         )

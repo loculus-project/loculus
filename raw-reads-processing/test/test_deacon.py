@@ -10,6 +10,7 @@ from raw_reads_processing import deacon as deacon_module
 from raw_reads_processing import process_files
 from raw_reads_processing.config import Config
 from raw_reads_processing.datatypes import (
+    DeaconSummary,
     FileIdAndNameAndReadUrl,
     RequestWithFiles,
 )
@@ -165,7 +166,8 @@ def test_host_reads_above_threshold_is_an_error(tmp_path):
     )
     with pytest.raises(InvalidSubmission) as exc_info:
         process_files.validate_raw_reads_submission(_config(), files)
-    assert deacon_module.DEACON_ERROR_PROMPT in exc_info.value.error.message
+    assert exc_info.value.error.message.endswith(deacon_module.DEACON_ERROR_PROMPT)
+    assert "Found: 3 reads (75.00%)" in exc_info.value.error.message
 
 
 @pytest.mark.usefixtures("mock_downstream", "deacon_index")
@@ -183,6 +185,30 @@ def test_host_reads_at_or_below_threshold_passes(tmp_path):
     )
     result = process_files.validate_raw_reads_submission(_config(), files)
     assert result is None  # no error raised
+
+
+def test_deacon_message_states_measured_values_without_limits():
+    summary = DeaconSummary(
+        time=1.0,
+        seqs_in=100000000,
+        seqs_out=2700,
+        seqs_out_proportion=0.000027,
+        bp_in=15000000000,
+        bp_out=405000,
+        bp_out_proportion=0.000027,
+    )
+    config = _config().model_copy(
+        update={"host_read_removal_docs_url": "https://example.org/dehost"}
+    )
+
+    message = deacon_module.deacon_message(summary, config)
+
+    assert message == (
+        "Our QC pipeline identified reads that map to the human genome. "
+        "Found: 2,700 reads (<0.01%) and 405,000 base pairs. "
+        f"{deacon_module.DEACON_ERROR_PROMPT} "
+        "See https://example.org/dehost for how to remove host reads."
+    )
 
 
 def _write_fastq_gz_crlf(path: Path, records: list[tuple[str, str]]) -> None:
