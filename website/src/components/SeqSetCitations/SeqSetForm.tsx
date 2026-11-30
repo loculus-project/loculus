@@ -281,8 +281,10 @@ function useActionHooks(
         {
             onSuccess: () => {
                 setSeqSetRecordValidation('');
+                setRecordValidationState('valid');
             },
             onError: async (error) => {
+                setRecordValidationState('invalid');
                 await logger.info(`Failed to validate seqSet records. Error: '${JSON.stringify(error)})}'`);
                 if (error instanceof AxiosError && error.response?.data !== undefined) {
                     const responseData = error.response.data as ProblemDetail;
