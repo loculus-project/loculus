@@ -14,6 +14,12 @@ import { Spinner } from '../common/Spinner';
 
 const logger = getClientLogger('SeqSetForm');
 
+/**
+ * Not shown to users. Exposed as a data attribute so tests can wait for the validation result,
+ * since a successful validation doesn't change anything visible.
+ */
+type RecordValidationState = 'idle' | 'pending' | 'valid' | 'invalid';
+
 type SeqSetFormProps = {
     clientConfig: ClientConfig;
     accessToken: string;
@@ -30,12 +36,16 @@ export const SeqSetForm: FC<SeqSetFormProps> = ({ clientConfig, accessToken, edi
         serializeSeqSetRecords(editSeqSetRecords, false),
     );
     const [seqSetRecordValidation, setSeqSetRecordValidation] = useState('');
+    const [recordValidationState, setRecordValidationState] = useState<RecordValidationState>(
+        editSeqSetRecords !== undefined && editSeqSetRecords.length > 0 ? 'pending' : 'idle',
+    );
 
     const { createSeqSet, updateSeqSet, validateSeqSetRecords, isPending } = useActionHooks(
         clientConfig,
         accessToken,
         (message) => toast.error(message, { position: 'top-center', autoClose: false }),
         setSeqSetRecordValidation,
+        setRecordValidationState,
     );
 
     useEffect(() => {
@@ -46,6 +56,7 @@ export const SeqSetForm: FC<SeqSetFormProps> = ({ clientConfig, accessToken, edi
             ];
             if (seqSetRecords.length === 0) {
                 setSeqSetRecordValidation('');
+                setRecordValidationState('idle');
                 return;
             }
             validateSeqSetRecords(seqSetRecords);
@@ -54,6 +65,7 @@ export const SeqSetForm: FC<SeqSetFormProps> = ({ clientConfig, accessToken, edi
     }, [focalAccessionsInput, backgroundAccessionsInput, validateSeqSetRecords]);
 
     const setAccessionInput = (accessionInput: string, isFocal: boolean) => {
+        setRecordValidationState('pending');
         if (isFocal) {
             setFocalAccessionsInput(accessionInput);
         } else {
@@ -185,7 +197,11 @@ export const SeqSetForm: FC<SeqSetFormProps> = ({ clientConfig, accessToken, edi
                 <h1 className='text-lg font-semibold py-4'>Accessions</h1>
                 {renderAccessionInputField(true)}
                 {renderAccessionInputField(false)}
-                <div className='max-w-md w-full'>
+                <div
+                    className='max-w-md w-full'
+                    data-testid='seqset-record-validation'
+                    data-validation-state={recordValidationState}
+                >
                     {seqSetRecordValidation !== '' ? (
                         <p className='pb-4 text-red-500 text-sm italic'>{seqSetRecordValidation}</p>
                     ) : null}
@@ -217,6 +233,7 @@ function useActionHooks(
     accessToken: string,
     openErrorFeedback: (message: string) => void,
     setSeqSetRecordValidation: (message: string) => void,
+    setRecordValidationState: (state: RecordValidationState) => void,
 ) {
     const context = { clientConfig, accessToken };
     const create = useBackendMutation(context, 'createSeqSet', {

@@ -69,14 +69,12 @@ test.describe('SeqSet management', () => {
         await seqSetPage.gotoList();
         await seqSetPage.openCreateDialog();
 
-        const validation = seqSetPage.waitForRecordValidation(accession);
         await seqSetPage.fillSeqSetForm({
             name: seqSetName,
             description: seqSetDescription,
             focalAccessions: [accession],
         });
-        const validationResponse = await validation;
-        expect(validationResponse.ok()).toBe(true);
+        await seqSetPage.expectRecordsValid();
 
         // A successful validation must not leave an error behind that disables saving
         await expect(page.getByText(/Unexpected response from/)).toHaveCount(0);
