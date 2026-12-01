@@ -103,7 +103,7 @@ jobs:
 
           claude_args: |
             --allowedTools "Bash(gh issue:*),Bash(gh label list:*)"
-            --model claude-sonnet-4-5-20250929
+            --model sonnet
 
   label-pr:
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
