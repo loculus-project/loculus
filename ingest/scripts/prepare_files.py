@@ -10,7 +10,11 @@ import click
 import orjsonl
 import requests
 import yaml
+from loculus_client import JointInsdcAccession, LoculusAccession, SubmissionId
 
+# Map of current submissionId to the loculus accessions it would revoke
+# and their previous joint INSDC accessions (see compare_hashes.SequenceUpdateManager.revoke)
+ToRevoke = dict[SubmissionId, dict[LoculusAccession, JointInsdcAccession]]
 
 @dataclass
 class Config:
@@ -48,7 +52,7 @@ def notify(config: Config, text: str):
     logger.warn(text)
 
 
-def revocation_notification(config: Config, to_revoke: dict[str, dict[str, str]]):
+def revocation_notification(config: Config, to_revoke: ToRevoke):
     """Send slack notification with revocation details"""
     text = (
         f"{config.backend_url}: Ingest pipeline wants to add the following sequences"
@@ -102,9 +106,11 @@ def main(
         relevant_config = {key: full_config[key] for key in Config.__annotations__}
         config = Config(**relevant_config)
 
-    to_submit: set[str] = set(json.load(open(to_submit_path, encoding="utf-8")))
-    to_revise: dict[str, str] = json.load(open(to_revise_path, encoding="utf-8"))
-    to_revoke: dict[str, dict[str, str]] = json.load(open(to_revoke_path, encoding="utf-8"))
+    to_submit: set[SubmissionId] = set(json.load(open(to_submit_path, encoding="utf-8")))
+    to_revise: dict[SubmissionId, LoculusAccession] = json.load(
+        open(to_revise_path, encoding="utf-8")
+    )
+    to_revoke: ToRevoke = json.load(open(to_revoke_path, encoding="utf-8"))
 
     submit_ids = set()
     revise_ids = set()
