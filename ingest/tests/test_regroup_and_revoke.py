@@ -1,20 +1,14 @@
 from __future__ import annotations
 
 import dataclasses
-import importlib.util
 import json
 from pathlib import Path
 
+import loculus_client
 import pandas as pd
 import pytest
 import yaml
 from Bio import SeqIO
-
-SCRIPT_PATH = Path(__file__).parents[1] / "scripts" / "loculus_client.py"
-SPEC = importlib.util.spec_from_file_location("loculus_client", SCRIPT_PATH)
-loculus_client = importlib.util.module_from_spec(SPEC)
-assert SPEC.loader is not None
-SPEC.loader.exec_module(loculus_client)
 
 INGEST_DIR = Path(__file__).parents[1]
 # Checked-in output of the CCHF test pipeline (see test_ingest.test_snakemake). It holds a
