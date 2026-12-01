@@ -103,7 +103,7 @@ def main(
         config = Config(**relevant_config)
 
     to_submit: set[str] = set(json.load(open(to_submit_path, encoding="utf-8")))
-    to_revise: set[str] = set(json.load(open(to_revise_path, encoding="utf-8")))
+    to_revise: dict[str, str] = json.load(open(to_revise_path, encoding="utf-8"))
     to_revoke: dict[str, dict[str, str]] = json.load(open(to_revoke_path, encoding="utf-8"))
 
     submit_ids = set()
