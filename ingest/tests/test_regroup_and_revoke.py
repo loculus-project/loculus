@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-import test_ingest
 import yaml
 from Bio import SeqIO
 
@@ -17,11 +16,16 @@ loculus_client = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(loculus_client)
 
-EXPECTED_OUTPUT_DIR = Path("tests/expected_output_cchf")
-RESULTS_DIR = Path("results")
-REVOKE_METADATA = RESULTS_DIR / "metadata_to_submit_prior_to_revoke.tsv"
-REVOKE_SEQUENCES = RESULTS_DIR / "sequences_to_submit_prior_to_revoke.fasta"
-REVOKE_MAP = RESULTS_DIR / "to_revoke.json"
+INGEST_DIR = Path(__file__).parents[1]
+# Checked-in output of the CCHF test pipeline (see test_ingest.test_snakemake). It holds a
+# single regrouped record whose new joint accession (KX013462.1.L/KX013463.1.M/KX013464.1.S)
+# replaces two old Loculus groups (LOC_0000VF8 and LOC_0000VF9).
+EXPECTED_OUTPUT_DIR = INGEST_DIR / "tests" / "expected_output_cchf"
+REVOKE_METADATA = EXPECTED_OUTPUT_DIR / "metadata_to_submit_prior_to_revoke.tsv"
+REVOKE_SEQUENCES = EXPECTED_OUTPUT_DIR / "sequences_to_submit_prior_to_revoke.fasta"
+REVOKE_MAP = EXPECTED_OUTPUT_DIR / "to_revoke.json"
+DEFAULT_CONFIG = INGEST_DIR / "config" / "defaults.yaml"
+CCHF_CONFIG = INGEST_DIR / "tests" / "config_cchf" / "config.yaml"
 
 
 class FakeResponse:
@@ -36,24 +40,12 @@ class FakeResponse:
         return self._payload
 
 
-@pytest.fixture(scope="module")
-def cchf_pipeline():
-    """Run the ingest pipeline on the CCHF test data far enough to produce the
-    metadata / sequences / to_revoke.json that feed ``regroup_and_revoke``.
-
-    The CCHF fixture yields a single regrouped record whose new joint accession
-    (``KX013462.1.L/KX013463.1.M/KX013464.1.S``) replaces two old Loculus groups
-    (``LOC_0000VF8`` and ``LOC_0000VF9``); see tests/expected_output_cchf/to_revoke.json.
-    """
-    test_ingest.prepare_compare_hashes_inputs()
-    test_ingest.run_snakemake("compare_hashes")
-    test_ingest.run_snakemake("prepare_files")
-
-
 def load_config(**overrides):
-    """Build a Config from the pipeline-generated results/config.yaml, exactly as
-    call_loculus.py does, optionally overriding individual fields."""
-    full_config = yaml.safe_load((RESULTS_DIR / "config.yaml").read_text(encoding="utf-8"))
+    """Build a Config the way the Snakefile builds results/config.yaml (CCHF test config
+    layered over the defaults), optionally overriding individual fields."""
+    full_config = yaml.safe_load(DEFAULT_CONFIG.read_text(encoding="utf-8"))
+    full_config.update(yaml.safe_load(CCHF_CONFIG.read_text(encoding="utf-8")))
+    full_config["segmented"] = len(full_config["nucleotide_sequences"]) > 1
     fields = {
         f.name: full_config.get(f.name, []) for f in dataclasses.fields(loculus_client.Config)
     }
@@ -173,12 +165,10 @@ def assert_submit_batches(batches: list[SubmitBatch], expected_sizes: list[int])
     return seen_ids
 
 
-def test_regroup_and_revoke_on_cchf_fixture(cchf_pipeline, monkeypatch):
-    """Feed the real CCHF pipeline output straight into regroup_and_revoke: the one
+def test_regroup_and_revoke_on_cchf_fixture(monkeypatch):
+    """Feed the CCHF pipeline output straight into regroup_and_revoke: the one
     regrouped record must revoke both old Loculus groups, each pointing at the new
     accession."""
-    assert test_ingest.compare_json_files(REVOKE_MAP, EXPECTED_OUTPUT_DIR / "to_revoke.json")
-
     to_revoke = json.loads(REVOKE_MAP.read_text(encoding="utf-8"))
     (submission_id,) = to_revoke
     old_accessions = set(to_revoke[submission_id])
@@ -195,7 +185,7 @@ def test_regroup_and_revoke_on_cchf_fixture(cchf_pipeline, monkeypatch):
     assert len(responses) == len(old_accessions)
 
 
-def test_regroup_and_revoke_spans_multiple_submit_batches(cchf_pipeline, tmp_path, monkeypatch):
+def test_regroup_and_revoke_spans_multiple_submit_batches(tmp_path, monkeypatch):
     """Replicate the CCHF revoke record into three and force more than one submit
     batch: every submissionId in the revoke map must still resolve to its new
     accession (regression test for the bug where only the last batch's submit
@@ -223,7 +213,7 @@ def test_regroup_and_revoke_spans_multiple_submit_batches(cchf_pipeline, tmp_pat
     assert backend.slack_posts == []
 
 
-def test_regroup_and_revoke_aborts_when_new_accession_missing(cchf_pipeline, tmp_path, monkeypatch):
+def test_regroup_and_revoke_aborts_when_new_accession_missing(tmp_path, monkeypatch):
     """If the submit response does not contain a new accession for every submissionId
     in the revoke map, nothing should be revoked."""
     group_ids = ["grpA", "grpB"]
