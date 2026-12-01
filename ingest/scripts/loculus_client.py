@@ -415,7 +415,11 @@ def regroup_and_revoke(metadata, sequences, map, config: Config, group_id):
             "old and new sequence groups are not left inconsistent."
         )
         logger.error(msg)
-        requests.post(config.slack_hook, data=json.dumps({"text": msg}), timeout=60)
+        if config.slack_hook:
+            try:
+                requests.post(config.slack_hook, data=json.dumps({"text": msg}), timeout=60)
+            except requests.RequestException as e:
+                logger.error(f"Error sending message to Slack: {e}")
         raise ValueError(msg)
 
     old_to_new_loculus_keys: dict[
