@@ -16,6 +16,17 @@ import requests
 logger = logging.getLogger(__name__)
 
 
+InsdcAccession = str  # one per segment
+JointInsdcAccession = str  # for single segmented this is equal to the InsdcAccession,
+# for multi-segmented it is a concatenation of the base INSDC accessions of all segments
+# with their segment, e.g. "ABC123.S/ABC123.M/ABC123.L" for segments S, M, L
+LoculusAccession = str  # one per sample, potentially multiple segments
+SubmissionId = str  # used to link metadata entries to fasta entries,
+# historically the same as the JointInsdcAccession with the INSDC version
+# e.g. "ABC123.1.S/ABC123.2.M/ABC123.1.L" for segments S, M, L
+Status = str
+
+
 @dataclass(kw_only=True)
 class ApproveConfig:
     """The minimal config the approve path needs: just enough to authenticate
