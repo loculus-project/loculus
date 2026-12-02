@@ -51,7 +51,7 @@ siloImport:
   pollIntervalSeconds: 30
 ingestLimitSeconds: 1800
 getSubmissionListLimitSeconds: 600
-preprocessingTimeout: 600
+preprocessingTimeout: 900
 accessionPrefix: "LOC_"
 dateFieldForGroupGraph: null
 zstdCompressionLevel: 10
@@ -2888,7 +2888,7 @@ images:
     pullPolicy: Always
   deaconIndex:
     repository: "ghcr.io/loculus-project/deacon-index"
-    tag: "2026-08-28-13-33@sha256:13cbc6bf729136973ed744616522598b658351a27086b0797218090cd2197637"
+    tag: "2026-12-02-14-29@sha256:73583f7d6f4b013f1c5767aa95a55513d1a1e737134d52936f41fe0af9f23b6b"
     pullPolicy: IfNotPresent
   postgres:
     repository: "ghcr.io/loculus-project/mirror/postgres"
@@ -2997,6 +2997,7 @@ enaDeposition:
   rawReadsMetadataField: rawReads
   configFile: {}
 rawReadsProcessingService:
+  raw_reads_processing_service_timeout_seconds: 600
   raw_reads_processing_service_url: http://loculus-raw-reads-processing:5000
 subdomainSeparator: "-"
 enableServiceMonitor: false
