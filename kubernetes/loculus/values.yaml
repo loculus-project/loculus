@@ -1791,7 +1791,6 @@ defaultOrganismConfig: &defaultOrganismConfig
       configFile: &preprocessingConfigFile
         log_level: DEBUG
         batch_size: 100
-        ncbi_accession_allow_list_url: https://raw.githubusercontent.com/loculus-project/loculus/reject-ncbi-accessions/kubernetes/loculus/ncbi_accession_allow_list_PREVIEW_TEST.tsv
         create_embl_file: true
         segments:
           - name: main
