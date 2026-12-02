@@ -7,13 +7,12 @@ export const allowConsoleError = (test: { info: () => TestInfo }, description: s
 
 export const test = base.extend({
     page: async ({ page, browserName }, use, testInfo) => {
-        // The `server` and `content-type` headers tell whether the ingress or the service itself answered
         const failedResponses: string[] = [];
         const handleResponse = (response: Response) => {
             if (response.status() >= 400) {
                 const { server, 'content-type': contentType } = response.headers();
                 failedResponses.push(
-                    `${response.request().method()} ${response.url()} -> ${response.status()} (server: ${server ?? '-'}, content-type: ${contentType ?? '-'})`,
+                    `${new Date().toISOString()} ${response.request().method()} ${response.url()} -> ${response.status()} (server: ${server ?? '-'}, content-type: ${contentType ?? '-'})`,
                 );
             }
         };
