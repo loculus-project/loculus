@@ -1,8 +1,7 @@
 import z from 'zod';
 
-import { apiPath, sendRequest } from './apiRequest.ts';
+import { apiPath, ProblemDetailError, sendRequest } from './apiRequest.ts';
 import { type RequestOptions } from './backendApi.ts';
-import { ProblemDetailError } from './result.ts';
 import {
     ACCESSION_FIELD,
     ACCESSION_VERSION_FIELD,
