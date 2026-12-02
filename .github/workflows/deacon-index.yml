@@ -93,8 +93,11 @@ jobs:
         run: |
           s3cmd put "${INDEX_VERSIONED}" s3://loculus-public/deacon-index/"${INDEX_VERSIONED}"
 
-          s3cmd cp s3://loculus-public/deacon-index/"${INDEX_VERSIONED}" \
-            s3://loculus-public/deacon-index/"${INDEX_LATEST}"
+          # Upload the file a second time instead of doing a server-side
+          # `s3cmd cp` (this turns into a multipart copy and Hetzner can timeout)
+          # A regular `put` sends each part in its own short request,
+          # and s3cmd retries failed parts.
+          s3cmd put "${INDEX_VERSIONED}" s3://loculus-public/deacon-index/"${INDEX_LATEST}"
 
   notify_on_success:
     needs: build-and-upload
