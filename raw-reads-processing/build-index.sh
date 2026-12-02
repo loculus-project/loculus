@@ -5,6 +5,8 @@ PATHOPLEXUS_URL="https://pathoplexus.org"
 LAPIS_URL="https://lapis.pathoplexus.org"
 
 KMER_LEN=31
+# kdust threshold above panhuman's c8 (0.80) so 1-bp-mutated (GGAAT)n repeats are dropped
+COMPLEXITY_THRESHOLD=0.93
 
 usage() {
     echo "Usage: $0 -o <output-index>" >&2
@@ -41,6 +43,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT INT TERM
 
 TEMP_INDEX="$TMP_DIR/deacon_human_kdust_filtered.idx"
 TEMP_MASK="$TMP_DIR/viral_mask.idx"
+TEMP_DIFFED="$TMP_DIR/deacon_diffed.idx"
 COMBINED_FASTA="$TMP_DIR/combined.fasta"
 
 mkdir -p "$(dirname "$OUTPUT_FILE")"
@@ -82,6 +85,12 @@ deacon index \
 deacon index \
     diff "$TEMP_INDEX" \
     "$TEMP_MASK" \
+    -o "$TEMP_DIFFED"
+
+deacon index \
+    filter \
+    -c "$COMPLEXITY_THRESHOLD" \
+    "$TEMP_DIFFED" \
     -o "$OUTPUT_FILE"
 
 echo "Output written to: $OUTPUT_FILE"
