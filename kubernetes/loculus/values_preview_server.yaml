@@ -175,7 +175,6 @@ defaultOrganisms:
         - name: annotations
           displayName: Annotations
   west-nile: *fileSharingOrganismDefaults
-  dummy-organism: *fileSharingOrganismDefaults
   not-aligned-organism: *fileSharingOrganismDefaults
   cchf: *fileSharingOrganismDefaults
   cchf-multi-ref: *fileSharingOrganismDefaults

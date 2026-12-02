@@ -2025,17 +2025,23 @@ defaultOrganisms:
                 sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/west-nile/env.fasta]]"
               - name: prM
                 sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/west-nile/prM.fasta]]"
-  dummy-organism:
+  dummy-organism-with-files:
     schema:
-      submissionDataTypes: *defaultSubmissionDataTypes
-      image: "/images/organisms/mpox_small.jpg"
-      organismName: "Test Dummy Organism"
-      metadataTemplate:
-        - country
-        - date
-      metadata: &dummyMetadata
-        - name: date
-          displayName: Date
+      image: "/images/organisms/hmpv.jpg"
+      organismName: "Test organism (with files)"
+      submissionDataTypes:
+        consensusSequences: false
+        files:
+          enabled: true
+          categories:
+            - name: rawReads
+              displayName: Raw reads
+      files:
+        - name: rawReads
+          displayName: Raw reads
+      metadata:
+        - name: sampleCollectionDate
+          displayName: Collection date
           type: date
           initiallyVisible: true
           header: "Collection Details"
@@ -2046,8 +2052,8 @@ defaultOrganisms:
           generateIndex: true
           autocomplete: true
           header: "Collection Details"
-        - name: country
-          displayName: Country
+        - name: geoLocCountry
+          displayName: Collection country
           initiallyVisible: true
           type: string
           generateIndex: true
@@ -2071,6 +2077,10 @@ defaultOrganisms:
           type: string
           autocomplete: true
           header: "Collection Details"
+        - name: authors
+          displayName: Authors
+          type: string
+          header: Authors
         - name: lineage
           displayName: Lineage
           isSequenceFilter: true
@@ -2101,72 +2111,11 @@ defaultOrganisms:
           hideInSearchResultsTable: true
       website:
         tableColumns:
-          - country
+          - geoLocCountry
           - division
-          - date
-          - pangoLineage
+          - sampleCollectionDate
         defaultOrder: descending
-        defaultOrderBy: date
-    preprocessing:
-      - version: 2
-        image: ghcr.io/loculus-project/preprocessing-dummy
-        args:
-          - "--watch"
-          - "--withWarnings"
-          - "--withErrors"
-          - "--randomWarnError"
-    referenceGenomes:
-      - name: main
-        references:
-          - name: singleReference
-            sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/reference.fasta]]"
-            genes:
-              - name: E
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/E.fasta]]"
-              - name: M
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/M.fasta]]"
-              - name: "N"
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/N.fasta]]"
-              - name: ORF1a
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/ORF1a.fasta]]"
-              - name: ORF1b
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/ORF1b.fasta]]"
-              - name: ORF3a
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/ORF3a.fasta]]"
-              - name: ORF6
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/ORF6.fasta]]"
-              - name: ORF7a
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/ORF7a.fasta]]"
-              - name: ORF7b
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/ORF7b.fasta]]"
-              - name: ORF8
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/ORF8.fasta]]"
-              - name: ORF9b
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/ORF9b.fasta]]"
-              - name: S
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/S.fasta]]"
-  dummy-organism-with-files:
-    schema:
-      image: "/images/organisms/hmpv.jpg"
-      organismName: "Test organism (with files)"
-      submissionDataTypes:
-        consensusSequences: false
-        files:
-          enabled: true
-          categories:
-            - name: rawReads
-              displayName: Raw reads
-      files:
-        - name: rawReads
-          displayName: Raw reads
-      metadata: *dummyMetadata
-      website:
-        tableColumns:
-          - country
-          - division
-          - date
-        defaultOrder: descending
-        defaultOrderBy: date
+        defaultOrderBy: sampleCollectionDate
     preprocessing:
       - version: 1
         image: ghcr.io/loculus-project/preprocessing-dummy
@@ -2181,8 +2130,8 @@ defaultOrganisms:
       image: "/images/organisms/rsv.jpg"
       organismName: "Test organism (without alignment)"
       metadata:
-        - name: date
-          displayName: Date
+        - name: sampleCollectionDate
+          displayName: Collection date
           type: date
           initiallyVisible: true
           header: "Collection Details"
@@ -2190,7 +2139,7 @@ defaultOrganisms:
           preprocessing:
             function: parse_and_assert_past_date
             inputs:
-              date: date
+              date: sampleCollectionDate
         - name: lineage
           isSequenceFilter: true
           initiallyVisible: true
@@ -2221,8 +2170,8 @@ defaultOrganisms:
           generateIndex: true
           autocomplete: true
           header: "Collection Details"
-        - name: country
-          displayName: Country
+        - name: geoLocCountry
+          displayName: Collection country
           initiallyVisible: true
           type: string
           generateIndex: true
@@ -2241,13 +2190,17 @@ defaultOrganisms:
           type: string
           autocomplete: true
           header: "Collection Details"
+        - name: authors
+          displayName: Authors
+          type: string
+          header: Authors
       website:
         tableColumns:
-          - country
+          - geoLocCountry
           - division
-          - date
+          - sampleCollectionDate
         defaultOrder: descending
-        defaultOrderBy: date
+        defaultOrderBy: sampleCollectionDate
     preprocessing:
       - version: 4
         image: ghcr.io/loculus-project/preprocessing-nextclade

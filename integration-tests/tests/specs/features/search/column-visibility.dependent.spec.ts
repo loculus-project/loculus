@@ -12,7 +12,7 @@ test.describe('Column Visibility', () => {
     test('should show possibly-visible columns and hide always-hidden ones in the customization modal', async ({
         page,
     }) => {
-        await searchPage.navigateToVirus('Test Dummy Organism');
+        await searchPage.navigateToVirus('Test organism (with files)');
         await page.getByText('Customize columns').click();
 
         await page.getByRole('checkbox', { name: 'Pango lineage' }).waitFor();
