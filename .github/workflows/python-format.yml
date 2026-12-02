@@ -5,6 +5,7 @@ on:
       - "**/*.py"
       - "**/pyproject.toml"
       - "**/ruff.toml"
+      - ".pre-commit-config.yaml"
       - ".github/workflows/python-format.yml"
   push:
     branches:
@@ -21,6 +22,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
-      # Each file is checked against its nearest ruff config, as in the per-project jobs.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+      # Runs the ruff-format hook from .pre-commit-config.yaml, so CI uses the hook's
+      # ruff version. Each file is checked against its nearest ruff config.
       - name: Run ruff format check
-        run: uvx ruff@0.17.6 format --diff . # keep all ruff pins in sync: git grep -n "keep all ruff pins in sync"
+        run: uvx pre-commit run ruff-format --all-files --show-diff-on-failure
