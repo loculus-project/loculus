@@ -193,6 +193,15 @@ updates:
         update-types:
           - "minor"
           - "patch"
+  - package-ecosystem: conda
+    directory: taxonomy/ncbi_tax_download
+    schedule:
+      interval: weekly
+    groups:
+      minorAndPatch:
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: pip
     directory: loculus-silo
     schedule:
@@ -202,3 +211,10 @@ updates:
         update-types:
           - "minor"
           - "patch"
+  # Bumps the ruff hook rev in .pre-commit-config.yaml (kept in step with the ruff pin
+  # in ena-submission/environment.yml). The environment ruff pins arrive through each
+  # directory's own Dependabot PR.
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
