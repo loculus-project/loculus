@@ -1,4 +1,3 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useMemo, useState, type FC } from 'react';
 
 import { OffCanvasOverlay } from '../OffCanvasOverlay.tsx';
@@ -140,7 +139,6 @@ export const SearchForm = ({
 
     visibleFields.sort((a, b) => getSearchDisplayOrder(a) - getSearchDisplayOrder(b));
 
-    const [queryClient] = useState(() => new QueryClient());
     const [isFieldSelectorOpen, setIsFieldSelectorOpen] = useState(false);
     const [isAdvancedOptionsOpen, setIsAdvancedOptionsOpen] = useState(false);
     const { isOpen: isMobileOpen, close: closeOnMobile, toggle: toggleMobileOpen } = useOffCanvas();
@@ -288,7 +286,7 @@ export const SearchForm = ({
     );
 
     return (
-        <QueryClientProvider client={queryClient}>
+        <>
             <div className='md:hidden'>
                 <Button onClick={toggleMobileOpen} variant='outline' className='w-full'>
                     <MaterialSymbolsTune className='mr-1.5 h-4 w-4' aria-hidden='true' />
@@ -415,7 +413,7 @@ export const SearchForm = ({
                     </div>
                 </div>
             </div>
-        </QueryClientProvider>
+        </>
     );
 };
 
