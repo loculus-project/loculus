@@ -31,7 +31,7 @@ dev = [
     "pytest-mock>=3.11",
     "black>=23.0",
     "mypy>=1.5",
-    "ruff>=0.1",
+    "ruff==0.17.6", # keep all ruff pins in sync: git grep -n "keep all ruff pins in sync"
 ]
 
 [tool.ruff]

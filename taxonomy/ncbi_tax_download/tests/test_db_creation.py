@@ -3,6 +3,7 @@ from io import BytesIO
 from pathlib import Path
 
 import pytest
+
 from ncbi_tax_download.ncbi import (
     create_taxonomy_df,
     extract_names_df,
