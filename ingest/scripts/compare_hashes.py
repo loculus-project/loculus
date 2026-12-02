@@ -11,26 +11,22 @@ import orjsonl
 import pandas as pd
 import requests
 import yaml
-from loculus_client import Config, get_submitted
+from loculus_client import (
+    Config,
+    InsdcAccession,
+    JointInsdcAccession,
+    LoculusAccession,
+    Status,
+    SubmissionId,
+    get_submitted,
+)
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(
-    encoding="utf-8",
     level=logging.DEBUG,
     format="%(asctime)s %(levelname)8s (%(filename)20s:%(lineno)4d) - %(message)s ",
     datefmt="%H:%M:%S",
 )
-
-
-InsdcAccession = str  # one per segment
-JointInsdcAccession = str  # for single segmented this is equal to the InsdcAccession,
-# for multi-segmented it is a concatenation of the base INSDC accessions all segments with their segment
-# e.g. "ABC123.S/ABC123.M/ABC123.L" for segments S, M, L
-LoculusAccession = str  # one per sample, potentially multiple segments
-SubmissionId = str  # used to link metadata entries to fasta entries,
-# historically the same as the JointInsdcAccession with the INSDC version
-# e.g. "ABC123.1.S/ABC123.2.M/ABC123.1.L" for segments S, M, L
-Status = str
 
 
 @dataclass
