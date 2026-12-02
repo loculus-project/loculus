@@ -10,9 +10,9 @@ export const test = base.extend({
         const failedResponses: string[] = [];
         const handleResponse = (response: Response) => {
             if (response.status() >= 400) {
-                const { server, 'content-type': contentType } = response.headers();
+                const contentType = response.headers()['content-type'];
                 failedResponses.push(
-                    `${new Date().toISOString()} ${response.request().method()} ${response.url()} -> ${response.status()} (server: ${server ?? '-'}, content-type: ${contentType ?? '-'})`,
+                    `${new Date().toISOString()} ${response.request().method()} ${response.url()} -> ${response.status()} (content-type: ${contentType ?? '-'})`,
                 );
             }
         };
