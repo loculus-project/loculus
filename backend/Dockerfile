@@ -1,5 +1,7 @@
 # Keep the Java version in sync with the other Java versions (backend/build.gradle, CI workflows)
-FROM eclipse-temurin:25-jre-alpine
+# Pinned to an exact JDK release: the image build is skipped when nothing under backend/ changes,
+# so a floating tag can leave a fixed JDK unbuilt. Dependabot bumps this pin.
+FROM eclipse-temurin:25.0.5.1_2-jre-alpine
 
 WORKDIR /app
 
