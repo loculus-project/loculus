@@ -149,6 +149,6 @@ DEACON_INDEX_PATH=./deacon.idx
 
 ## Deacon index
 
-We use a custom deacon index from https://objectstorage.uk-london-1.oraclecloud.com/n/lrbvkel2wjot/b/human-genome-bucket/o/deacon/misc/panhuman-1.k31w15c8.idx.
+We use a custom deacon index for detecting human reads.
 
-It uses deacon's default panhuman-1.k31w15c8 index (which excludes k-mers occurring in refSeq virus sequences) with a complexity filter of kdust 0.8.
+It uses deacon's default [panhuman-1.k31w15 index](https://objectstorage.uk-london-1.oraclecloud.com/n/lrbvkel2wjot/b/human-genome-bucket/o/deacon/misc/panhuman-1.k31w15c8.idx) (which excludes k-mers occurring in refSeq virus sequences) with a complexity filter of kdust 0.93.
