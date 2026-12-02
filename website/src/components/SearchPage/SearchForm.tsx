@@ -44,8 +44,6 @@ import MaterialSymbolsResetFocus from '~icons/material-symbols/reset-focus';
 import MaterialSymbolsTune from '~icons/material-symbols/tune';
 import StreamlineWrench from '~icons/streamline/wrench';
 
-const queryClient = new QueryClient();
-
 const SearchSectionHeader: FC<{ title: string }> = ({ title }) => (
     <div className='flex items-center gap-2 mb-2'>
         <h3 className='text-sm tracking-wide text-primary-700'>{title}</h3>
@@ -142,6 +140,7 @@ export const SearchForm = ({
 
     visibleFields.sort((a, b) => getSearchDisplayOrder(a) - getSearchDisplayOrder(b));
 
+    const [queryClient] = useState(() => new QueryClient());
     const [isFieldSelectorOpen, setIsFieldSelectorOpen] = useState(false);
     const [isAdvancedOptionsOpen, setIsAdvancedOptionsOpen] = useState(false);
     const { isOpen: isMobileOpen, close: closeOnMobile, toggle: toggleMobileOpen } = useOffCanvas();
