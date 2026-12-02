@@ -6,14 +6,17 @@ from pydantic import BaseModel
 
 class Config(BaseModel):
     log_level: str
+    processing_timeout_seconds: int
     s3_request_timeout_seconds: int
     read_validation_timeout_seconds: int
     deacon_filter_timeout_seconds: int
+    bam_preparation_timeout_seconds: int
     file_service_host: str | None = None
     file_service_port: int | None = None
 
     deacon_max_host_reads_proportion: float
     deacon_max_host_bp: int  # maximum number of host base pairs allowed in a sample before it is flagged as contaminated
+    host_read_removal_docs_url: str | None = None
 
     # deacon parameters
     deacon_a: int = (
