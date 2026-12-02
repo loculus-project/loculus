@@ -151,6 +151,15 @@ In the Docker container, the logs can be found in `/workspace/log/backend.log`.
 
 Once per day, the log file is rotated and compressed. Old log files are stored in `./log/archived/`.
 
+### Submitter events
+
+What happens to a submission is logged as one JSON line per event, marked with `submitter_event`:
+
+- `processing_error` and `processing_warning`: an entry that is not released yet came back from preprocessing with an error or a warning. One line per error or warning with the group id, the accession version, the pipeline version, the input fields and the message.
+- `entries_deleted`: unreleased entries of a group were deleted. One line per group with the number of entries, how many of them had errors and how many had warnings only.
+
+The lines are written after the database transaction has committed. They have no username field, but the message can quote values from the submitted metadata. In Loki they can be read with `|= "submitter_event" | json`.
+
 ## Swagger UI
 
 The backend provides a Swagger UI at <http://localhost:8079/swagger-ui/index.html>.
