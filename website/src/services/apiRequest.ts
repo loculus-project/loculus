@@ -1,4 +1,4 @@
-import axios, { type AxiosResponse, isAxiosError, type Method } from 'axios';
+import axios, { type AxiosError, type AxiosResponse, isAxiosError, type Method } from 'axios';
 import { z } from 'zod';
 
 import { problemDetail, type ProblemDetail } from '../types/backend.ts';
@@ -186,6 +186,8 @@ export function getErrorStatus(error: unknown): number | undefined {
 /**
  * Turns any error thrown by `sendRequest` (or anything else) into a message that can be shown to the user.
  * Use it as `Failed to do X: ${getErrorMessage(error)}`.
+ * For a structured `ProblemDetail` (e.g. to branch on the status code, as the server-side `Result` APIs do),
+ * use `toProblemDetail` instead.
  */
 export function getErrorMessage(error: unknown): string {
     const problem = extractProblemDetail(error);
@@ -205,4 +207,106 @@ export function getErrorMessage(error: unknown): string {
         return error;
     }
     return 'Unknown error';
+}
+
+/**
+ * The subset of a logger that `toProblemDetail` (and so `withResult`) needs.
+ * Satisfied by both the server-side `InstanceLogger` and the browser `ClientLogger`.
+ */
+export type ApiLogger = {
+    error: (message: string) => unknown;
+    info: (message: string) => unknown;
+};
+
+/**
+ * Throw this from an API function to make `toProblemDetail` (and so the `withResult` wrapper)
+ * return a specific problem detail, e.g. when the response was valid but didn't contain what we need.
+ */
+export class ProblemDetailError extends Error {
+    constructor(public readonly problemDetail: ProblemDetail) {
+        super(problemDetail.detail);
+        this.name = 'ProblemDetailError';
+    }
+}
+
+/**
+ * Converts any error thrown by `sendRequest` (or anything else) into a `ProblemDetail`, and logs it.
+ * This is the structured counterpart of `getErrorMessage`: use it when the caller needs the status code etc.,
+ * as the server-side `Result` APIs do (see `withResult` in `result.ts`).
+ * To show an error to the user, use `getErrorMessage` instead.
+ */
+export function toProblemDetail(
+    error: unknown,
+    { logger, serviceName }: { logger: ApiLogger; serviceName: string },
+): ProblemDetail {
+    if (error instanceof ProblemDetailError) {
+        return error.problemDetail;
+    }
+    if (error instanceof ResponseValidationError) {
+        logger.error(error.message);
+        return {
+            type: 'about:blank',
+            title: 'bad response',
+            status: 0,
+            detail: `Failed to parse ${serviceName} response: ${error.zodError.toString()}`,
+            instance: error.request,
+        };
+    }
+    if (isAxiosError(error)) {
+        return axiosErrorToProblemDetail(error, { logger, serviceName });
+    }
+    logger.error(`Unknown error when calling ${serviceName}: ${String(error)}`);
+    return {
+        type: 'about:blank',
+        title: error instanceof Error ? error.message : 'Unknown error',
+        status: 0,
+        detail: `Unknown error from ${serviceName}`,
+        instance: 'unknown path',
+    };
+}
+
+function axiosErrorToProblemDetail(
+    error: AxiosError,
+    { logger, serviceName }: { logger: ApiLogger; serviceName: string },
+): ProblemDetail {
+    const path = error.config?.url ?? 'unknown path';
+
+    if (error.response === undefined) {
+        logger.error(`Unknown error from ${serviceName}: ${JSON.stringify(error)}`);
+        return {
+            type: 'about:blank',
+            title: error.message,
+            status: 0,
+            detail: `Unknown error from ${serviceName}`,
+            instance: path,
+        };
+    }
+
+    if (error.response.status === 401) {
+        return {
+            type: 'about:blank',
+            title: 'Not authorized',
+            status: 401,
+            detail: (error.response.headers['www-authenticate'] as string | undefined) ?? 'Not authorized',
+            instance: path,
+        };
+    }
+
+    const requestIdHeader = error.response.headers['x-request-id'] as string | undefined;
+    const requestId = requestIdHeader !== undefined ? `(request id ${requestIdHeader}) ` : '';
+
+    const problemDetail = extractProblemDetail(error);
+    if (problemDetail === undefined) {
+        logger.error(`Unknown error from ${serviceName} ${requestId}: ${JSON.stringify(error.response.data)}`);
+        return {
+            type: 'about:blank',
+            title: error.message,
+            status: error.response.status,
+            detail: `Unknown error from ${serviceName}`,
+            instance: path,
+        };
+    }
+
+    logger.info(`${requestId}${error.message}: ${problemDetail.detail}`);
+    return problemDetail;
 }
