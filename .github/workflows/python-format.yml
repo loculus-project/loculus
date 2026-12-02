@@ -1,0 +1,26 @@
+name: python-format
+on:
+  pull_request:
+    paths:
+      - "**/*.py"
+      - "**/pyproject.toml"
+      - "**/ruff.toml"
+      - ".github/workflows/python-format.yml"
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}-python-format
+  cancel-in-progress: true
+jobs:
+  check-format:
+    name: Check Python formatting (whole repo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      # Each file is checked against its nearest ruff config, as in the per-project jobs.
+      - name: Run ruff format check
+        run: uvx ruff@0.17.6 format --diff . # keep all ruff pins in sync: git grep -n "keep all ruff pins in sync"
