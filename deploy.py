@@ -496,7 +496,9 @@ def generate_config(
     if any(substring in template for substring in ["ingest", "preprocessing"]):
         for doc in parsed_yaml:
             config_data = yaml.safe_load(doc["data"][configmap_path.name])
-            write_config(output_path.with_suffix(f".{config_data['organism']}.yaml"), yaml.dump(config_data))
+            write_config(
+                output_path.with_suffix(f".{config_data['organism']}.yaml"), yaml.dump(config_data)
+            )
         return
 
     for doc in parsed_yaml:
