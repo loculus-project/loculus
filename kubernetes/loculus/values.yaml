@@ -762,9 +762,9 @@ defaultOrganismConfig: &defaultOrganismConfig
             accession_type: biosample
         header: "INSDC"
         orderOnDetailsPage: 1080
-        guidance: "Only add this field if you have already submitted the raw reads to the INSDC, read more at https://pathoplexus.org/docs/how-to/upload-sequences. If you add this field we will not create a new biosample for you and assume you have submitted all required metadata in the linked biosample."
-        definition: "Accession of corresponding public biosample of the raw reads in the INSDC."
-        example: "SAMN12345678"
+        guidance: "Only add this field if you have already submitted the raw reads to ENA or DDBJ, read more at https://pathoplexus.org/docs/how-to/upload-sequences. NCBI biosamples (SAMN...) are not supported. If you add this field we will not create a new biosample for you and assume you have submitted all required metadata in the linked biosample."
+        definition: "Accession of corresponding public ENA or DDBJ biosample of the raw reads."
+        example: "SAMEA12345678"
         oneHeader: true
       - name: cultureId
         displayName: Culture ID
@@ -1606,8 +1606,8 @@ defaultOrganismConfig: &defaultOrganismConfig
         header: "INSDC"
       - name: insdcRawReadsAccession
         displayName: Raw reads accession
-        definition: "Accession of corresponding raw reads in the INSDC, e.g. SRR27477368. Multiple raw reads accessions can be provided in comma-separated format, e.g. SRR27477368,SRR27477369"
-        guidance: "Only add this field if you have already submitted raw reads to the INSDC, read more at https://pathoplexus.org/docs/how-to/upload-sequences."
+        definition: "Accession of corresponding raw reads in ENA or DDBJ, e.g. ERR27477368. Multiple raw reads accessions can be provided in comma-separated format, e.g. ERR27477368,ERR27477369"
+        guidance: "Only add this field if you have already submitted raw reads to ENA or DDBJ, read more at https://pathoplexus.org/docs/how-to/upload-sequences. NCBI SRA runs (SRR...) are not supported."
         customDisplay:
           type: link
           url: "https://www.ncbi.nlm.nih.gov/sra/?term=__value__"

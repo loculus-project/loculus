@@ -18,6 +18,7 @@ import pytz
 from loculus_preprocessing.external_services import (
     EnaAccessionType,
     ExternalServices,
+    check_for_ncbi_accessions,
     validate_accession_format,
 )
 
@@ -1366,6 +1367,8 @@ class ProcessingFunctions:
         accessions, error = validate_accession_format(
             accession, ena_accession_type, context.is_insdc_ingest_group
         )
+        if not error and not context.is_insdc_ingest_group and not context.ncbi_accessions_allowed:
+            error = check_for_ncbi_accessions(accessions, ena_accession_type)
         if error:
             return error
         if not accessions:

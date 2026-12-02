@@ -50,6 +50,7 @@ def test_parse_ndjson() -> None:
     ]
     ndjson = "\n".join(json.dumps(line, ensure_ascii=False) for line in lines) + "\n\n  \n"
     config = get_config(NO_ALIGNMENT_CONFIG, ignore_args=True)
+    config._ncbi_accession_allow_list = frozenset({"LOC_01", "LOC_99"})
 
     entries = parse_ndjson(ndjson, config)
 
@@ -63,6 +64,7 @@ def test_parse_ndjson() -> None:
                 submitted_at="1767225600",
                 processing_attempt_id="12345678-1234-5678-1234-567812345678",
                 lease_until=4_102_444_800,
+                ncbi_accessions_allowed=True,
             ),
             metadata={"country": "Côte d'Ivoire", "host": None},
             unalignedNucleotideSequences={"main": "ACGT", "other": None},
@@ -84,6 +86,7 @@ def test_parse_ndjson() -> None:
                 submitted_at="1767225601",
                 processing_attempt_id="87654321-4321-8765-4321-876543218765",
                 lease_until=4_102_444_801,
+                ncbi_accessions_allowed=False,
             ),
             metadata={},
             unalignedNucleotideSequences={},

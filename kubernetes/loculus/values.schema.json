@@ -917,6 +917,12 @@
                     "docsIncludePrefix": false,
                     "type": "integer",
                     "description": "Timeout in seconds for requests to the backend server for data to process"
+                  },
+                  "ncbi_accession_allow_list_url": {
+                    "groups": ["nextcladePipelineConfigFile"],
+                    "docsIncludePrefix": false,
+                    "type": "string",
+                    "description": "URL of a TSV file with an `accession` column listing Loculus accessions whose direct submissions may link NCBI biosample (SAMN...) or raw reads (SRR...) accessions, which are otherwise rejected. URL should be pinned to a commit SHA, as changing the list changes processing results."
                   }
                 }
               }

@@ -1962,6 +1962,8 @@ class EnaAccessionCase:
     ena_response: int | list[int] | Exception | None = None
     ena_xml: bytes = b""
     is_insdc_ingest_group: bool = False
+    # Whether the entry's Loculus accession is on the NCBI accession allow list
+    allow_listed: bool = False
     expected_datum: str | None = None
     expected_error: str | None = None
     expected_warning: str | None = None
@@ -1996,9 +1998,22 @@ ena_accession_cases = [
         expected_url="https://www.ebi.ac.uk/ena/browser/api/xml/SAMEA123456",
     ),
     EnaAccessionCase(
-        name="public_sra_run_is_accepted",
+        name="ncbi_run_in_list_is_rejected",
+        accession="ERR27477368,srr27477369",
+        accession_type="raw_reads",
+        expected_error="'SRR27477369': linking NCBI raw reads accessions is not supported",
+    ),
+    EnaAccessionCase(
+        name="ncbi_biosample_is_rejected",
+        accession="SAMN12345678",
+        accession_type="biosample",
+        expected_error="'SAMN12345678': linking NCBI biosample accessions is not supported",
+    ),
+    EnaAccessionCase(
+        name="allow_listed_ncbi_run_is_accepted",
         accession="SRR27477368",
         accession_type="raw_reads",
+        allow_listed=True,
         ena_response=200,
         expected_datum="SRR27477368",
         expected_url="https://www.ebi.ac.uk/ena/browser/api/xml/SRR27477368",
@@ -2018,14 +2033,14 @@ ena_accession_cases = [
     ),
     EnaAccessionCase(
         name="each_raw_reads_accession_in_list_is_checked",
-        accession="SRR27477368,SRR27477369",
+        accession="ERR27477368,ERR27477369",
         accession_type="raw_reads",
         ena_response=[200, 404],
-        expected_datum="SRR27477368,SRR27477369",
-        expected_warning="Accession 'SRR27477369' is not visible on ENA",
+        expected_datum="ERR27477368,ERR27477369",
+        expected_warning="Accession 'ERR27477369' is not visible on ENA",
         expected_url=[
-            "https://www.ebi.ac.uk/ena/browser/api/xml/SRR27477368",
-            "https://www.ebi.ac.uk/ena/browser/api/xml/SRR27477369",
+            "https://www.ebi.ac.uk/ena/browser/api/xml/ERR27477368",
+            "https://www.ebi.ac.uk/ena/browser/api/xml/ERR27477369",
         ],
     ),
     EnaAccessionCase(
@@ -2140,6 +2155,7 @@ def test_check_ena_accession(case: EnaAccessionCase) -> None:
             context=replace(
                 DEFAULT_TEST_CONTEXT,
                 group_id=ingest_group_id if case.is_insdc_ingest_group else ingest_group_id + 1,
+                ncbi_accessions_allowed=case.allow_listed,
             ),
             external_services=DEFAULT_EXTERNAL_SERVICES,
         )

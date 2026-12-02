@@ -139,7 +139,7 @@ taxonomyService:
 9. `resolve_host_taxon_id`: Validates that a host taxon ID or scientific name exists in the NCBI taxonomy, returning the taxon ID if validation is successful. Requires an input field called `host` (entries ingested from the INSDC do not error).
 10. `scientific_name_from_id`: Returns a scientific name for a taxon given a taxon ID `hostTaxonId` as input (entries ingested from the INSDC do not error).
 11. `common_name_from_id`: Returns a common name for a taxon given a taxon ID `hostTaxonId` as input (entries ingested from the INSDC do not error).
-12. `check_ena_accession`: checks whether a submitter-provided `biosampleAccession`, `bioprojectAccession`, or `insdcRawReadsAccession` is publicly visible on ENA.
+12. `check_ena_accession`: checks whether a submitter-provided `biosampleAccession`, `bioprojectAccession`, or `insdcRawReadsAccession` is publicly visible on ENA. NCBI biosample (`SAMN...`) and raw reads (`SRR...`) accessions are rejected for direct submissions (entries ingested from the INSDC are exempt). Entries that linked NCBI accessions before this was disallowed can be exempted by listing their Loculus accessions in a TSV file with an `accession` column (other columns are ignored), and setting `ncbi_accession_allow_list_url` in the pipeline config to its URL. The list is downloaded once at startup and the pipeline fails to start if it cannot be loaded. Pin the URL to a commit SHA, as changing the list changes processing results.
 
 Using these functions in your `values.yaml` will look like:
 

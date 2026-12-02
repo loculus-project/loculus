@@ -112,6 +112,9 @@ class ProcessingContext:
     processing_attempt_id: ProcessingAttemptId
     # Unix timestamp at which the claim expires
     lease_until: int
+    # Whether the entry may link NCBI biosample/raw reads accessions despite being a direct
+    # submission, because its accession is on the NCBI accession allow list
+    ncbi_accessions_allowed: bool = False
 
     @property
     def is_insdc_ingest_group(self) -> bool:
