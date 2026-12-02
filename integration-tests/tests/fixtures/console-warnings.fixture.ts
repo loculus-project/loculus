@@ -7,13 +7,14 @@ export const allowConsoleError = (test: { info: () => TestInfo }, description: s
 
 export const test = base.extend({
     page: async ({ page, browserName }, use, testInfo) => {
-        const failedResponses: string[] = [];
+        const failedResponses: { url: string; line: string }[] = [];
         const handleResponse = (response: Response) => {
             if (response.status() >= 400) {
                 const contentType = response.headers()['content-type'];
-                failedResponses.push(
-                    `${new Date().toISOString()} ${response.request().method()} ${response.url()} -> ${response.status()} (content-type: ${contentType ?? '-'})`,
-                );
+                failedResponses.push({
+                    url: response.url(),
+                    line: `${new Date().toISOString()} ${response.request().method()} ${response.url()} -> ${response.status()} (content-type: ${contentType ?? '-'})`,
+                });
             }
         };
 
@@ -46,9 +47,9 @@ export const test = base.extend({
                         `Unexpected console ${msg.type()}: ${messageText}`,
                         `  source: ${source || '(none)'}`,
                         `  page: ${page.url()}`,
-                        ...failedResponses.map(
-                            (failedResponse) => `  failed response: ${failedResponse}`,
-                        ),
+                        ...failedResponses
+                            .filter(({ url }) => url === source)
+                            .map(({ line }) => `  failed response: ${line}`),
                     ];
                     expect(false, details.join('\n')).toBe(true);
                 }
