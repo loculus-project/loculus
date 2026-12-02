@@ -78,7 +78,7 @@
         "@testing-library/user-event": "^14.6.13",
         "@types/jsonwebtoken": "^9.0.10",
         "@types/luxon": "^3.7.6",
-        "@types/node": "^22.20.5",
+        "@types/node": "^26.6.11",
         "@types/papaparse": "^5.5.2",
         "@types/react": "^18.3.12",
         "@types/react-dom": "^18.3.1",

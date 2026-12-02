@@ -29,6 +29,8 @@ jobs:
         with:
           node-version-file: keycloak/keycloakify/.nvmrc
       - run: |
+          # Node >= 25 no longer bundles corepack
+          npm install -g corepack@0.36.0 &&
           corepack enable &&
           corepack install # use the in-repo yarn version
       - name: Setup Yarn in Node
