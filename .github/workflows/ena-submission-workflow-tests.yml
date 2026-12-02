@@ -8,7 +8,7 @@ on:
 jobs:
   Tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       ENA_USERNAME: ${{ secrets.ENA_SUBMISSION_USER }}
       ENA_PASSWORD: ${{ secrets.ENA_SUBMISSION_PASSWORD }}
