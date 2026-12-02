@@ -29,6 +29,24 @@ const importRulesAstro = {
     'import/no-deprecated': 'off',
 };
 
+const noNativeButton = {
+    selector: 'JSXElement[openingElement.name.name="button"]',
+    message:
+        'Use Button from "src/components/common/Button" instead of native <button> elements. ' +
+        'The wrapped Button component automatically disables until hydration completes, ' +
+        'preventing race conditions in Playwright tests.',
+};
+
+const noModuleLevelQueryClient = [
+    'Program > VariableDeclaration > VariableDeclarator > NewExpression[callee.name="QueryClient"]',
+    'Program > ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > NewExpression[callee.name="QueryClient"]',
+].map((selector) => ({
+    selector,
+    message:
+        'Use withQueryProvider instead of a module-level QueryClient. ' +
+        'A module-level client is shared by all server-side renders, so its cache would carry data between requests.',
+}));
+
 const enableFromEslint = {
     'no-console': 'error',
     'no-restricted-imports': [
@@ -54,16 +72,7 @@ const enableFromEslint = {
             ],
         },
     ],
-    'no-restricted-syntax': [
-        'error',
-        {
-            selector: 'JSXElement[openingElement.name.name="button"]',
-            message:
-                'Use Button from "src/components/common/Button" instead of native <button> elements. ' +
-                'The wrapped Button component automatically disables until hydration completes, ' +
-                'preventing race conditions in Playwright tests.',
-        },
-    ],
+    'no-restricted-syntax': ['error', noNativeButton, ...noModuleLevelQueryClient],
 };
 
 const disableFromTypescriptEsLint = {
@@ -195,6 +204,8 @@ export default defineConfig(
         files: ['**/*.spec.ts', '**/*.spec.tsx'],
         rules: {
             '@typescript-eslint/no-unsafe-member-access': 'off',
+            // Tests don't render on the server, so a shared QueryClient there is fine
+            'no-restricted-syntax': ['error', noNativeButton],
         },
     },
     {
