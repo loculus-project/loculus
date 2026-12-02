@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { FormattedText } from './FormattedText';
+import { FormattedText, TextWithLinks } from './FormattedText';
 
 describe('FormattedText', () => {
     it('renders plain text without backticks as-is', () => {
@@ -90,6 +90,38 @@ describe('FormattedText', () => {
         const link = container.querySelector('a');
         expect(link).not.toBeNull();
         expect(link!.getAttribute('href')).toBe('https://example.com');
+    });
+
+    it('renders a URL in parentheses as a link', () => {
+        const textContent = 'Find valid hosts in NCBI Taxonomy (https://example.com/taxonomy/). NOTE';
+        const { container } = render(<FormattedText text={textContent} formatLinks />);
+        expect(container.textContent).toBe(textContent);
+        const link = container.querySelector('a');
+        expect(link).not.toBeNull();
+        expect(link!.getAttribute('href')).toBe('https://example.com/taxonomy/');
+    });
+
+    it('keeps a closing parenthesis only if the URL also contains the opening one', () => {
+        const textContent = 'See (https://example.com/a_(b)) or (see https://example.com/c)';
+        const { container } = render(<FormattedText text={textContent} formatLinks />);
+        expect(container.textContent).toBe(textContent);
+        const links = container.querySelectorAll('a');
+        expect(links[0].getAttribute('href')).toBe('https://example.com/a_(b)');
+        expect(links[1].getAttribute('href')).toBe('https://example.com/c');
+    });
+
+    it('ends a link at a line break', () => {
+        const { container } = render(<TextWithLinks text={'See https://example.com/docs\nnext line'} />);
+        expect(container.textContent).toBe('See https://example.com/docs\nnext line');
+        expect(container.querySelector('a')!.getAttribute('href')).toBe('https://example.com/docs');
+    });
+
+    it('keeps backticks as text in TextWithLinks', () => {
+        const textContent = 'Field `host` see https://example.com';
+        const { container } = render(<TextWithLinks text={textContent} />);
+        expect(container.textContent).toBe(textContent);
+        expect(container.querySelector('code')).toBeNull();
+        expect(container.querySelector('a')!.getAttribute('href')).toBe('https://example.com');
     });
 
     it('does not strip punctuation that is part of the URL path', () => {
