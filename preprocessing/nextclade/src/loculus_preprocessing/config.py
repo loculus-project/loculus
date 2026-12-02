@@ -144,7 +144,8 @@ class Config(BaseModel):
     embl: EmblInfoMetadataPropertyNames = Field(default_factory=EmblInfoMetadataPropertyNames)
     insdc_ingest_group_id: int = 1
     # TSV of Loculus accessions whose direct submissions may link NCBI biosample/raw reads
-    # accessions. Pin the URL to a fixed revision: changing the list changes processing results.
+    # accessions. Use a versioned URL whose content never changes: changing the list changes
+    # processing results.
     ncbi_accession_allow_list_url: str | None = None
     _ncbi_accession_allow_list: frozenset[str] = PrivateAttr(default=frozenset())
 
