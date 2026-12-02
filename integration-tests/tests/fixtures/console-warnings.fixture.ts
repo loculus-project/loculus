@@ -30,7 +30,12 @@ export const test = base.extend({
                     );
 
                 if (!isHarmless && browserName === 'chromium') {
-                    expect(false, `Unexpected console ${msg.type()}: ${messageText}`).toBe(true);
+                    // For "Failed to load resource", the location is the URL of the failed request
+                    const source = msg.location().url;
+                    expect(
+                        false,
+                        `Unexpected console ${msg.type()}: ${messageText}\n  source: ${source || '(none)'}\n  page: ${page.url()}`,
+                    ).toBe(true);
                 }
             }
         };
