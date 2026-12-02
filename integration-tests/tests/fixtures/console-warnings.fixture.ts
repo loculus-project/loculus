@@ -1,4 +1,4 @@
-import { ConsoleMessage, expect, type TestInfo } from '@playwright/test';
+import { ConsoleMessage, expect, type Response, type TestInfo } from '@playwright/test';
 import { test as base } from './browser-crash.fixture';
 
 /** Permits console errors containing `description` for the rest of the test. */
@@ -7,6 +7,17 @@ export const allowConsoleError = (test: { info: () => TestInfo }, description: s
 
 export const test = base.extend({
     page: async ({ page, browserName }, use, testInfo) => {
+        // The `server` and `content-type` headers tell whether the ingress or the service itself answered
+        const failedResponses: string[] = [];
+        const handleResponse = (response: Response) => {
+            if (response.status() >= 400) {
+                const { server, 'content-type': contentType } = response.headers();
+                failedResponses.push(
+                    `${response.request().method()} ${response.url()} -> ${response.status()} (server: ${server ?? '-'}, content-type: ${contentType ?? '-'})`,
+                );
+            }
+        };
+
         const handleConsole = (msg: ConsoleMessage) => {
             if (msg.type() === 'warning' || msg.type() === 'error') {
                 const messageText = msg.text();
@@ -32,15 +43,22 @@ export const test = base.extend({
                 if (!isHarmless && browserName === 'chromium') {
                     // For "Failed to load resource", the location is the URL of the failed request
                     const source = msg.location().url;
-                    expect(
-                        false,
-                        `Unexpected console ${msg.type()}: ${messageText}\n  source: ${source || '(none)'}\n  page: ${page.url()}`,
-                    ).toBe(true);
+                    const details = [
+                        `Unexpected console ${msg.type()}: ${messageText}`,
+                        `  source: ${source || '(none)'}`,
+                        `  page: ${page.url()}`,
+                        ...failedResponses.map(
+                            (failedResponse) => `  failed response: ${failedResponse}`,
+                        ),
+                    ];
+                    expect(false, details.join('\n')).toBe(true);
                 }
             }
         };
+        page.on('response', handleResponse);
         page.on('console', handleConsole);
         await use(page);
         page.off('console', handleConsole);
+        page.off('response', handleResponse);
     },
 });
