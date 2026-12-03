@@ -1,6 +1,4 @@
 version: 2
-# Per entry and run: one PR for all minor and patch updates (minorAndPatch);
-# majors come in separate PRs, so they are tested and reviewed on their own.
 updates:
   - package-ecosystem: github-actions
     directory: /
@@ -121,14 +119,11 @@ updates:
     ignore:
       - dependency-name: "nextclade"  # https://github.com/loculus-project/loculus/issues/7784
     groups:
-      # Typeshed stubs version as <upstream>.<date>; a date-only bump is neither
-      # minor nor patch to Dependabot. Groups apply in order and a later group
-      # skips what an earlier one took, so with majors grouped first, minorAndPatch
-      # needs no update-types filter and also takes the stub bumps.
       major:
         update-types:
           - "major"
       minorAndPatch:
+        # No update-types filter, so typeshed stubs' date-only bumps (types-*=x.y.z.<date>) are caught too
         patterns:
           - "*"
   - package-ecosystem: pip
@@ -176,14 +171,11 @@ updates:
     schedule:
       interval: monthly
     groups:
-      # Typeshed stubs version as <upstream>.<date>; a date-only bump is neither
-      # minor nor patch to Dependabot. Groups apply in order and a later group
-      # skips what an earlier one took, so with majors grouped first, minorAndPatch
-      # needs no update-types filter and also takes the stub bumps.
       major:
         update-types:
           - "major"
       minorAndPatch:
+        # No update-types filter, so typeshed stubs' date-only bumps (types-*=x.y.z.<date>) are caught too
         patterns:
           - "*"
   - package-ecosystem: conda
