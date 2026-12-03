@@ -135,17 +135,6 @@ updates:
         update-types:
           - "minor"
           - "patch"
-  - package-ecosystem: pip
-    directory: preprocessing/nextclade
-    cooldown:
-      default-days: 10
-    schedule:
-      interval: monthly
-    groups:
-      minorAndPatch:
-        update-types:
-          - "minor"
-          - "patch"
   - package-ecosystem: conda
     directory: ingest
     cooldown:
