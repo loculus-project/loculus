@@ -40,7 +40,7 @@ export function useSubmissionOperations(
             },
             queries: {
                 groupIdsFilter: group.groupId.toString(),
-                initialStatusesFilter: allRelevantStatuses.join(','),
+                includeReviewData: true,
                 statusesFilter: includedStatuses.join(','),
                 processingResultFilter: includedProcessingResults.join(','),
                 page: pageQuery.pageOneIndexed - 1,
@@ -48,8 +48,14 @@ export function useSubmissionOperations(
             },
         },
         {
+            // eslint-disable-next-line @typescript-eslint/no-deprecated -- Query-level callbacks are removed in TanStack Query v5; move to useEffect on error when upgrading.
             onError: (error) => openErrorFeedback(getSequencesErrorMessage(error)),
-            refetchInterval: 2000,
+            refetchInterval: (data) =>
+                data === undefined || data.statusCounts[receivedStatus] > 0 || data.statusCounts[inProcessingStatus] > 0
+                    ? 2000
+                    : 30000,
+            // eslint-disable-next-line @typescript-eslint/no-deprecated -- Required in TanStack Query v4; migrate to placeholderData when upgrading to v5.
+            keepPreviousData: true,
         },
     );
 

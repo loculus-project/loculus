@@ -13,7 +13,7 @@ import {
     restrictedDataUseTermsOption,
     type SequenceEntryStatus,
     type SequenceEntryStatusNames,
-    type SequenceEntryToEdit,
+    type SequenceReviewData,
     errorsProcessingResult,
     warningsProcessingResult,
 } from '../../types/backend.ts';
@@ -25,6 +25,7 @@ import { createAuthorizationHeader } from '../../utils/createAuthorizationHeader
 import { displayMetadataField } from '../../utils/displayMetadataField.ts';
 import { getAccessionVersionString } from '../../utils/extractAccessionVersion.ts';
 import { Button } from '../common/Button';
+import { TextWithLinks } from '../common/FormattedText';
 import { Spinner } from '../common/Spinner';
 import BiTrash from '~icons/bi/trash';
 import ClarityNoteEditLine from '~icons/clarity/note-edit-line';
@@ -72,11 +73,25 @@ export const ReviewCard: FC<ReviewCardProps> = ({
         () => new Map(metadataSchema.map(({ name, displayName }) => [name, displayName ?? name])),
         [metadataSchema],
     );
-    const { isLoading, data } = useGetMetadataAndAnnotations(organism, clientConfig, accessToken, sequenceEntryStatus);
+    const data = sequenceEntryStatus.reviewData;
+    const sequencePreview = backendClientHooks(clientConfig).useGetDataToEdit(
+        {
+            headers: createAuthorizationHeader(accessToken),
+            params: { organism, accession: sequenceEntryStatus.accession, version: sequenceEntryStatus.version },
+        },
+        {
+            enabled: isSequencesDialogOpen && data !== undefined && sequenceEntryStatus.status === processedStatus,
+            retry: false,
+        },
+    );
     const filesEnabled = outputFileCategories !== undefined && outputFileCategories.length > 0;
-    const hasFiles = Object.entries(data?.processedData.files ?? {}).length > 0;
+    const hasFiles = Object.entries(data?.files ?? {}).length > 0;
 
     const notProcessed = sequenceEntryStatus.status !== processedStatus;
+
+    useEffect(() => {
+        if (notProcessed) setSequencesDialogOpen(false);
+    }, [notProcessed]);
 
     return (
         <div className='px-3 py-2 relative transition-all duration-500'>
@@ -95,7 +110,11 @@ export const ReviewCard: FC<ReviewCardProps> = ({
                         value={sequenceEntryStatus.submissionId}
                     />
                     {data !== undefined && (
-                        <MetadataList data={data} metadataDisplayNames={metadataDisplayNames} isLoading={isLoading} />
+                        <MetadataList
+                            data={data}
+                            accessionVersion={getAccessionVersionString(sequenceEntryStatus)}
+                            metadataDisplayNames={metadataDisplayNames}
+                        />
                     )}
                     {sequenceEntryStatus.isRevocation && (
                         <KeyValueComponent
@@ -128,15 +147,17 @@ export const ReviewCard: FC<ReviewCardProps> = ({
                 />
             )}
             {data?.warnings?.length !== undefined && data.warnings.length > 0 && (
-                <Warnings warnings={data.warnings} accession={sequenceEntryStatus.accession} />
+                <Warnings
+                    warnings={data.warnings}
+                    accession={sequenceEntryStatus.accession}
+                    metadataDisplayNames={metadataDisplayNames}
+                />
             )}
             {isDiffOpen && data !== undefined && (
                 <RevisionDiff
                     current={data}
+                    version={sequenceEntryStatus.version}
                     metadataSchema={metadataSchema}
-                    organism={organism}
-                    clientConfig={clientConfig}
-                    accessToken={accessToken}
                     referenceGenomesInfo={referenceGenomesInfo}
                 />
             )}
@@ -144,14 +165,18 @@ export const ReviewCard: FC<ReviewCardProps> = ({
             <SequencesDialog
                 isOpen={isSequencesDialogOpen}
                 onClose={() => setSequencesDialogOpen(false)}
-                dataToView={data}
+                dataToView={sequencePreview.data}
+                isLoading={sequencePreview.isFetching}
+                isError={sequencePreview.isError}
+                onRetry={() => void sequencePreview.refetch()}
                 referenceGenomesInfo={referenceGenomesInfo}
             />
             {filesEnabled && (
                 <FilesDialog
                     isOpen={isFilesDialogOpen}
                     onClose={() => setFilesDialogOpen(false)}
-                    dataToView={data}
+                    accessionVersion={getAccessionVersionString(sequenceEntryStatus)}
+                    files={data?.files ?? null}
                     fileCategories={outputFileCategories}
                 />
             )}
@@ -300,20 +325,19 @@ const ButtonBar: FC<ButtonBarProps> = ({
 };
 
 type MetadataListProps = {
-    data: SequenceEntryToEdit;
+    data: SequenceReviewData;
+    accessionVersion: string;
     metadataDisplayNames: Map<string, string>;
-    isLoading: boolean;
 };
 
 const isAnnotationPresent = (metadataField: string) => (item: ProcessingAnnotation) =>
     item.processedFields[0].name === metadataField;
 
-const MetadataList: FC<MetadataListProps> = ({ data, isLoading, metadataDisplayNames }) =>
-    !isLoading &&
-    Object.entries(data.processedData.metadata).map(([metadataName, value], index) =>
+const MetadataList: FC<MetadataListProps> = ({ data, accessionVersion, metadataDisplayNames }) =>
+    Object.entries(data.metadata).map(([metadataName, value], index) =>
         value === null ? null : (
             <KeyValueComponent
-                accessionVersion={getAccessionVersionString(data)}
+                accessionVersion={accessionVersion}
                 key={index}
                 keyName={metadataDisplayNames.get(metadataName) ?? metadataName}
                 value={displayMetadataField(value)}
@@ -332,7 +356,7 @@ type ErrorsProps = {
 const Errors: FC<ErrorsProps> = ({ errors, accession, metadataDisplayNames }) => {
     return (
         <div>
-            <div className='flex flex-col m-2 '>
+            <div className='flex flex-col gap-2 m-2 '>
                 {errors.map((error) => {
                     const uniqueKey =
                         error.processedFields.map((field) => field.type + field.name).join('.') + accession;
@@ -342,13 +366,17 @@ const Errors: FC<ErrorsProps> = ({ errors, accession, metadataDisplayNames }) =>
                     return (
                         <div key={uniqueKey} className='flex shrink-0'>
                             <p
-                                className='text-red-600'
+                                className='max-w-4xl border-l-4 border-red-500 pl-3 text-sm text-gray-700'
                                 role='alert'
                                 data-testid='processing-error'
                                 data-tooltip-id={'error-tooltip-' + accession + '-' + uniqueKey}
                             >
                                 <span className='sr-only'>Error: </span>
-                                {processedFieldName}: {error.message}
+                                <span className='block font-semibold text-red-600'>
+                                    {processedFieldName}
+                                    <span className='sr-only'>: </span>
+                                </span>
+                                <TextWithLinks text={error.message} />
                             </p>
                             <CustomTooltip
                                 id={'error-tooltip-' + accession + '-' + uniqueKey}
@@ -365,23 +393,30 @@ const Errors: FC<ErrorsProps> = ({ errors, accession, metadataDisplayNames }) =>
 type WarningsProps = {
     warnings: ProcessingAnnotation[];
     accession: string;
+    metadataDisplayNames: Map<string, string>;
 };
 
-const Warnings: FC<WarningsProps> = ({ warnings, accession }) => {
+const Warnings: FC<WarningsProps> = ({ warnings, accession, metadataDisplayNames }) => {
     return (
         <div>
-            <div className='flex flex-col m-2 '>
+            <div className='flex flex-col gap-2 m-2 '>
                 {warnings.map((warning) => {
-                    const processedFieldName = warning.processedFields.map((field) => field.name).join(', ');
+                    const processedFieldName = warning.processedFields
+                        .map((field) => metadataDisplayNames.get(field.name) ?? field.name)
+                        .join(', ');
                     return (
                         <p
                             key={warning.processedFields.map((field) => field.type + field.name).join('.') + accession}
-                            className='text-yellow-500'
+                            className='max-w-4xl border-l-4 border-yellow-500 pl-3 text-sm text-gray-700'
                             role='status'
                             data-testid='processing-warning'
                         >
                             <span className='sr-only'>Warning: </span>
-                            {processedFieldName}: {warning.message}
+                            <span className='block font-semibold text-yellow-700'>
+                                {processedFieldName}
+                                <span className='sr-only'>: </span>
+                            </span>
+                            <TextWithLinks text={warning.message} />
                         </p>
                     );
                 })}
@@ -568,22 +603,4 @@ function getTextColorAndMessages(
         primaryMessages: undefined,
         secondaryMessages: undefined,
     };
-}
-
-function useGetMetadataAndAnnotations(
-    organism: string,
-    clientConfig: ClientConfig,
-    accessToken: string,
-    sequenceEntryStatus: SequenceEntryStatus,
-) {
-    const { status, accession, version, isRevocation } = sequenceEntryStatus;
-    return backendClientHooks(clientConfig).useGetDataToEdit(
-        {
-            headers: createAuthorizationHeader(accessToken),
-            params: { organism, accession, version },
-        },
-        {
-            enabled: status !== receivedStatus && status !== inProcessingStatus && !isRevocation,
-        },
-    );
 }

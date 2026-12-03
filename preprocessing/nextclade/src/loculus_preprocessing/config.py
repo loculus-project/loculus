@@ -1,5 +1,7 @@
 import argparse
+import csv
 import graphlib
+import io
 import itertools
 import logging
 import os
@@ -7,6 +9,7 @@ from enum import StrEnum
 from types import UnionType
 from typing import Any, Final, get_args
 
+import requests
 import yaml
 from pydantic import BaseModel, Field, PrivateAttr, model_validator
 
@@ -20,6 +23,7 @@ from loculus_preprocessing.datatypes import (
     Topology,
 )
 from loculus_preprocessing.external_services import (
+    ENAVisibilityChecker,
     ExternalServices,
     FileProcessingService,
     TaxonomyService,
@@ -113,7 +117,7 @@ class Config(BaseModel):
     backend_host: str = ""  # base API URL and organism - populated in get_config if left empty
     keycloak_host: str = "http://127.0.0.1:8083"
     keycloak_user: str = "preprocessing_pipeline"
-    keycloak_password: str = "preprocessing_pipeline"  # noqa: S105
+    keycloak_password: str = Field(default="preprocessing_pipeline", repr=False)
     keycloak_token_path: str = "realms/loculus/protocol/openid-connect/token"  # noqa: S105
 
     organism: str = "mpox"
@@ -139,11 +143,17 @@ class Config(BaseModel):
     # The 'embl' section of the config contains metadata property names for the EMBL file
     embl: EmblInfoMetadataPropertyNames = Field(default_factory=EmblInfoMetadataPropertyNames)
     insdc_ingest_group_id: int = 1
+    # TSV of the NCBI biosample/raw reads accessions that direct submissions may keep linking,
+    # per Loculus accession.
+    ncbi_accession_allow_list_url: str | None = None
+    _ncbi_accession_allow_list: dict[str, frozenset[str]] = PrivateAttr(default_factory=dict)
 
     # External services
     taxonomy_service_url: str | None = None
     _external_services: ExternalServices = PrivateAttr(
-        default=ExternalServices(taxonomy_service=TaxonomyService(None))
+        default=ExternalServices(
+            taxonomy_service=TaxonomyService(None), ena_visibility_checker=ENAVisibilityChecker()
+        )
     )
     raw_reads_processing_service_url: str | None = None
     raw_reads_processing_service_timeout_seconds: int = 600
@@ -171,7 +181,8 @@ class Config(BaseModel):
         validate_required_when(self)
         self.processing_order = get_processing_order(self)
         self._external_services = ExternalServices(
-            taxonomy_service=TaxonomyService(self.taxonomy_service_url)
+            taxonomy_service=TaxonomyService(self.taxonomy_service_url),
+            ena_visibility_checker=ENAVisibilityChecker(),
         )
 
         return self
@@ -344,6 +355,49 @@ def get_processing_order(config: Config) -> tuple[str, ...]:
     return processing_order
 
 
+NCBI_ALLOW_LIST_ACCESSION_COLUMNS: Final = ("biosampleAccession", "insdcRawReadsAccession")
+
+
+def load_ncbi_accession_allow_list(url: str) -> dict[str, frozenset[str]]:
+    """Download the TSV of NCBI biosample/raw reads accessions that direct submissions may keep
+    linking because they already did so before this was disallowed.
+
+    Returns a mapping from Loculus accession to the NCBI accessions it may link. The TSV must
+    contain the columns `accession` (the Loculus accession), `biosampleAccession` and
+    `insdcRawReadsAccession` (comma-separated lists are allowed); other columns are ignored.
+    Several rows for the same Loculus accession (e.g. one per version) are merged.
+    Raises a RuntimeError if the list cannot be downloaded or parsed: processing without it
+    would reject allow-listed entries
+    """
+    try:
+        response = requests.get(url, timeout=30)
+        response.raise_for_status()
+    except requests.exceptions.RequestException as e:
+        msg = f"Failed to download NCBI accession allow list from '{url}': {e}"
+        raise RuntimeError(msg) from e
+    reader = csv.DictReader(io.StringIO(response.text), delimiter="\t")
+    required_columns = ("accession", *NCBI_ALLOW_LIST_ACCESSION_COLUMNS)
+    if not reader.fieldnames or not set(required_columns) <= set(reader.fieldnames):
+        msg = (
+            f"Malformatted NCBI accession allow list '{url}': must contain columns "
+            f"{list(required_columns)}, found {reader.fieldnames}"
+        )
+        raise RuntimeError(msg)
+    allow_list: dict[str, set[str]] = {}
+    for row in reader:
+        loculus_accession = (row["accession"] or "").strip()
+        if not loculus_accession:
+            continue
+        allowed = allow_list.setdefault(loculus_accession, set())
+        for column in NCBI_ALLOW_LIST_ACCESSION_COLUMNS:
+            allowed.update(a.strip().upper() for a in (row[column] or "").split(",") if a.strip())
+    logger.info(
+        f"Loaded NCBI accession allow list '{url}': {len(allow_list)} Loculus accessions, "
+        f"{sum(len(v) for v in allow_list.values())} NCBI accessions"
+    )
+    return {k: frozenset(v) for k, v in allow_list.items()}
+
+
 def get_config(config_file: str | None = None, ignore_args: bool = False) -> Config:
     """
     Config precedence: Direct function args > CLI args > ENV variables > config file > default
@@ -372,7 +426,7 @@ def get_config(config_file: str | None = None, ignore_args: bool = False) -> Con
     if config_file_path:
         with open(config_file_path, encoding="utf-8") as file:
             yaml_config = yaml.safe_load(file)
-            logger.debug(f"Loaded config from {config_file_path}: {yaml_config}")
+            logger.debug(f"Loaded config from {config_file_path}")
         config = Config(**yaml_config)
     else:
         config = Config()
@@ -392,5 +446,10 @@ def get_config(config_file: str | None = None, ignore_args: bool = False) -> Con
     }
     if cli_overrides:
         config = Config(**{**config.model_dump(), **cli_overrides})
+
+    if config.ncbi_accession_allow_list_url:
+        config._ncbi_accession_allow_list = load_ncbi_accession_allow_list(
+            config.ncbi_accession_allow_list_url
+        )
 
     return config

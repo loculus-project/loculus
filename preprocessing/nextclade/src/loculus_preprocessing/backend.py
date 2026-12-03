@@ -24,9 +24,13 @@ from .datatypes import (
     ProcessingContext,
     UnprocessedEntry,
 )
+from .external_services import create_retrying_session
 from .processing_functions import trim_ns
 
 logger = logging.getLogger(__name__)
+
+# Presigned URLs can be reused until they expire, so transient S3 errors can be retried
+upload_session = create_retrying_session(retries=3)
 
 
 class JwtCache:
@@ -114,6 +118,11 @@ def parse_ndjson(ndjson_data: str, config: Config) -> Sequence[UnprocessedEntry]
                 submitted_at=str(json_object["submittedAt"]),
                 submission_id=json_object["submissionId"],
                 insdc_ingest_group_id=config.insdc_ingest_group_id,
+                processing_attempt_id=json_object["processingAttemptId"],
+                lease_until=json_object["leaseUntil"],
+                allowed_ncbi_accessions=config._ncbi_accession_allow_list.get(
+                    json_object["accession"], frozenset()
+                ),
             ),
             metadata=json_object["data"]["metadata"],
             unalignedNucleotideSequences=trimmed_unaligned_nucleotide_sequences
@@ -239,10 +248,19 @@ def request_upload(group_id: int, number_of_files: int, config: Config) -> Seque
 def upload_embl_file_to_presigned_url(
     content: str, url: str, extra_headers: dict | None = None
 ) -> None:
-    headers = {"Content-Type": "chemical/x-embl-dl-nucleotide"}
+    headers = {"Content-Type": "text/plain; charset=utf-8"}
     if extra_headers:
         headers.update(extra_headers)
-    r = requests.put(url, data=content.encode("utf-8"), headers=headers, timeout=60)
+    try:
+        r = upload_session.put(
+            url,
+            data=content.encode("utf-8"),
+            headers=headers,
+            timeout=60,
+        )
+    except requests.exceptions.RequestException as e:
+        msg = f"Upload failed: {e}"
+        raise RuntimeError(msg) from e
     if not r.ok:
         msg = f"Upload failed: {r.status_code}, {r.text}"
         raise RuntimeError(msg)

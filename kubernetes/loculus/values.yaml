@@ -39,6 +39,7 @@ disableEnaSubmission: true
 disableTaxonomyService: false
 disableRawReadsProcessingService: true
 readOnlyMode: false
+backendExtraJvmOpts: []
 website:
   websiteConfig:
     enableLoginNavigationItem: true
@@ -50,7 +51,7 @@ siloImport:
   pollIntervalSeconds: 30
 ingestLimitSeconds: 1800
 getSubmissionListLimitSeconds: 600
-preprocessingTimeout: 600
+preprocessingTimeout: 900
 accessionPrefix: "LOC_"
 dateFieldForGroupGraph: null
 zstdCompressionLevel: 10
@@ -86,7 +87,7 @@ lineageSystemDefinitions:
   cchfS:
     1: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/cchf/S/2025-09-24--07-29-03Z/lineages.yaml
 taxonomyService:
-  dbVersion: "ncbi_taxonomy_2026-06-01"
+  dbVersion: "ncbi_taxonomy_2026-09-01"
   taxonomyDbPath: "/data/taxonomy.sqlite" # this is where the init container mounts the database
   taxonomy_service_url: &taxonomy_service_url http://loculus-taxonomy-service:5000
 defaultOrganismConfig: &defaultOrganismConfig
@@ -119,7 +120,7 @@ defaultOrganismConfig: &defaultOrganismConfig
     # header: Grouping of fields in sequence details UI (default: "Other")
     # hideOnSequenceDetailsPage: Whether the field should be hidden on the sequence details page (default false)
     # customDisplay: Custom display dict for the field
-    #     type: Enum with values "link"
+    #     type: see `customDisplayTypes` in website/src/types/config.ts
     #     url: URL to link to with template __value__ for the field value: "https://www.ncbi.nlm.nih.gov/nuccore/__value__"
     ## SearchUI related
     # initiallyVisible: Whether it appear in searchUI by default (default false)
@@ -720,6 +721,12 @@ defaultOrganismConfig: &defaultOrganismConfig
               url: "https://www.ebi.ac.uk/ena/browser/view/__value__"
             - name: View in DDBJ
               url: "https://ddbj.nig.ac.jp/search/entry/bioproject/__value__"
+        preprocessing:
+          function: check_ena_accession
+          inputs:
+            accession: bioprojectAccession
+          args:
+            accession_type: bioproject
         header: "INSDC"
         orderOnDetailsPage: 1060
         ingest: bioprojects
@@ -747,11 +754,17 @@ defaultOrganismConfig: &defaultOrganismConfig
               url: "https://www.ebi.ac.uk/ena/browser/view/__value__"
             - name: View in DDBJ
               url: "https://ddbj.nig.ac.jp/search/entry/biosample/__value__"
+        preprocessing:
+          function: check_ena_accession
+          inputs:
+            accession: biosampleAccession
+          args:
+            accession_type: biosample
         header: "INSDC"
         orderOnDetailsPage: 1080
-        guidance: "Only add this field if you have already submitted the raw reads to the INSDC, read more at https://pathoplexus.org/docs/how-to/upload-sequences. If you add this field we will not create a new biosample for you and assume you have submitted all required metadata in the linked biosample."
-        definition: "Accession of corresponding public biosample of the raw reads in the INSDC."
-        example: "SAMN12345678"
+        guidance: "Only add this field if you have already submitted the raw reads to ENA, read more at https://pathoplexus.org/docs/how-to/upload-sequences. NCBI biosamples (with prefix SAMN) are not supported. If you add this field we will not create a new biosample for you and assume you have submitted all required metadata in the linked biosample."
+        definition: "Accession of corresponding public ENA biosample of the raw reads."
+        example: "SAMEA12345678"
         oneHeader: true
       - name: cultureId
         displayName: Culture ID
@@ -1593,11 +1606,17 @@ defaultOrganismConfig: &defaultOrganismConfig
         header: "INSDC"
       - name: insdcRawReadsAccession
         displayName: Raw reads accession
-        definition: "Accession of corresponding raw reads in the INSDC, e.g. SRR27477368."
-        guidance: "Only add this field if you have already submitted raw reads to the INSDC, read more at https://pathoplexus.org/docs/how-to/upload-sequences."
+        definition: "Accession of corresponding raw reads in ENA, e.g. ERR27477368. Multiple raw reads accessions can be provided in comma-separated format, e.g. ERR27477368,ERR27477369"
+        guidance: "Only add this field if you have already submitted raw reads to ENA, read more at https://pathoplexus.org/docs/how-to/upload-sequences. NCBI SRA runs (with prefix SRR) are not supported."
         customDisplay:
           type: link
           url: "https://www.ncbi.nlm.nih.gov/sra/?term=__value__"
+        preprocessing:
+          function: check_ena_accession
+          inputs:
+            accession: insdcRawReadsAccession
+          args:
+            accession_type: raw_reads
         header: "INSDC"
         orderOnDetailsPage: 1120
         ingest: ncbiSraAccessions
@@ -1804,7 +1823,7 @@ defaultOrganisms:
       linkOuts:
         - name: "Nextclade"
           maxNumberOfRecommendedEntries: 5
-          url: "https://clades.nextstrain.org/?input-fasta={{[unalignedNucleotideSequences+rich|fasta]}}&dataset-name=nextstrain/ebola/sudan&dataset-server=https://raw.githubusercontent.com/nextstrain/nextclade_data/ebola/data_output"
+          url: "https://clades.nextstrain.org/?input-fasta={{[unalignedNucleotideSequences+rich|fasta]}}&dataset-name=nextstrain/orthoebolavirus/sudv"
     preprocessing:
       - <<: *preprocessing
         version: [1, 2]
@@ -1814,9 +1833,9 @@ defaultOrganisms:
             - name: main
               references:
                 - name: singleReference
-                  nextclade_dataset_name: nextstrain/ebola/sudan
+                  nextclade_dataset_name: nextstrain/orthoebolavirus/sudv
+                  nextclade_dataset_tag: "2025-09-24--07-29-03Z"
                   genes: [NP, VP35, VP40, GP, sGP, ssGP, VP30, VP24, L]
-          nextclade_dataset_server: https://raw.githubusercontent.com/nextstrain/nextclade_data/ebola/data_output
           taxon_id: 186540
           scientific_name: "Sudan ebolavirus"
           molecule_type: "genomic RNA"
@@ -1864,7 +1883,7 @@ defaultOrganisms:
       image: "/images/organisms/wnv_small.jpg"
       linkOuts:
         - name: "Nextclade"
-          url: "https://clades.nextstrain.org/?input-fasta={{[unalignedNucleotideSequences+rich|fasta]}}&dataset-name=nextstrain/wnv/all-lineages&dataset-server=https://raw.githubusercontent.com/nextstrain/nextclade_data/wnv/data_output"
+          url: "https://clades.nextstrain.org/?input-fasta={{[unalignedNucleotideSequences+rich|fasta]}}&dataset-name=nextstrain/wnv/all-lineages"
         - name: "Country map"
           url: "https://mapoplexus.genomium.org/?url={{[metadata+accessionVersion,accession,version,geoLocAdmin1,geoLocAdmin2,geoLocCity,geoLocCountry,geoLocSite,hostNameCommon,hostNameScientific,authors,sampleCollectionDate]}}"
       extraInputFields:
@@ -1961,10 +1980,9 @@ defaultOrganisms:
               references:
                 - name: singleReference
                   nextclade_dataset_name: nextstrain/wnv/all-lineages
+                  nextclade_dataset_tag: "2026-03-04--12-40-26Z"
                   genes: [capsid, prM, env, NS1, NS2A, NS2B, NS3, NS4A, 2K, NS4B, NS5]
                   nextclade_additional_args: ["--allowed-mismatches", "8", "--min-seed-cover", "0.01"]
-          nextclade_dataset_server: https://raw.githubusercontent.com/nextstrain/nextclade_data/wnv/data_output
-          taxon_id: 11082
           scientific_name: "West Nile virus"
           molecule_type: "genomic RNA"
     ingest:
@@ -2007,17 +2025,23 @@ defaultOrganisms:
                 sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/west-nile/env.fasta]]"
               - name: prM
                 sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/west-nile/prM.fasta]]"
-  dummy-organism:
+  dummy-organism-with-files:
     schema:
-      submissionDataTypes: *defaultSubmissionDataTypes
-      image: "/images/organisms/mpox_small.jpg"
-      organismName: "Test Dummy Organism"
-      metadataTemplate:
-        - country
-        - date
-      metadata: &dummyMetadata
-        - name: date
-          displayName: Date
+      image: "/images/organisms/hmpv.jpg"
+      organismName: "Test organism (with files)"
+      submissionDataTypes:
+        consensusSequences: false
+        files:
+          enabled: true
+          categories:
+            - name: rawReads
+              displayName: Raw reads
+      files:
+        - name: rawReads
+          displayName: Raw reads
+      metadata:
+        - name: sampleCollectionDate
+          displayName: Collection date
           type: date
           initiallyVisible: true
           header: "Collection Details"
@@ -2028,8 +2052,8 @@ defaultOrganisms:
           generateIndex: true
           autocomplete: true
           header: "Collection Details"
-        - name: country
-          displayName: Country
+        - name: geoLocCountry
+          displayName: Collection country
           initiallyVisible: true
           type: string
           generateIndex: true
@@ -2053,6 +2077,10 @@ defaultOrganisms:
           type: string
           autocomplete: true
           header: "Collection Details"
+        - name: authors
+          displayName: Authors
+          type: string
+          header: Authors
         - name: lineage
           displayName: Lineage
           isSequenceFilter: true
@@ -2083,72 +2111,11 @@ defaultOrganisms:
           hideInSearchResultsTable: true
       website:
         tableColumns:
-          - country
+          - geoLocCountry
           - division
-          - date
-          - pangoLineage
+          - sampleCollectionDate
         defaultOrder: descending
-        defaultOrderBy: date
-    preprocessing:
-      - version: 2
-        image: ghcr.io/loculus-project/preprocessing-dummy
-        args:
-          - "--watch"
-          - "--withWarnings"
-          - "--withErrors"
-          - "--randomWarnError"
-    referenceGenomes:
-      - name: main
-        references:
-          - name: singleReference
-            sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/reference.fasta]]"
-            genes:
-              - name: E
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/E.fasta]]"
-              - name: M
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/M.fasta]]"
-              - name: "N"
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/N.fasta]]"
-              - name: ORF1a
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/ORF1a.fasta]]"
-              - name: ORF1b
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/ORF1b.fasta]]"
-              - name: ORF3a
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/ORF3a.fasta]]"
-              - name: ORF6
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/ORF6.fasta]]"
-              - name: ORF7a
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/ORF7a.fasta]]"
-              - name: ORF7b
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/ORF7b.fasta]]"
-              - name: ORF8
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/ORF8.fasta]]"
-              - name: ORF9b
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/ORF9b.fasta]]"
-              - name: S
-                sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/sars-cov-2/S.fasta]]"
-  dummy-organism-with-files:
-    schema:
-      image: "/images/organisms/hmpv.jpg"
-      organismName: "Test organism (with files)"
-      submissionDataTypes:
-        consensusSequences: false
-        files:
-          enabled: true
-          categories:
-            - name: rawReads
-              displayName: Raw reads
-      files:
-        - name: rawReads
-          displayName: Raw reads
-      metadata: *dummyMetadata
-      website:
-        tableColumns:
-          - country
-          - division
-          - date
-        defaultOrder: descending
-        defaultOrderBy: date
+        defaultOrderBy: sampleCollectionDate
     preprocessing:
       - version: 1
         image: ghcr.io/loculus-project/preprocessing-dummy
@@ -2163,8 +2130,8 @@ defaultOrganisms:
       image: "/images/organisms/rsv.jpg"
       organismName: "Test organism (without alignment)"
       metadata:
-        - name: date
-          displayName: Date
+        - name: sampleCollectionDate
+          displayName: Collection date
           type: date
           initiallyVisible: true
           header: "Collection Details"
@@ -2172,7 +2139,7 @@ defaultOrganisms:
           preprocessing:
             function: parse_and_assert_past_date
             inputs:
-              date: date
+              date: sampleCollectionDate
         - name: lineage
           isSequenceFilter: true
           initiallyVisible: true
@@ -2203,8 +2170,8 @@ defaultOrganisms:
           generateIndex: true
           autocomplete: true
           header: "Collection Details"
-        - name: country
-          displayName: Country
+        - name: geoLocCountry
+          displayName: Collection country
           initiallyVisible: true
           type: string
           generateIndex: true
@@ -2223,13 +2190,17 @@ defaultOrganisms:
           type: string
           autocomplete: true
           header: "Collection Details"
+        - name: authors
+          displayName: Authors
+          type: string
+          header: Authors
       website:
         tableColumns:
-          - country
+          - geoLocCountry
           - division
-          - date
+          - sampleCollectionDate
         defaultOrder: descending
-        defaultOrderBy: date
+        defaultOrderBy: sampleCollectionDate
     preprocessing:
       - version: 4
         image: ghcr.io/loculus-project/preprocessing-nextclade
@@ -2299,7 +2270,6 @@ defaultOrganisms:
       - <<: *preprocessing
         configFile:
           <<: *preprocessingConfigFile
-          taxon_id: 3052518
           scientific_name: "Orthonairovirus haemorrhagiae"
           molecule_type: "genomic RNA"
           log_level: DEBUG
@@ -2307,16 +2277,19 @@ defaultOrganisms:
             - name: L
               references:
                 - nextclade_dataset_name: community/pathoplexus/cchfv/L
+                  nextclade_dataset_tag: "2025-09-24--07-29-03Z"
                   name: singleReference
                   genes: [RdRp]
             - name: M
               references:
                 - nextclade_dataset_name: community/pathoplexus/cchfv/M
+                  nextclade_dataset_tag: "2025-09-24--07-29-03Z"
                   name: singleReference
                   genes: [GPC]
             - name: S
               references:
                 - nextclade_dataset_name: community/pathoplexus/cchfv/S
+                  nextclade_dataset_tag: "2025-09-24--07-29-03Z"
                   name: singleReference
                   genes: [NP]
     ingest:
@@ -2497,7 +2470,6 @@ defaultOrganisms:
       - <<: *preprocessing
         configFile:
           <<: *preprocessingConfigFile
-          taxon_id: 3052518
           scientific_name: "Orthonairovirus haemorrhagiae"
           molecule_type: "genomic RNA"
           alignment_requirement: ANY
@@ -2847,6 +2819,9 @@ auth:
   resetPasswordAllowed: true
   registrationAllowed: true
 insecureCookies: false
+# Allow local Astro development against this realm. Keep disabled in production.
+# Existing Keycloak realms require manual redirect-allowlist updates.
+allowLocalhostAuthRedirects: false
 bannerMessage: "This is a demonstration environment. It may contain non-accurate test data and should not be used for real-world applications. Data will be deleted regularly."
 welcomeMessageHTML: null
 additionalHeadHTML: ""
@@ -2856,7 +2831,7 @@ images:
     pullPolicy: Always
   lapis:
     repository: "ghcr.io/genspectrum/lapis"
-    tag: "0.8.8@sha256:6942844fddb7330ec9ce3ae14d18908f8e63e610ce287642061163d010c3d744"
+    tag: "v0.8.0@sha256:4da71d94aceb36b7ea5963aa2e7b0566567c6423fe7fdd39448e69aebda2a8bb"
     pullPolicy: Always
   website:
     repository: "ghcr.io/loculus-project/website"
@@ -2866,7 +2841,31 @@ images:
     pullPolicy: Always
   deaconIndex:
     repository: "ghcr.io/loculus-project/deacon-index"
-    tag: "2026-08-28-13-33@sha256:13cbc6bf729136973ed744616522598b658351a27086b0797218090cd2197637"
+    tag: "2026-12-02-14-29@sha256:73583f7d6f4b013f1c5767aa95a55513d1a1e737134d52936f41fe0af9f23b6b"
+    pullPolicy: IfNotPresent
+  postgres:
+    repository: "ghcr.io/loculus-project/mirror/postgres"
+    tag: "15.19"
+    pullPolicy: IfNotPresent
+  keycloak:
+    repository: "ghcr.io/loculus-project/mirror/keycloak"
+    tag: "23.0"
+    pullPolicy: IfNotPresent
+  minio:
+    repository: "ghcr.io/loculus-project/mirror/minio"
+    tag: "RELEASE.2025-09-07T16-13-09Z"
+    pullPolicy: IfNotPresent
+  busybox:
+    repository: "ghcr.io/loculus-project/mirror/busybox"
+    tag: "1.38.0"
+    pullPolicy: IfNotPresent
+  kubectl:
+    repository: "ghcr.io/loculus-project/mirror/kubectl"
+    tag: "1.36.0"
+    pullPolicy: IfNotPresent
+  alpine:
+    repository: "ghcr.io/loculus-project/mirror/alpine"
+    tag: "3.24"
     pullPolicy: IfNotPresent
 silo:
   apiThreadsForHttpConnections: 16
@@ -2879,6 +2878,11 @@ secrets:
     type: autogen
     data:
       backendKeycloakClientSecret: ""
+  website-oidc-cookie-secret:
+    type: autogen
+    length: 32
+    data:
+      oidcTransactionCookieSecret: ""
   database:
     type: raw
     data:
@@ -2946,6 +2950,7 @@ enaDeposition:
   rawReadsMetadataField: rawReads
   configFile: {}
 rawReadsProcessingService:
+  raw_reads_processing_service_timeout_seconds: 600
   raw_reads_processing_service_url: http://loculus-raw-reads-processing:5000
 subdomainSeparator: "-"
 enableServiceMonitor: false

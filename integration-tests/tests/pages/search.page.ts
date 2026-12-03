@@ -204,16 +204,6 @@ export class SearchPage {
         return new EditPage(this.page);
     }
 
-    async clickOnSequenceAndGetAccession(rowIndex = 0): Promise<string> {
-        const rows = this.getSequenceRows();
-        const row = rows.nth(rowIndex);
-        const rowText = await row.innerText();
-        const accessionVersionMatch = rowText.match(accessionVersionRegex);
-        const accessionVersion = accessionVersionMatch ? accessionVersionMatch[0] : null;
-        await row.click();
-        return accessionVersion;
-    }
-
     getSequencePreviewModal() {
         return this.page.locator('[data-testid="sequence-preview-modal"]');
     }
@@ -274,7 +264,7 @@ export class SearchPage {
         await this.openModalByRoleAndName(role, name);
     }
 
-    async checkAllFileContents(fileData: Record<string, string>) {
+    async checkAllFileContents(fileData: Record<string, string | Buffer>) {
         for (const [fileName, fileContent] of Object.entries(fileData)) {
             await getFromLinkTargetAndAssertContent(
                 this.page.getByRole('link', { name: fileName }),
@@ -287,7 +277,7 @@ export class SearchPage {
     async checkFileContentInModal(
         role: 'link' | 'cell',
         name: string | RegExp,
-        fileData: Record<string, string>,
+        fileData: Record<string, string | Buffer>,
     ) {
         await this.waitForAndOpenModalByRoleAndName(role, name);
         await this.checkAllFileContents(fileData);

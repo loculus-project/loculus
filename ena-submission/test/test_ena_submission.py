@@ -12,7 +12,7 @@ from unittest import mock
 
 import xmltodict
 import yaml
-from ena_deposition.call_loculus import download_fastq_files
+from ena_deposition.call_loculus import download_raw_reads_files
 from ena_deposition.config import Config, EnaOrganismDetails, ManifestFieldDetails, MetadataMapping
 from ena_deposition.create_assembly import (
     create_chromosome_list_object,
@@ -26,18 +26,21 @@ from ena_deposition.create_raw_reads import (
     get_platform_and_instrument,
 )
 from ena_deposition.create_sample import construct_sample_set_object
-from ena_deposition.ena_submission_helper import (
+from ena_deposition.ena_builders import (
     create_chromosome_list,
-    create_ena_project,
-    create_ena_sample,
     create_flatfile,
     create_manifest,
     dataclass_to_xml,
-    get_chromsome_accessions,
-    get_ena_analysis_process,
     get_sample_xml,
     manifest_fields_diff,
     reformat_authors_from_loculus_to_embl_style,
+)
+from ena_deposition.ena_client import (
+    _log_webin_cli_output_files,  # noqa: PLC2701
+    create_ena_project,
+    create_ena_sample,
+    get_chromsome_accessions,
+    get_ena_analysis_process,
 )
 from ena_deposition.ena_types import (
     Instrument,
@@ -46,6 +49,7 @@ from ena_deposition.ena_types import (
     LibraryStrategy,
     MoleculeType,
     Platform,
+    RawReadsManifest,
     Topology,
     default_project_set,
     default_sample_set_type,
@@ -56,6 +60,7 @@ from ena_deposition.submission_db_helper import (
     SampleTableEntry,
     SubmissionTableEntry,
 )
+from pydantic import SecretStr
 
 logger = logging.getLogger(__name__)
 
@@ -110,7 +115,7 @@ def mock_config():
     config.is_broker = True
     config.ena_submission_url = "https://test.url"
     config.ena_reports_service_url = "https://test.url"
-    config.ena_submission_password = "test_password"  # noqa: S105
+    config.ena_submission_password = SecretStr("test_password")
     config.ena_submission_username = "test_user"
     config.ena_http_timeout_seconds = 10
     return config
@@ -197,7 +202,7 @@ class ProjectCreationTests(unittest.TestCase):
         # Testing project creation failure due to incorrect status
         mock_post.return_value = mock_requests_post(200, test_project_xml_failure_response)
         project_set = default_project_set()
-        with self.assertLogs("ena_deposition.ena_submission_helper", level="WARNING") as cm:
+        with self.assertLogs("ena_deposition.ena_client", level="WARNING") as cm:
             response = create_ena_project(MOCK_CONFIG, project_set)
             self.assertIn("Response is in unexpected format", cm.output[0])
         error_message_part = "Response is in unexpected format"
@@ -208,7 +213,7 @@ class ProjectCreationTests(unittest.TestCase):
         # Testing project creation failure
         mock_post.return_value = mock_requests_post(500, "Internal Server Error")
         project_set = default_project_set()
-        with self.assertLogs("ena_deposition.ena_submission_helper", level="WARNING") as cm:
+        with self.assertLogs("ena_deposition.ena_client", level="WARNING") as cm:
             response = create_ena_project(MOCK_CONFIG, project_set)
             self.assertIn("Request failed with status:500", cm.output[0])
         error_message_part = "Request failed with status:500"
@@ -473,7 +478,7 @@ class AssemblyCreationTests(unittest.TestCase):
         segment_order = ["main"]
         with (
             self.assertRaises(ValueError),
-            self.assertLogs("ena_deposition.ena_submission_helper", level="ERROR"),
+            self.assertLogs("ena_deposition.ena_client", level="ERROR"),
         ):
             get_chromsome_accessions(insdc_accession_range, segment_order, False)
 
@@ -481,7 +486,7 @@ class AssemblyCreationTests(unittest.TestCase):
         segment_order = ["A", "B"]
         with (
             self.assertRaises(ValueError),
-            self.assertLogs("ena_deposition.ena_submission_helper", level="ERROR"),
+            self.assertLogs("ena_deposition.ena_client", level="ERROR"),
         ):
             get_chromsome_accessions(insdc_accession_range, segment_order, True)
 
@@ -628,9 +633,7 @@ class RawReadsCreationTests(unittest.TestCase):
         )
         self.assertIsNone(manifest.insert_size)
 
-    def test_create_manifest_no_fastq_files(self):
-        """If no fastq files are passed in, a RuntimeError is raised directly (not wrapped,
-        since this check happens before the manifest is built)."""
+    def test_create_manifest_no_raw_read_files(self):
         config = mock_config()
         submission_row = sample_data_in_submission_table()
 
@@ -642,8 +645,28 @@ class RawReadsCreationTests(unittest.TestCase):
                 submission_row,
                 [],
             )
-        self.assertIn("No fastq files found", str(ctx.exception))
+        self.assertIn("No raw read files found", str(ctx.exception))
         self.assertIsNone(ctx.exception.__cause__)
+
+    def test_create_bam_manifest_preserves_insert_size(self):
+        submission_row = sample_data_in_submission_table()
+        submission_row.seq_metadata = {
+            **submission_row.seq_metadata,
+            "pairedEndInsertSize": "350",
+        }
+        bam = str(Path("test/data/raw_reads.bam").resolve())
+        manifest = create_raw_reads_manifest_object(
+            mock_config(), "Test Sample", "Test Study", submission_row, [bam]
+        )
+        self.assertEqual(manifest.bam, bam)
+        self.assertIsNone(manifest.fastq)
+        self.assertEqual(manifest.insert_size, 350)
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            manifest_file = create_manifest(manifest, dir=tmp_dir)
+            content = Path(manifest_file).read_text(encoding="utf-8")
+        self.assertIn(f"BAM\t{bam}\n", content)
+        self.assertIn("INSERT_SIZE\t350\n", content)
+        self.assertNotIn("FASTQ\t", content)
 
     @mock.patch("ena_deposition.create_raw_reads.get_description")
     def test_create_manifest_error_wrapped(self, mock_get_description):
@@ -762,7 +785,17 @@ class GetPlatformAndInstrumentTests(unittest.TestCase):
         self.assertEqual(instrument, Instrument.Illumina_MiSeq)
 
 
-class DownloadFastqFilesTests(unittest.TestCase):
+class RawReadsManifestTests(unittest.TestCase):
+    def test_exactly_one_valid_file_mode_is_required(self):
+        for files in (
+            {},
+            {"bam": "reads.bam", "fastq": ["reads.fastq.gz"]},
+        ):
+            with self.subTest(files=files), self.assertRaises(ValueError):
+                RawReadsManifest(study="study", sample="sample", name="run", **files)
+
+
+class DownloadRawReadsFilesTests(unittest.TestCase):
     FILE_ID: Final = "11111111-2222-3333-4444-555555555555"
     CONTENT: Final = b"@r1\nACGT\n+\nIIII\n"
 
@@ -787,7 +820,7 @@ class DownloadFastqFilesTests(unittest.TestCase):
         response.__exit__.return_value = False
         response.iter_content.return_value = [content if content is not None else self.CONTENT]
         with mock.patch("ena_deposition.call_loculus.requests.get", return_value=response):
-            return download_fastq_files(
+            return download_raw_reads_files(
                 self.config, self._metadata(name), "LOC_0001TLY", self.tmp_dir
             )
 
@@ -805,6 +838,14 @@ class DownloadFastqFilesTests(unittest.TestCase):
         self.assertEqual(Path(path).name, f"{self.FILE_ID}.fastq.gz")
         self.assertEqual(Path(path).read_bytes(), gzipped)
 
+    def test_bam_bytes_are_passed_through_unchanged(self):
+        bam = Path("test/data/raw_reads.bam").read_bytes()
+        for name in ("reads.bam", "READS.BAM"):
+            with self.subTest(name=name):
+                (path,) = self._download(name, bam)
+                self.assertEqual(Path(path).name, f"{self.FILE_ID}.bam")
+                self.assertEqual(Path(path).read_bytes(), bam)
+
     def test_unaccepted_extension_raises_before_download(self):
         for name in ("reads.fastq", "reads.fq", "reads.fastq.bz2", "reads.fastq.zst"):
             with self.subTest(name=name):
@@ -812,7 +853,7 @@ class DownloadFastqFilesTests(unittest.TestCase):
                     mock.patch("ena_deposition.call_loculus.requests.get") as get,
                     self.assertRaises(RuntimeError),
                 ):
-                    download_fastq_files(
+                    download_raw_reads_files(
                         self.config, self._metadata(name), "LOC_0001TLY", self.tmp_dir
                     )
 
@@ -820,7 +861,31 @@ class DownloadFastqFilesTests(unittest.TestCase):
 
     def test_missing_raw_reads_field_raises(self):
         with self.assertRaises(RuntimeError):
-            download_fastq_files(self.config, {}, "LOC_0001TLY", self.tmp_dir)
+            download_raw_reads_files(self.config, {}, "LOC_0001TLY", self.tmp_dir)
+
+
+class LogWebinCliOutputFilesTests(unittest.TestCase):
+    LOGGER: Final = "ena_deposition.ena_client"
+
+    def test_reports_are_logged_and_nothing_else_warns(self):
+        tmp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp_dir.cleanup)
+        root = Path(tmp_dir.name)
+        (root / "process").mkdir()
+        (root / "genome" / "validate").mkdir(parents=True)
+        (root / "genome" / "validate" / "webin-cli.report").write_text("ERROR: sequence is invalid")
+        # Java-serialized state, as webin-cli writes to process/: starts 0xac 0xed, has NULs
+        (root / "process" / "sequence.info").write_bytes(b"\xac\xed\x00\x05sr\x00\x08junk")
+        (root / "latin1.report").write_bytes("caf\xe9".encode("latin-1"))
+
+        with self.assertLogs(self.LOGGER, level="DEBUG") as cm:
+            _log_webin_cli_output_files(str(root))
+
+        assert [r for r in cm.records if r.levelno >= logging.WARNING] == []
+        logged = "\n".join(r.getMessage() for r in cm.records)
+        assert "ERROR: sequence is invalid" in logged
+        assert "caf�" in logged
+        assert "sequence.info contents" not in logged
 
 
 if __name__ == "__main__":

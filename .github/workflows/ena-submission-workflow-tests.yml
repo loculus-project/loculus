@@ -8,13 +8,13 @@ on:
 jobs:
   Tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       ENA_USERNAME: ${{ secrets.ENA_SUBMISSION_USER }}
       ENA_PASSWORD: ${{ secrets.ENA_SUBMISSION_PASSWORD }}
     services:
       postgres:
-        image: postgres:15
+        image: ghcr.io/loculus-project/mirror/postgres:15.19
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: unsecure
@@ -61,10 +61,15 @@ jobs:
             uv pip install --system .
         shell: micromamba-shell {0}
         working-directory: ena-submission
+      - name: Verify ENA development routing without submissions
+        run: pytest test/test_ena_test_mode.py
+        shell: micromamba-shell {0}
+        working-directory: ena-submission
       - name: Run tests
         run: |
             # The unit tests are run in ena-submission-unit-tests.yaml
             pytest \
+              --ignore=./test/test_ena_test_mode.py \
               --ignore=./test/test_ena_submission.py \
               --ignore=./test/test_get_ena_submission_list.py
         shell: micromamba-shell {0}

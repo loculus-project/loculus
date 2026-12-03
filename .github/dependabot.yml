@@ -24,6 +24,12 @@ updates:
         versions: [">=4.0.0"] #https://github.com/loculus-project/loculus/issues/3295
       - dependency-name: "react"
         versions: [">=19.0.0"] #https://github.com/loculus-project/loculus/issues/3452
+      - dependency-name: "react-dom"
+        versions: [">=19.0.0"] #https://github.com/loculus-project/loculus/issues/3452
+      - dependency-name: "@types/react"
+        versions: [">=19.0.0"] #https://github.com/loculus-project/loculus/issues/3452
+      - dependency-name: "@types/react-dom"
+        versions: [">=19.0.0"] #https://github.com/loculus-project/loculus/issues/3452
     groups:
       minor:
         update-types:
@@ -35,6 +41,9 @@ updates:
     directory: backend/
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "org.springdoc:springdoc-openapi-starter-webmvc-ui"
+        versions: [">=3.2.1"] # needs Jackson 3, see https://github.com/loculus-project/loculus/issues/5753
     groups:
       minor:
         update-types:
@@ -46,6 +55,15 @@ updates:
     directory: keycloak/keycloakify
     schedule:
       interval: monthly
+    ignore:
+      - dependency-name: "react"
+        versions: [">=19.0.0"] #https://github.com/loculus-project/loculus/issues/3452
+      - dependency-name: "react-dom"
+        versions: [">=19.0.0"] #https://github.com/loculus-project/loculus/issues/3452
+      - dependency-name: "@types/react"
+        versions: [">=19.0.0"] #https://github.com/loculus-project/loculus/issues/3452
+      - dependency-name: "@types/react-dom"
+        versions: [">=19.0.0"] #https://github.com/loculus-project/loculus/issues/3452
     groups:
       minorAndPatch:
         update-types:
@@ -78,10 +96,23 @@ updates:
         update-types:
           - "minor"
           - "patch"
+  - package-ecosystem: npm
+    directory: docs/
+    # Low churn, so monthly; on the 15th to stay apart from the other monthly entries (1st)
+    schedule:
+      interval: cron
+      cronjob: "0 6 15 * *"
+    groups:
+      minorAndPatch:
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: conda
     directory: preprocessing/nextclade
     schedule:
       interval: monthly
+    ignore:
+      - dependency-name: "nextclade"  # https://github.com/loculus-project/loculus/issues/7784
     groups:
       minorAndPatch:
         update-types:
@@ -100,6 +131,8 @@ updates:
     directory: ingest
     schedule:
       interval: monthly
+    ignore:
+      - dependency-name: "nextclade"  # https://github.com/loculus-project/loculus/issues/7784
     groups:
       minorAndPatch:
         update-types:
@@ -125,6 +158,24 @@ updates:
           - "patch"
   - package-ecosystem: conda
     directory: ena-submission
+    schedule:
+      interval: monthly
+    groups:
+      minorAndPatch:
+        update-types:
+          - "minor"
+          - "patch"
+  - package-ecosystem: conda
+    directory: raw-reads-processing
+    schedule:
+      interval: monthly
+    groups:
+      minorAndPatch:
+        update-types:
+          - "minor"
+          - "patch"
+  - package-ecosystem: conda
+    directory: taxonomy/taxonomy_service
     schedule:
       interval: monthly
     groups:

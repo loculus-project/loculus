@@ -194,9 +194,12 @@ function getExampleData(randomEntries = 20) {
     const divisions = ['Bern', 'California', 'Beijing', 'Rio de Janeiro', 'Lagos', 'Sydney'];
     const hosts = ['Homo sapiens', 'Canis lupus familiaris'];
     const lineages = ['A', 'A.1', 'A.1.1', 'A.2', 'B'];
+    const authorsOptions = ['Smith, John; Doe, Jane', 'Müller, Anna', 'Garcia, Maria; Chen, Wei; Okafor, Ngozi'];
 
-    let metadataContent = 'submissionId\tdate\tregion\tcountry\tdivision\thost\tlineage\n';
-    let revisedMetadataContent = 'accession\tsubmissionId\tdate\tregion\tcountry\tdivision\thost\tlineage\n';
+    let metadataContent =
+        'submissionId\tsampleCollectionDate\tregion\tgeoLocCountry\tdivision\thost\tlineage\tauthors\n';
+    let revisedMetadataContent =
+        'accession\tsubmissionId\tsampleCollectionDate\tregion\tgeoLocCountry\tdivision\thost\tlineage\tauthors\n';
     let sequenceContent = '';
 
     for (let i = 0; i < randomEntries; i++) {
@@ -209,9 +212,10 @@ function getExampleData(randomEntries = 20) {
         const division = divisions[Math.floor(Math.random() * divisions.length)];
         const host = hosts[Math.floor(Math.random() * hosts.length)];
         const lineage = lineages[Math.floor(Math.random() * lineages.length)];
+        const authors = authorsOptions[Math.floor(Math.random() * authorsOptions.length)];
 
-        metadataContent += `${submissionId}\t${date}\t${region}\t${country}\t${division}\t${host}\t${lineage}\n`;
-        revisedMetadataContent += `${i + 1}\t${submissionId}\t${date}\t${region}\t${country}\t${division}\t${host}\t${lineage}\n`;
+        metadataContent += `${submissionId}\t${date}\t${region}\t${country}\t${division}\t${host}\t${lineage}\t${authors}\n`;
+        revisedMetadataContent += `${i + 1}\t${submissionId}\t${date}\t${region}\t${country}\t${division}\t${host}\t${lineage}\t${authors}\n`;
         sequenceContent += `>${submissionId}\nACTG\n`;
     }
 
