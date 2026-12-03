@@ -103,7 +103,6 @@ jobs:
             --json-schema '{"type":"object","properties":{"priority":{"type":"string","enum":["Low","Medium","High","Urgent"]}},"required":["priority"],"additionalProperties":false}'
 
       - name: Set Priority field
-        if: steps.triage.outputs.structured_output != ''
         env:
           GH_TOKEN: ${{ github.token }}
           STRUCTURED_OUTPUT: ${{ steps.triage.outputs.structured_output }}
