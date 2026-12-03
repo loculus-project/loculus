@@ -82,6 +82,12 @@ updates:
       - kubernetes/loculus/templates
     schedule:
       interval: weekly
+    ignore:
+      # Only LTS JDKs (25, then 29 in Sep 2027). The exact pin in backend/Dockerfile
+      # stops Dependabot capping at the image's `latest` tag. Move all Java versions
+      # together, see https://github.com/loculus-project/loculus/issues/7989
+      - dependency-name: "eclipse-temurin"
+        versions: [">= 26, < 29"]
     groups:
       minorAndPatch:
         update-types:
@@ -169,6 +175,12 @@ updates:
     directory: raw-reads-processing
     schedule:
       interval: monthly
+    ignore:
+      # Only LTS JDKs (25, then 29 in Sep 2027). Move all Java versions together:
+      # this openjdk, backend/Dockerfile, jvmToolchain in backend/build.gradle and
+      # java-version in .github/workflows, see https://github.com/loculus-project/loculus/issues/7989
+      - dependency-name: "openjdk"
+        versions: [">= 26, < 29"]
     groups:
       minorAndPatch:
         update-types:
