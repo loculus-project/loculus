@@ -91,6 +91,9 @@ updates:
     directory: integration-tests/
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "@types/node"
+        versions: [">=27"] # Increase when we update node version in .nvmrc
     groups:
       minorAndPatch:
         update-types:
