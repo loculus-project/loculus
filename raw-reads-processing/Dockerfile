@@ -8,7 +8,7 @@ RUN curl --fail --location --show-error \
     https://github.com/loculus-project/readtools/releases/download/v1.0.0/readtools-2.15.1-all.jar
 
 # ── Runtime image ────────────────────────────────────────────────────────────
-FROM mambaorg/micromamba:2.3.3-ubuntu24.04
+FROM mambaorg/micromamba:2.10.0-ubuntu26.04
 
 WORKDIR /opt/app
 
