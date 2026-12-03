@@ -123,7 +123,7 @@ export class DownloadUrlGenerator {
                     ].join(' OR ');
 
                     if (newParams.has(LAPIS_ADVANCED_QUERY_KEY)) {
-                        const existing = `(${String(newParams.get(LAPIS_ADVANCED_QUERY_KEY))}) OR (${clause})`;
+                        const existing = `(${String(newParams.get(LAPIS_ADVANCED_QUERY_KEY))}) AND (${clause})`;
                         newParams.delete(LAPIS_ADVANCED_QUERY_KEY);
                         newParams.append(LAPIS_ADVANCED_QUERY_KEY, existing);
                     } else {
