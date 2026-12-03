@@ -1,4 +1,4 @@
-ARG NODE_VERSION=26
+ARG NODE_VERSION=22
 FROM node:${NODE_VERSION}-bookworm AS builder
 
 ARG KEYCLOAK_ORCID_VERSION=1.3.0
@@ -13,8 +13,6 @@ RUN mvn --version
 WORKDIR /app
 RUN wget  https://github.com/eosc-kc/keycloak-orcid/releases/download/${KEYCLOAK_ORCID_VERSION}/keycloak-orcid-${KEYCLOAK_ORCID_VERSION}.jar
 COPY package.json yarn.lock .yarnrc.yml ./
-# Node >= 25 no longer bundles corepack
-RUN npm install -g corepack@0.36.0
 RUN corepack enable
 RUN corepack install
 RUN yarn install --immutable && \
