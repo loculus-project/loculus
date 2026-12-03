@@ -14,10 +14,13 @@ import {
     StateInput,
     groupFromFormData,
 } from './Inputs';
+import { getClientLogger } from '../../clientLogger.ts';
 import { getErrorMessage } from '../../services/apiRequest.ts';
 import { type Group, type NewGroup } from '../../types/backend';
 import { ErrorFeedback } from '../ErrorFeedback.tsx';
 import { Button } from '../common/Button';
+
+const logger = getClientLogger('GroupForm');
 
 const PLACEHOLDER_NEWGROUP: NewGroup = {
     groupName: '',
@@ -86,7 +89,10 @@ export const GroupForm: FC<GroupFormProps> = ({
             window.location.href = await onSubmit(group);
         } catch (error) {
             const action = editingGroupId === undefined ? 'create' : 'edit';
-            setErrorMessage(`Failed to ${action} group: ${getErrorMessage(error)}`);
+            const message = `Failed to ${action} group: ${getErrorMessage(error)}`;
+            const groupIdInfo = editingGroupId === undefined ? '' : ` (groupId ${editingGroupId})`;
+            void logger.error(`${message}${groupIdInfo}`);
+            setErrorMessage(message);
         } finally {
             setIsSubmitting(false);
         }
@@ -107,7 +113,9 @@ export const GroupForm: FC<GroupFormProps> = ({
         try {
             groupsWithSameName = await getGroups(group.groupName);
         } catch (error) {
-            setErrorMessage(`Failed to query existing groups: ${getErrorMessage(error)}`);
+            const message = `Failed to query existing groups: ${getErrorMessage(error)}`;
+            void logger.error(message);
+            setErrorMessage(message);
             return;
         }
         const existingGroups = groupsWithSameName.filter((group) => group.groupId !== editingGroupId);
