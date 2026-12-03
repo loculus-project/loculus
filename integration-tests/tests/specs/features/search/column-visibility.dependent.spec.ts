@@ -12,11 +12,14 @@ test.describe('Column Visibility', () => {
     test('should show possibly-visible columns and hide always-hidden ones in the customization modal', async ({
         page,
     }) => {
-        await searchPage.navigateToVirus('Test Dummy Organism');
+        await searchPage.ebolaSudan();
         await page.getByText('Customize columns').click();
 
-        await page.getByRole('checkbox', { name: 'Pango lineage' }).waitFor();
-        await expect(page.getByRole('checkbox', { name: 'Pango lineage' })).toBeVisible();
-        await expect(page.getByRole('checkbox', { name: 'Hidden Field' })).toBeHidden();
+        const visibleColumn = page.getByRole('checkbox', { name: 'Author affiliations' });
+        await visibleColumn.waitFor();
+        await expect(visibleColumn).toBeVisible();
+        await expect(
+            page.getByRole('checkbox', { name: 'Collection date (lower bound)' }),
+        ).toBeHidden();
     });
 });
