@@ -1367,8 +1367,10 @@ class ProcessingFunctions:
         accessions, error = validate_accession_format(
             accession, ena_accession_type, context.is_insdc_ingest_group
         )
-        if not error and not context.is_insdc_ingest_group and not context.ncbi_accessions_allowed:
-            error = check_for_ncbi_accessions(accessions, ena_accession_type)
+        if not error and not context.is_insdc_ingest_group:
+            error = check_for_ncbi_accessions(
+                accessions, ena_accession_type, context.allowed_ncbi_accessions
+            )
         if error:
             return error
         if not accessions:

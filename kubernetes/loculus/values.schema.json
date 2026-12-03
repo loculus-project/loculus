@@ -922,7 +922,7 @@
                     "groups": ["nextcladePipelineConfigFile"],
                     "docsIncludePrefix": false,
                     "type": "string",
-                    "description": "URL of a TSV file with an `accession` column listing Loculus accessions whose direct submissions may link NCBI biosample (SAMN...) or raw reads (SRR...) accessions, which are otherwise rejected. Use a versioned URL whose content never changes (e.g. a dated path), as changing the list changes processing results."
+                    "description": "URL of a TSV file with the columns `accession` (Loculus accession), `biosampleAccession` and `insdcRawReadsAccession` listing the NCBI biosample (SAMN...) and raw reads (SRR...) accessions that direct submissions of each Loculus accession may keep linking; other NCBI accessions are rejected. Use a versioned URL whose content never changes (e.g. a dated path), as changing the list changes processing results."
                   }
                 }
               }

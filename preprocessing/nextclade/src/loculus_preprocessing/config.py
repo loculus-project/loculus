@@ -143,11 +143,12 @@ class Config(BaseModel):
     # The 'embl' section of the config contains metadata property names for the EMBL file
     embl: EmblInfoMetadataPropertyNames = Field(default_factory=EmblInfoMetadataPropertyNames)
     insdc_ingest_group_id: int = 1
-    # TSV of Loculus accessions whose direct submissions may link NCBI biosample/raw reads
-    # accessions. Use a versioned URL whose content never changes: changing the list changes
-    # processing results.
+    # TSV of the NCBI biosample/raw reads accessions that direct submissions may keep linking,
+    # per Loculus accession. Use a versioned URL whose content never changes: changing the list
+    # changes processing results.
     ncbi_accession_allow_list_url: str | None = None
-    _ncbi_accession_allow_list: frozenset[str] = PrivateAttr(default=frozenset())
+    # Loculus accession -> NCBI accessions that its direct submissions may link
+    _ncbi_accession_allow_list: dict[str, frozenset[str]] = PrivateAttr(default_factory=dict)
 
     # External services
     taxonomy_service_url: str | None = None
@@ -356,11 +357,17 @@ def get_processing_order(config: Config) -> tuple[str, ...]:
     return processing_order
 
 
-def load_ncbi_accession_allow_list(url: str) -> frozenset[str]:
-    """Download the TSV of Loculus accessions that may keep linking NCBI biosample/raw reads
-    accessions (entries that already did so before this was disallowed).
+NCBI_ALLOW_LIST_ACCESSION_COLUMNS: Final = ("biosampleAccession", "insdcRawReadsAccession")
 
-    The TSV must contain an `accession` column; other columns are ignored.
+
+def load_ncbi_accession_allow_list(url: str) -> dict[str, frozenset[str]]:
+    """Download the TSV of NCBI biosample/raw reads accessions that direct submissions may keep
+    linking because they already did so before this was disallowed.
+
+    Returns a mapping from Loculus accession to the NCBI accessions it may link. The TSV must
+    contain the columns `accession` (the Loculus accession), `biosampleAccession` and
+    `insdcRawReadsAccession` (comma-separated lists are allowed); other columns are ignored.
+    Several rows for the same Loculus accession (e.g. one per version) are merged.
     Raises a RuntimeError if the list cannot be downloaded or parsed: processing without it
     would reject allow-listed entries
     """
@@ -371,17 +378,23 @@ def load_ncbi_accession_allow_list(url: str) -> frozenset[str]:
         msg = f"Failed to download NCBI accession allow list from '{url}': {e}"
         raise RuntimeError(msg) from e
     reader = csv.DictReader(io.StringIO(response.text), delimiter="\t")
-    if not reader.fieldnames or "accession" not in reader.fieldnames:
+    required_columns = ("accession", *NCBI_ALLOW_LIST_ACCESSION_COLUMNS)
+    if not reader.fieldnames or not set(required_columns) <= set(reader.fieldnames):
         msg = (
-            f"Malformatted NCBI accession allow list '{url}': must contain column 'accession', "
-            f"found {reader.fieldnames}"
+            f"Malformatted NCBI accession allow list '{url}': must contain columns "
+            f"{list(required_columns)}, found {reader.fieldnames}"
         )
         raise RuntimeError(msg)
-    allow_list = frozenset(
-        row["accession"].strip() for row in reader if row["accession"] and row["accession"].strip()
-    )
+    allow_list: dict[str, set[str]] = {}
+    for row in reader:
+        loculus_accession = (row["accession"] or "").strip()
+        if not loculus_accession:
+            continue
+        allowed = allow_list.setdefault(loculus_accession, set())
+        for column in NCBI_ALLOW_LIST_ACCESSION_COLUMNS:
+            allowed.update(a.strip().upper() for a in (row[column] or "").split(",") if a.strip())
     logger.info(f"Loaded {len(allow_list)} accessions from NCBI accession allow list '{url}'")
-    return allow_list
+    return {k: frozenset(v) for k, v in allow_list.items()}
 
 
 def get_config(config_file: str | None = None, ignore_args: bool = False) -> Config:
