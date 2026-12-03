@@ -299,7 +299,7 @@ const InnerSearchFullUI = ({
                 <RecentSequencesBanner organism={organism} />
 
                 {(detailsHook.isError || aggregatedHook.isError) &&
-                    (getErrorStatus(aggregatedHook.error) === 503 ? (
+                    ([aggregatedHook.error, detailsHook.error].some((e) => getErrorStatus(e) === 503) ? (
                         <div className='p-3 rounded-lg text-lg text-gray-700 text-italic'>
                             {' '}
                             The retrieval database is currently initializing – please check back later.
