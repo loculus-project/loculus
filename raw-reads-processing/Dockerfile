@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ── Downloader image ────────────────────────────────────────────────────────
-FROM curlimages/curl:latest AS downloader
+FROM curlimages/curl:8.23.0 AS downloader
 
 RUN curl --fail --location --show-error \
     --output /tmp/readtools.jar \

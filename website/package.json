@@ -33,7 +33,7 @@
         "@zodios/react": "^10.4.5",
         "astro": "^7.4.13",
         "axios": "^1.21.1",
-        "change-case": "~5.3.0",
+        "change-case": "^5.4.4",
         "chart.js": "^4.6.1",
         "chartjs-adapter-date-fns": "^3.0.0",
         "exceljs": "^4.4.0",
