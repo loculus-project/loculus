@@ -9,6 +9,11 @@ updates:
     ignore:
       - dependency-name: "dtolnay/rust-toolchain"
         # See https://github.com/loculus-project/loculus/pull/6516#issuecomment-4564199837
+    groups:
+      minorAndPatch:
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: npm
     directory: website/
     cooldown:
@@ -35,11 +40,9 @@ updates:
       - dependency-name: "@types/react-dom"
         versions: [">=19.0.0"] #https://github.com/loculus-project/loculus/issues/3452
     groups:
-      minor:
+      minorAndPatch:
         update-types:
           - "minor"
-      patch:
-        update-types:
           - "patch"
   - package-ecosystem: gradle
     directory: backend/
@@ -51,11 +54,9 @@ updates:
       - dependency-name: "org.springdoc:springdoc-openapi-starter-webmvc-ui"
         versions: [">=3.2.1"] # needs Jackson 3, see https://github.com/loculus-project/loculus/issues/5753
     groups:
-      minor:
+      minorAndPatch:
         update-types:
           - "minor"
-      patch:
-        update-types:
           - "patch"
   - package-ecosystem: npm
     directory: keycloak/keycloakify
@@ -79,20 +80,14 @@ updates:
           - "patch"
   - package-ecosystem: docker
     directories:
-      - website
-      - backend
-      - keycloak/keycloakify
-      - preprocessing/nextclade
-      - preprocessing/dummy
-      - ingest
-      - kubernetes/config-processor
-      - kubernetes/loculus
-      - kubernetes/loculus/templates
+      - "/**/*"
     cooldown:
       default-days: 10
     schedule:
       interval: weekly
     ignore:
+      # Pinned to what upstream requires, see the dtolnay/rust-toolchain ignore above
+      - dependency-name: "rust"
       # Only use LTS, see https://github.com/loculus-project/loculus/issues/7989
       - dependency-name: "eclipse-temurin"
         versions: [">= 26, < 29"]
@@ -134,10 +129,13 @@ updates:
     ignore:
       - dependency-name: "nextclade"  # https://github.com/loculus-project/loculus/issues/7784
     groups:
-      minorAndPatch:
+      major:
         update-types:
-          - "minor"
-          - "patch"
+          - "major"
+      minorAndPatch:
+        # No update-types filter, so typeshed stubs' date-only bumps (types-*=x.y.z.<date>) are caught too
+        patterns:
+          - "*"
   - package-ecosystem: pip
     directory: preprocessing/nextclade
     cooldown:
@@ -193,10 +191,13 @@ updates:
     schedule:
       interval: monthly
     groups:
-      minorAndPatch:
+      major:
         update-types:
-          - "minor"
-          - "patch"
+          - "major"
+      minorAndPatch:
+        # No update-types filter, so typeshed stubs' date-only bumps (types-*=x.y.z.<date>) are caught too
+        patterns:
+          - "*"
   - package-ecosystem: conda
     directory: raw-reads-processing
     cooldown:
