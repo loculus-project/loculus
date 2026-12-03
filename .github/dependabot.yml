@@ -128,13 +128,13 @@ updates:
     ignore:
       - dependency-name: "nextclade"  # https://github.com/loculus-project/loculus/issues/7784
     groups:
-      major:
-        update-types:
-          - "major"
-      minorAndPatch:
-        # No update-types filter, so typeshed stubs' date-only bumps (types-*=x.y.z.<date>) are caught too
+      typeshed:
         patterns:
-          - "*"
+          - "types-*"
+      minorAndPatch:
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: pip
     directory: preprocessing/nextclade
     cooldown:
@@ -190,13 +190,13 @@ updates:
     schedule:
       interval: monthly
     groups:
-      major:
-        update-types:
-          - "major"
-      minorAndPatch:
-        # No update-types filter, so typeshed stubs' date-only bumps (types-*=x.y.z.<date>) are caught too
+      typeshed:
         patterns:
-          - "*"
+          - "types-*"
+      minorAndPatch:
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: conda
     directory: raw-reads-processing
     cooldown:
