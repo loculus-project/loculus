@@ -1,7 +1,7 @@
-import type { TableDataEntry } from './types';
 import type { MetadataField, MetadataRecord } from '../../types/backend';
 import type { Metadata } from '../../types/config';
 import { parseUnixTimestamp } from '../../utils/parseUnixTimestamp';
+import type { TableDataEntry } from './types';
 
 export function getMetadataTableData(metadata: Metadata[], values: MetadataRecord): TableDataEntry[] {
     return metadata

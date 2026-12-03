@@ -4,10 +4,10 @@ import { err, ok } from 'neverthrow';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
+import * as multipartUpload from '../../../utils/multipartUpload';
 import { FolderUploadComponent } from './FolderUploadComponent';
 import { type FileMapping } from './fileMapping';
 import { deriveFileMapping, type FileUploadState } from './fileUpload';
-import * as multipartUpload from '../../../utils/multipartUpload';
 
 const mockRequestMultipartUpload = vi.fn();
 const mockCompleteMultipartUpload = vi.fn();

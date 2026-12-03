@@ -1,10 +1,10 @@
 import { type Result, ok, err } from 'neverthrow';
 import Papa from 'papaparse';
 
-import { getFileNameErrorMessage, validateFileNames } from './fileNameValidation';
-import { VirtualFile, type ProcessedFile } from './fileProcessing';
 import { FILES_HEADER_PREFIX, SUBMISSION_ID_INPUT_FIELD } from '../../../settings';
 import type { FileSharingConfig } from '../../../types/config';
+import { getFileNameErrorMessage, validateFileNames } from './fileNameValidation';
+import { VirtualFile, type ProcessedFile } from './fileProcessing';
 
 const ID_COLUMNS = [SUBMISSION_ID_INPUT_FIELD, 'submissionId'];
 

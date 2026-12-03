@@ -1,9 +1,9 @@
 ---
-import { getVersionsData } from './getVersionsData';
 import { VersionsWithDiff } from '../../../components/VersionDiff/VersionsWithDiff.tsx';
 import ErrorBox from '../../../components/common/ErrorBox.tsx';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import { parseAccessionVersionFromString } from '../../../utils/extractAccessionVersion';
+import { getVersionsData } from './getVersionsData';
 
 const accessionVersion = Astro.params.accessionVersion!;
 const { accession } = parseAccessionVersionFromString(accessionVersion);

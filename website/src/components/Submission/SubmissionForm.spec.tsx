@@ -4,11 +4,11 @@ import { closeAll } from 'react-confirm-alert';
 import { toast } from 'react-toastify';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import type { InputMode } from './FormOrUploadWrapper.tsx';
-import { SubmissionForm } from './SubmissionForm';
 import { mockRequest, testAccessToken, testConfig, testGroups, testOrganism } from '../../../vitest.setup.ts';
 import { SUBMISSION_ID_INPUT_FIELD } from '../../settings.ts';
 import type { Group, ProblemDetail, SubmissionIdMapping } from '../../types/backend.ts';
+import type { InputMode } from './FormOrUploadWrapper.tsx';
+import { SubmissionForm } from './SubmissionForm';
 
 vi.mock('../../api', () => ({
     getClientLogger: () => ({

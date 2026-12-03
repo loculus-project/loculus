@@ -2,8 +2,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { DateTime } from 'luxon';
 import { describe, expect, test, vi } from 'vitest';
 
-import DataUseTermsSelector from './DataUseTermsSelector';
 import { openDataUseTermsOption, restrictedDataUseTermsOption } from '../../types/backend.ts';
+import DataUseTermsSelector from './DataUseTermsSelector';
 
 describe('DataUseTermsSelector', () => {
     test('calls setDataUseTerms when an input is clicked', () => {

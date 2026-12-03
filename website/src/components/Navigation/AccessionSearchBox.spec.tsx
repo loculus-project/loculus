@@ -2,8 +2,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { AccessionSearchBox } from './AccessionSearchBox';
 import { routes } from '../../routes/routes';
+import { AccessionSearchBox } from './AccessionSearchBox';
 
 const ACCESSION_PREFIX = 'TEST_';
 

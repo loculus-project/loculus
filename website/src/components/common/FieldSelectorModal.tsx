@@ -1,12 +1,12 @@
 import { type FC, useId } from 'react';
 
-import { BaseDialog } from './BaseDialog.tsx';
-import { Button } from './Button';
 import { ACCESSION_VERSION_FIELD } from '../../settings.ts';
 import type { Metadata } from '../../types/config.ts';
 import type { ReferenceGenomesInfo } from '../../types/referencesGenomes.ts';
 import { CustomTooltip } from '../../utils/CustomTooltip.tsx';
 import { segmentReferenceSelected, type SegmentReferenceSelections } from '../../utils/sequenceTypeHelpers.ts';
+import { BaseDialog } from './BaseDialog.tsx';
+import { Button } from './Button';
 
 export type FieldItem = {
     name: string;

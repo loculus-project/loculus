@@ -4,15 +4,7 @@ import { DateTime } from 'luxon';
 import type { Result } from 'neverthrow';
 import { type FormEvent, useState, type Dispatch, type SetStateAction, useMemo } from 'react';
 
-import { type FileFactory, FormOrUploadWrapper, type InputMode } from './FormOrUploadWrapper.tsx';
-import {
-    displaySubmissionConfirmationWizard,
-    type SubmissionConfirmationStep,
-} from './SubmissionConfirmationWizard.tsx';
-import { extractAuthorLists } from './authorNames.ts';
 import { getClientLogger } from '../../clientLogger.ts';
-import { FolderUploadComponent } from './FileUpload/FolderUploadComponent.tsx';
-import { deriveFileMapping, validateFileUploadStates, type FileUploadState } from './FileUpload/fileUpload.ts';
 import DataUseTermsSelector from '../../components/DataUseTerms/DataUseTermsSelector';
 import { SubmissionRouteUtils } from '../../routes/SubmissionRoute.ts';
 import { routes } from '../../routes/routes.ts';
@@ -36,12 +28,20 @@ import { Button } from '../common/Button';
 import { Checkbox } from '../common/Checkbox';
 import { Spinner } from '../common/Spinner';
 import { withQueryProvider } from '../common/withQueryProvider.tsx';
+import { FolderUploadComponent } from './FileUpload/FolderUploadComponent.tsx';
 import {
     resolveFileMappings,
     type CategoryLinkage,
     type FileLinkage,
     type SubmissionFileMapping,
 } from './FileUpload/fileMapping.ts';
+import { deriveFileMapping, validateFileUploadStates, type FileUploadState } from './FileUpload/fileUpload.ts';
+import { type FileFactory, FormOrUploadWrapper, type InputMode } from './FormOrUploadWrapper.tsx';
+import {
+    displaySubmissionConfirmationWizard,
+    type SubmissionConfirmationStep,
+} from './SubmissionConfirmationWizard.tsx';
+import { extractAuthorLists } from './authorNames.ts';
 import { extraFilesUploadDocsUrl } from './extraFilesUploadDocsUrl.ts';
 
 export type UploadAction = 'submit' | 'revise';

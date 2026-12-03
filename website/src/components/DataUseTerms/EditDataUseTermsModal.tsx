@@ -1,8 +1,6 @@
 import { DateTime } from 'luxon';
 import { useEffect, useState, type FC } from 'react';
 
-import DataUseTermsSelector from './DataUseTermsSelector';
-import { errorToast, successToast } from './EditDataUseTermsToasts';
 import { routes } from '../../routes/routes';
 import { backendClientHooks, lapisClientHooks } from '../../services/serviceHooks';
 import { DATA_USE_TERMS_FIELD, DATA_USE_TERMS_RESTRICTED_UNTIL_FIELD } from '../../settings';
@@ -20,6 +18,8 @@ import type { SequenceFilter } from '../SearchPage/DownloadDialog/SequenceFilter
 import { ActiveFilters } from '../common/ActiveFilters';
 import { BaseDialog } from '../common/BaseDialog';
 import { Button } from '../common/Button';
+import DataUseTermsSelector from './DataUseTermsSelector';
+import { errorToast, successToast } from './EditDataUseTermsToasts';
 
 interface EditDataUseTermsModalProps {
     lapisUrl: string;

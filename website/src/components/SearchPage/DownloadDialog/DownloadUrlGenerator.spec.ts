@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { DownloadUrlGenerator } from './DownloadUrlGenerator';
-import { FieldFilterSet } from './SequenceFilters';
 import type { FieldValues, Metadata } from '../../../types/config.ts';
 import { MetadataFilterSchema, NULL_QUERY_VALUE } from '../../../utils/search.ts';
+import { DownloadUrlGenerator } from './DownloadUrlGenerator';
+import { FieldFilterSet } from './SequenceFilters';
 
 const makeFieldFilterSet = (fieldValues: FieldValues, metadataFields: Metadata[]) => {
     return new FieldFilterSet(

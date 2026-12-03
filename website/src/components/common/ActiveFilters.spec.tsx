@@ -1,11 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ActiveFilters } from './ActiveFilters';
 import { MOCK_REFERENCE_GENOMES_INFO } from '../../types/referenceGenomes.spec';
 import { MetadataFilterSchema } from '../../utils/search';
 import type { SegmentAndGeneInfo } from '../../utils/sequenceTypeHelpers';
 import { FieldFilterSet, SequenceEntrySelection } from '../SearchPage/DownloadDialog/SequenceFilters';
+import { ActiveFilters } from './ActiveFilters';
 
 const mockSegmentAndGeneInfo: SegmentAndGeneInfo = { nucleotideSegmentInfos: [], geneInfos: [] };
 

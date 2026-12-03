@@ -4,9 +4,9 @@ import { http, HttpResponse } from 'msw';
 import { toast } from 'react-toastify';
 import { describe, expect, test, vi } from 'vitest';
 
-import { SeqSetItemActions } from './SeqSetItemActions';
 import { testConfig, testServer } from '../../../vitest.setup.ts';
 import type { SeqSet } from '../../types/seqSetCitation';
+import { SeqSetItemActions } from './SeqSetItemActions';
 
 const seqSet: SeqSet = {
     seqSetId: 'LOC_SS_1',

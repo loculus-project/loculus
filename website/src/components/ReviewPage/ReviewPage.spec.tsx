@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, test, vi } from 'vitest';
 
-import { ReviewPage } from './ReviewPage.tsx';
 import {
     defaultReviewData,
     testServer,
@@ -26,6 +25,7 @@ import {
     openDataUseTermsOption,
 } from '../../types/backend.ts';
 import { SINGLE_SEG_SINGLE_REF_REFERENCEGENOMES } from '../../types/referenceGenomes.spec.ts';
+import { ReviewPage } from './ReviewPage.tsx';
 
 const openDataUseTerms = { type: openDataUseTermsOption } as const;
 

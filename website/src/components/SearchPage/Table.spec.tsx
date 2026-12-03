@@ -2,8 +2,8 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, test } from 'vitest';
 
-import { Table, type TableSequenceData } from './Table';
 import type { Schema } from '../../types/config';
+import { Table, type TableSequenceData } from './Table';
 
 const schema: Schema = {
     organismName: '',

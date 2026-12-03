@@ -2,12 +2,12 @@ import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test } from 'vitest';
 
-import { SequencesDialog } from './SequencesDialog.tsx';
 import { processedStatus, type SequenceEntryToEdit } from '../../types/backend.ts';
 import {
     MULTI_SEG_SINGLE_REF_REFERENCEGENOMES,
     SINGLE_SEG_MULTI_REF_REFERENCEGENOMES,
 } from '../../types/referenceGenomes.spec.ts';
+import { SequencesDialog } from './SequencesDialog.tsx';
 
 describe('SequencesDialog', () => {
     test('should only show existing sequences', async () => {

@@ -1,8 +1,8 @@
 import type { FC } from 'react';
 
-import { type SequenceFilter } from './SequenceFilters';
 import { formatNumberWithDefaultLocale } from '../../../utils/formatNumber';
 import { Button } from '../../common/Button';
+import { type SequenceFilter } from './SequenceFilters';
 
 type DownloadDialogButtonProps = {
     onClick: () => void;

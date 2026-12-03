@@ -1,7 +1,5 @@
 import { type InputHTMLAttributes, useEffect, useMemo, useState, forwardRef } from 'react';
 
-import { useOptionsProviderHook, type OptionsProvider } from './AutoCompleteOptions.ts';
-import { TextField } from './TextField.tsx';
 import { getClientLogger } from '../../../clientLogger.ts';
 import { type GroupedMetadataFilter, type MetadataFilter, type SetSomeFieldValues } from '../../../types/config.ts';
 import { formatNumberWithDefaultLocale } from '../../../utils/formatNumber.tsx';
@@ -14,6 +12,8 @@ import {
     ComboboxOption,
     ComboboxOptions,
 } from '../../common/headlessui/Combobox';
+import { useOptionsProviderHook, type OptionsProvider } from './AutoCompleteOptions.ts';
+import { TextField } from './TextField.tsx';
 import MaterialSymbolsClose from '~icons/material-symbols/close';
 import MdiChevronUpDown from '~icons/mdi/chevron-up-down';
 import MdiTick from '~icons/mdi/tick';

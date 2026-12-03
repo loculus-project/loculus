@@ -1,20 +1,5 @@
 import { useMemo, useState, type FC } from 'react';
 
-import { OffCanvasOverlay } from '../OffCanvasOverlay.tsx';
-import { Button } from '../common/Button';
-import type { LapisSearchParameters } from './DownloadDialog/SequenceFilters.tsx';
-import { ReferenceSelector } from './ReferenceSelector.tsx';
-import { SegmentFilter } from './SegmentFilter.tsx';
-import { AccessionField } from './fields/AccessionField.tsx';
-import { DateField, TimestampField } from './fields/DateField.tsx';
-import { DateRangeField } from './fields/DateRangeField.tsx';
-import { HierarchicalField } from './fields/HierarchicalField.tsx';
-import { MultiChoiceAutoCompleteField } from './fields/MultiChoiceAutoCompleteField';
-import { MultiFieldSearchField } from './fields/MultiFieldSearchField.tsx';
-import { MutationField } from './fields/MutationField.tsx';
-import { NormalTextField } from './fields/NormalTextField';
-import { SingleChoiceAutoCompleteField } from './fields/SingleChoiceAutoCompleteField.tsx';
-import { searchFormHelpDocsUrl } from './searchFormHelpDocsUrl.ts';
 import { useOffCanvas } from '../../hooks/useOffCanvas.ts';
 import { ACCESSION_FIELD, IS_REVOCATION_FIELD, VERSION_STATUS_FIELD } from '../../settings.ts';
 import type {
@@ -35,8 +20,23 @@ import {
     type SingleSegmentAndGeneInfo,
 } from '../../utils/sequenceTypeHelpers.ts';
 import DisabledUntilHydrated from '../DisabledUntilHydrated.tsx';
+import { OffCanvasOverlay } from '../OffCanvasOverlay.tsx';
 import { BaseDialog } from '../common/BaseDialog.tsx';
+import { Button } from '../common/Button';
 import { type FieldItem, FieldSelectorModal, getDisplayState } from '../common/FieldSelectorModal.tsx';
+import type { LapisSearchParameters } from './DownloadDialog/SequenceFilters.tsx';
+import { ReferenceSelector } from './ReferenceSelector.tsx';
+import { SegmentFilter } from './SegmentFilter.tsx';
+import { AccessionField } from './fields/AccessionField.tsx';
+import { DateField, TimestampField } from './fields/DateField.tsx';
+import { DateRangeField } from './fields/DateRangeField.tsx';
+import { HierarchicalField } from './fields/HierarchicalField.tsx';
+import { MultiChoiceAutoCompleteField } from './fields/MultiChoiceAutoCompleteField';
+import { MultiFieldSearchField } from './fields/MultiFieldSearchField.tsx';
+import { MutationField } from './fields/MutationField.tsx';
+import { NormalTextField } from './fields/NormalTextField';
+import { SingleChoiceAutoCompleteField } from './fields/SingleChoiceAutoCompleteField.tsx';
+import { searchFormHelpDocsUrl } from './searchFormHelpDocsUrl.ts';
 import IwwaArrowDown from '~icons/iwwa/arrow-down';
 import MaterialSymbolsHelpOutline from '~icons/material-symbols/help-outline';
 import MaterialSymbolsResetFocus from '~icons/material-symbols/reset-focus';

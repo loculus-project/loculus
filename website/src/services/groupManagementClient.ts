@@ -1,9 +1,9 @@
-import { groupManagementApi } from './groupManagementApi.ts';
-import { ZodiosWrapperClient } from './zodiosWrapperClient.ts';
 import { getRuntimeConfig } from '../config.ts';
 import { getInstanceLogger } from '../logger.ts';
 import type { NewGroup } from '../types/backend.ts';
 import { createAuthorizationHeader } from '../utils/createAuthorizationHeader.ts';
+import { groupManagementApi } from './groupManagementApi.ts';
+import { ZodiosWrapperClient } from './zodiosWrapperClient.ts';
 
 const instanceLogger = getInstanceLogger('GroupManagementClient');
 

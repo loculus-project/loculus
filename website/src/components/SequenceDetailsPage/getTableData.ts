@@ -1,7 +1,5 @@
 import { err, ok, Result } from 'neverthrow';
 
-import { getMetadataTableData } from './getMetadataTableData.ts';
-import type { TableDataEntry } from './types.js';
 import { type LapisClient } from '../../services/lapisClient.ts';
 import type { ProblemDetail } from '../../types/backend.ts';
 import {
@@ -25,6 +23,8 @@ import {
     segmentsWithMultipleReferences,
     type SegmentReferenceSelections,
 } from '../../utils/sequenceTypeHelpers.ts';
+import { getMetadataTableData } from './getMetadataTableData.ts';
+import type { TableDataEntry } from './types.js';
 
 export type GetTableDataResult = {
     data: TableDataEntry[];

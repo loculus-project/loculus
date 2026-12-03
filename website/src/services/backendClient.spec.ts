@@ -1,10 +1,10 @@
 import { http } from 'msw';
 import { describe, expect, test } from 'vitest';
 
-import { BackendClient } from './backendClient.ts';
 import { testConfig, testServer } from '../../vitest.setup.ts';
 import type { ProblemDetail } from '../types/backend.ts';
 import type { AddSeqSetCitationRequest } from '../types/seqSetCitation.ts';
+import { BackendClient } from './backendClient.ts';
 
 const addCitationRequest: AddSeqSetCitationRequest = {
     source: {

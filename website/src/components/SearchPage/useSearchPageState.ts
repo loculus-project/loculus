@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from 'react';
 
-import useStateSyncedWithUrlQueryParams, { type QueryState } from './useStateSyncedWithUrlQueryParams.ts';
 import useUrlParamState from '../../hooks/useUrlParamState.ts';
 import type { FieldValues, FieldValueUpdate, Schema, SetSomeFieldValues } from '../../types/config.ts';
 import type { OrderDirection } from '../../types/lapis.ts';
@@ -16,6 +15,7 @@ import {
     VISIBILITY_PREFIX,
 } from '../../utils/search.ts';
 import { getSegmentNames } from '../../utils/sequenceTypeHelpers.ts';
+import useStateSyncedWithUrlQueryParams, { type QueryState } from './useStateSyncedWithUrlQueryParams.ts';
 
 // UI-only parameters that should not reset pagination when changed
 const UI_ONLY_PARAMS = new Set([SELECTED_SEQ_PARAM, HALF_SCREEN_PARAM]);

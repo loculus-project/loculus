@@ -2,7 +2,6 @@ import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
 import { type ChangeEvent, type FC, useState } from 'react';
 import { toast } from 'react-toastify';
 
-import { ReviewCard } from './ReviewCard.tsx';
 import { useSubmissionOperations } from '../../hooks/useSubmissionOperations.ts';
 import { routes } from '../../routes/routes.ts';
 import {
@@ -29,6 +28,7 @@ import { Button } from '../common/Button';
 import { Pagination } from '../common/Pagination';
 import { Spinner } from '../common/Spinner';
 import { withQueryProvider } from '../common/withQueryProvider.tsx';
+import { ReviewCard } from './ReviewCard.tsx';
 import BiTrash from '~icons/bi/trash';
 import FormkitSubmit from '~icons/formkit/submit';
 import IwwaArrowDown from '~icons/iwwa/arrow-down';

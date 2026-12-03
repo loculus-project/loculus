@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { FieldFilterSet } from './SequenceFilters';
 import type { FieldValues, Metadata, MultiFieldSearch } from '../../../types/config.ts';
 import { MetadataFilterSchema } from '../../../utils/search.ts';
+import { FieldFilterSet } from './SequenceFilters';
 
 const makeFieldFilterSet = (
     fieldValues: FieldValues,

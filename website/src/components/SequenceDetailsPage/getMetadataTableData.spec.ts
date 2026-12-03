@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
-import { getMetadataTableData } from './getMetadataTableData';
 import type { Metadata } from '../../types/config';
 import { compareVersionData } from '../VersionDiff/compareVersions';
+import { getMetadataTableData } from './getMetadataTableData';
 
 describe('metadata comparison rows', () => {
     test('preserves zero, false, empty strings and configured displays; omits absent and hidden fields', () => {

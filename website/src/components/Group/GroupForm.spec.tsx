@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test } from 'vitest';
 
-import { GroupForm } from './GroupForm';
 import type { GetGroupsResult } from '../../hooks/useGroupOperations';
+import { GroupForm } from './GroupForm';
 
 const MOCK_GROUP = {
     groupId: 1,

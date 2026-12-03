@@ -1,10 +1,10 @@
-import { SubmissionRouteUtils } from './SubmissionRoute.ts';
 import type { UploadAction } from '../components/Submission/DataUploadForm.tsx';
 import type { InputMode } from '../components/Submission/FormOrUploadWrapper.tsx';
 import type { TemplateFileType } from '../pages/[organism]/submission/template/index.ts';
 import { type AccessionVersion } from '../types/backend.ts';
 import { FileType } from '../types/lapis.ts';
 import { getAccessionVersionString } from '../utils/extractAccessionVersion.ts';
+import { SubmissionRouteUtils } from './SubmissionRoute.ts';
 
 export type ContinueSubmissionIntent = {
     organism: string;

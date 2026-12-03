@@ -2,12 +2,12 @@ import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { FieldSelectorModal, getDefaultSelectedFields } from './FieldSelectorModal';
 import { ACCESSION_VERSION_FIELD } from '../../../../settings';
 import { type Metadata } from '../../../../types/config';
 import { SINGLE_SEG_SINGLE_REF_REFERENCEGENOMES } from '../../../../types/referenceGenomes.spec.ts';
 import { MetadataVisibility } from '../../../../utils/search.ts';
 import type { SegmentReferenceSelections } from '../../../../utils/sequenceTypeHelpers.ts';
+import { FieldSelectorModal, getDefaultSelectedFields } from './FieldSelectorModal';
 
 // Mock BaseDialog component
 vi.mock('../../../common/BaseDialog.tsx', () => ({

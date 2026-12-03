@@ -1,9 +1,9 @@
 import { ok } from 'neverthrow';
 import { describe, expect, test, vi } from 'vitest';
 
-import { LapisClient } from './lapisClient.ts';
 import type { Schema } from '../types/config.ts';
 import type { InsertionsResponse } from '../types/lapis.ts';
+import { LapisClient } from './lapisClient.ts';
 
 describe('LapisClient', () => {
     test('getSequenceInsertions should order by sequence and position', async () => {

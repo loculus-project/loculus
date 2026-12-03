@@ -1,11 +1,11 @@
 ---
-import { SubmissionGroupSelector } from './SubmissionGroupSelector';
 import { getWebsiteConfig } from '../../config';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getRemoteSubmissionBannerMessage } from '../../services/bannerMessageService';
 import { type GetGroupsAndCurrentGroupResult } from '../../utils/submissionPages';
 import { Banner } from '../common/Banner';
 import NeedToLogin from '../common/NeedToLogin.astro';
+import { SubmissionGroupSelector } from './SubmissionGroupSelector';
 
 interface Props {
     title: string;

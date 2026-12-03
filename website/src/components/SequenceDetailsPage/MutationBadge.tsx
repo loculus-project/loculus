@@ -1,8 +1,8 @@
 import { type FC, type ReactElement, useMemo, useState } from 'react';
 
-import { PlainValueDisplay } from './PlainValueDisplay';
 import type { MutationBadgeData, SegmentedMutations, SegmentedMutationStrings } from '../../types/config';
 import { Button } from '../common/Button';
+import { PlainValueDisplay } from './PlainValueDisplay';
 
 export type SubProps = {
     position: number;

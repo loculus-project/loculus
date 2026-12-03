@@ -1,7 +1,7 @@
 import { expect, test, describe } from 'vitest';
 
-import { serializeSeqSetRecords, deserializeAccessionInput } from './parseAccessionInput';
 import { SeqSetRecordType } from '../types/seqSetCitation';
+import { serializeSeqSetRecords, deserializeAccessionInput } from './parseAccessionInput';
 
 describe('parseAccessionInput', () => {
     describe('serializeSeqSetRecords', () => {

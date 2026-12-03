@@ -1,10 +1,10 @@
 import { useId } from 'react';
 
-import { TextField } from './TextField';
 import type { MultiFieldSearch, SetSomeFieldValues } from '../../../types/config.ts';
 import { CustomTooltip } from '../../../utils/CustomTooltip';
 import type { MetadataFilterSchema } from '../../../utils/search.ts';
 import DisabledUntilHydrated from '../../DisabledUntilHydrated';
+import { TextField } from './TextField';
 import MaterialSymbolsHelpOutline from '~icons/material-symbols/help-outline';
 
 export interface MultiFieldSearchFieldProps {

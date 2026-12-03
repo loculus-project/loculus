@@ -1,9 +1,9 @@
 import { Menu, MenuButton, MenuItems, MenuItem } from '@headlessui/react';
 import React, { useEffect, useState } from 'react';
 
-import { NavigationTab } from './NavigationTab';
 import type { Organism } from '../../config';
 import { routes } from '../../routes/routes';
+import { NavigationTab } from './NavigationTab';
 
 interface OrganismNavigationProps {
     currentOrganism?: Organism;

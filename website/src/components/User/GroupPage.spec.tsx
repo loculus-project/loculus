@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
-import { GroupPage } from './GroupPage';
 import { testAccessToken, testConfig, testDatabaseName, testGroups, testUser } from '../../../vitest.setup';
+import { GroupPage } from './GroupPage';
 
 const DUMMY_GROUP_DETAILS = {
     group: testGroups[0],

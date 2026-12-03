@@ -1,6 +1,7 @@
 import { type Result } from 'neverthrow';
 import { describe, expect, it } from 'vitest';
 
+import { FILES_HEADER_PREFIX } from '../../../settings';
 import {
     applyFileMappings,
     resolveFileMappings,
@@ -14,7 +15,6 @@ import {
     type SubmissionFileMapping,
 } from './fileMapping';
 import { CompressedFile, RawFile, type ProcessedFile } from './fileProcessing';
-import { FILES_HEADER_PREFIX } from '../../../settings';
 
 const RAW_READS = 'rawReads';
 const RAW_READS_COLUMN = `${FILES_HEADER_PREFIX}${RAW_READS}`;

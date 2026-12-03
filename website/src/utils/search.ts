@@ -1,6 +1,3 @@
-import { validateSingleValue } from './extractFieldValue';
-import { getReferenceIdentifier } from './referenceSelection.ts';
-import { getSegmentNames, segmentReferenceSelected, type SegmentReferenceSelections } from './sequenceTypeHelpers.ts';
 import type { TableSequenceData } from '../components/SearchPage/Table';
 import type { QueryState } from '../components/SearchPage/useStateSyncedWithUrlQueryParams.ts';
 import type {
@@ -13,6 +10,9 @@ import type {
     Schema,
 } from '../types/config';
 import type { ReferenceGenomesInfo } from '../types/referencesGenomes.ts';
+import { validateSingleValue } from './extractFieldValue';
+import { getReferenceIdentifier } from './referenceSelection.ts';
+import { getSegmentNames, segmentReferenceSelected, type SegmentReferenceSelections } from './sequenceTypeHelpers.ts';
 
 export const VISIBILITY_PREFIX = 'visibility_';
 

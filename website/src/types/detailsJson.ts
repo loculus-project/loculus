@@ -1,11 +1,11 @@
 import { z } from 'zod';
 
+import { tableDataEntrySchema } from '../components/SequenceDetailsPage/types.ts';
 import { dataUseTermsHistoryEntry } from './backend.ts';
 import { schema } from './config.ts';
 import { parsedSequenceEntryHistoryEntrySchema } from './lapis.ts';
 import { serviceUrls } from './runtimeConfig.ts';
 import { sequenceCitations } from './seqSetCitation.ts';
-import { tableDataEntrySchema } from '../components/SequenceDetailsPage/types.ts';
 
 export const detailsJsonSchema = z.object({
     tableData: z.array(tableDataEntrySchema),

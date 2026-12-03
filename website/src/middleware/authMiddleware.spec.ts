@@ -37,8 +37,8 @@ vi.mock('../utils/shouldMiddlewareEnforceLogin.ts', () => ({
     shouldMiddlewareEnforceLogin: mocks.shouldMiddlewareEnforceLogin,
 }));
 
-import { authMiddleware, getTokenFromParams } from './authMiddleware.ts';
 import { addAuthRequest, consumeAuthRequest } from '../utils/authRequestCookies.ts';
+import { authMiddleware, getTokenFromParams } from './authMiddleware.ts';
 
 describe('OIDC authentication middleware', () => {
     const values = new Map<string, string>();

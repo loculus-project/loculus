@@ -1,8 +1,8 @@
 import { err, ok, type Result } from 'neverthrow';
 
-import { getAccessToken } from './getAccessToken.ts';
 import { GroupManagementClient } from '../services/groupManagementClient.ts';
 import type { Group } from '../types/backend.ts';
+import { getAccessToken } from './getAccessToken.ts';
 
 export type GetGroupsResult = Result<Group[], GetGroupsError>;
 

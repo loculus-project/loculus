@@ -1,9 +1,5 @@
 import React from 'react';
 
-import { AuthorList } from './AuthorList';
-import DataTableEntry from './DataTableEntry';
-import { type DataTableData } from './getDataTableData';
-import { type TableDataEntry } from './types';
 import { type DataUseTermsHistoryEntry } from '../../types/backend';
 import { DEFAULT_AA_MUTATION_DETAILS_HEADER, DEFAULT_NUC_MUTATION_DETAILS_HEADER } from '../../types/config';
 import { type ReferenceAccession, type ReferenceGenomesInfo } from '../../types/referencesGenomes';
@@ -14,6 +10,10 @@ import {
     type SegmentReferenceSelections,
 } from '../../utils/sequenceTypeHelpers';
 import CitationList from '../SeqSetCitations/CitationList';
+import { AuthorList } from './AuthorList';
+import DataTableEntry from './DataTableEntry';
+import { type DataTableData } from './getDataTableData';
+import { type TableDataEntry } from './types';
 import AkarInfo from '~icons/ri/information-line';
 
 interface Props {

@@ -1,13 +1,13 @@
 import { type FC } from 'react';
 import { toast } from 'react-toastify';
 
-import { DataUploadForm } from './DataUploadForm.tsx';
-import type { InputMode } from './FormOrUploadWrapper.tsx';
 import { routes } from '../../routes/routes.ts';
 import { type Group } from '../../types/backend.ts';
 import type { FileSharingConfig, InputField } from '../../types/config.ts';
 import type { SubmissionDataTypes } from '../../types/config.ts';
 import type { ClientConfig } from '../../types/runtimeConfig.ts';
+import { DataUploadForm } from './DataUploadForm.tsx';
+import type { InputMode } from './FormOrUploadWrapper.tsx';
 
 type SubmissionFormProps = {
     accessToken: string;

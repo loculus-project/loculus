@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test } from 'vitest';
 
-import { SequenceEntryHistoryMenu } from './SequenceEntryHistoryMenu';
 import type { SequenceEntryHistory, SequenceEntryHistoryEntry } from '../../types/lapis';
+import { SequenceEntryHistoryMenu } from './SequenceEntryHistoryMenu';
 
 describe('SequenceEntryHistoryMenu', () => {
     const baseEntry: SequenceEntryHistoryEntry = {

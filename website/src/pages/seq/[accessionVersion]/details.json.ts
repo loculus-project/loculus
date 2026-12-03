@@ -1,12 +1,12 @@
 import { type APIRoute } from 'astro';
 
-import { findOrganismAndData } from './findOrganismAndData';
-import { SequenceDetailsTableResultType } from './getSequenceDetailsTableData';
 import { getRuntimeConfig, getSchema, seqSetsAreEnabled } from '../../../config';
 import { getInstanceLogger } from '../../../logger.ts';
 import { SeqSetCitationClient } from '../../../services/seqSetCitationClient.ts';
 import type { DetailsJson } from '../../../types/detailsJson';
 import { parseAccessionVersionFromString } from '../../../utils/extractAccessionVersion.ts';
+import { findOrganismAndData } from './findOrganismAndData';
+import { SequenceDetailsTableResultType } from './getSequenceDetailsTableData';
 
 const logger = getInstanceLogger('details.json');
 

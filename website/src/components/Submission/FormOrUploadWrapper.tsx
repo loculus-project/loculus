@@ -1,14 +1,13 @@
 import { err, ok, type Result } from 'neverthrow';
 import { useEffect, useState, type Dispatch, type FC, type SetStateAction } from 'react';
 
-import type { UploadAction } from './DataUploadForm';
-import type { ColumnMapping } from './FileUpload/ColumnMapping';
-import { SequenceEntryUpload } from './FileUpload/SequenceEntryUploadComponent';
-import { RawFile, type ProcessedFile } from './FileUpload/fileProcessing';
 import type { FileSharingConfig, InputField, SubmissionDataTypes } from '../../types/config';
 import { EditableSequences } from '../Edit/EditableSequences';
 import { EditableMetadata, MetadataForm } from '../Edit/MetadataForm';
 import { SequencesForm } from '../Edit/SequencesForm';
+import type { UploadAction } from './DataUploadForm';
+import type { ColumnMapping } from './FileUpload/ColumnMapping';
+import { SequenceEntryUpload } from './FileUpload/SequenceEntryUploadComponent';
 import {
     applyFileMappings,
     getLinkageErrors,
@@ -19,6 +18,7 @@ import {
     type FileMapping,
     type SubmissionFileMapping,
 } from './FileUpload/fileMapping';
+import { RawFile, type ProcessedFile } from './FileUpload/fileProcessing';
 
 export type InputMode = 'form' | 'bulk';
 
