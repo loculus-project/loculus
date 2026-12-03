@@ -11,7 +11,6 @@ vi.mock('../../config', () => ({
     getLapisUrl: vi.fn().mockReturnValue('http://lapis.dummy'),
 }));
 
-const queryClient = new QueryClient();
 const accessionVersion = 'accession';
 
 const singleSegmentedSequenceType: SequenceType = {
@@ -32,8 +31,9 @@ function renderSequenceViewer(
     useLapisMultiSegmentedEndpoint: boolean,
     clientConfig: ClientConfig = testConfig.public,
 ) {
+    // A fresh client per render, so cached responses don't leak between tests that share a query key
     render(
-        <QueryClientProvider client={queryClient}>
+        <QueryClientProvider client={new QueryClient()}>
             <SequencesViewer
                 organism={testOrganism}
                 accessionVersion={accessionVersion}
@@ -79,6 +79,27 @@ describe('SequenceViewer', () => {
                     exact: false,
                 }),
             ).toBeVisible();
+        });
+    });
+
+    test('should show an error for malformed FASTA', async () => {
+        mockRequest.lapis.alignedNucleotideSequences(200, `${singleSegmentSequence}\n>some`);
+
+        renderSequenceViewer(singleSegmentedSequenceType, false);
+
+        await waitFor(() => {
+            expect(screen.getByText(/Failed to load nucleotide sequence/)).toBeVisible();
+        });
+        expect(screen.getByText(/encountered a sequence line without a preceding name line/)).toBeVisible();
+    });
+
+    test('should show None for an empty FASTA response', async () => {
+        mockRequest.lapis.alignedNucleotideSequences(200, '');
+
+        renderSequenceViewer(singleSegmentedSequenceType, false);
+
+        await waitFor(() => {
+            expect(screen.getByText('None')).toBeVisible();
         });
     });
 });

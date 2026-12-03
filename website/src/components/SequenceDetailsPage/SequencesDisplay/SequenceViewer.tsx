@@ -7,7 +7,7 @@ import { useLapisQuery } from '../../../hooks/useLapis.ts';
 import { getErrorMessage } from '../../../services/apiRequest.ts';
 import type { SequenceEndpoint } from '../../../services/lapisApi.ts';
 import type { ClientConfig } from '../../../types/runtimeConfig.ts';
-import { fastaEntries } from '../../../utils/parseFasta.ts';
+import { type FastaEntry, parseFasta } from '../../../utils/parseFasta.ts';
 import { isAlignedSequence, isUnalignedSequence, type SequenceType } from '../../../utils/sequenceTypeHelpers.ts';
 import { FixedLengthTextViewer } from '../../common/FixedLengthTextViewer.tsx';
 import { Spinner } from '../../common/Spinner';
@@ -47,7 +47,7 @@ export const SequencesViewer: FC<Props> = ({
         );
     }
 
-    if (isLoading || data === undefined) {
+    if (isLoading) {
         return <Spinner size='lg' />;
     }
 
@@ -80,11 +80,23 @@ function useSequence(
     sequenceType: SequenceType,
     useLapisMultiSegmentedEndpoint: boolean,
 ) {
-    const { data, error, isLoading } = useLapisQuery(lapisUrl, 'sequencesFasta', {
-        request: { accessionVersion },
-        endpoint: sequenceEndpoint(sequenceType, useLapisMultiSegmentedEndpoint),
-    });
-    return parseSequenceResult(data, error, isLoading);
+    return useLapisQuery(
+        lapisUrl,
+        'sequencesFasta',
+        {
+            request: { accessionVersion },
+            endpoint: sequenceEndpoint(sequenceType, useLapisMultiSegmentedEndpoint),
+        },
+        { select: firstFastaEntry },
+    );
+}
+
+/**
+ * Module-level so react-query only re-parses when the response changes, not on every render.
+ * If parseFasta throws on malformed FASTA, react-query returns the error as the query's `error`.
+ */
+function firstFastaEntry(fasta: string): FastaEntry | null {
+    return parseFasta(fasta)[0] ?? null;
 }
 
 function sequenceEndpoint(sequenceType: SequenceType, isMultiSegmented: boolean): SequenceEndpoint {
@@ -96,20 +108,4 @@ function sequenceEndpoint(sequenceType: SequenceType, isMultiSegmented: boolean)
         return { kind: 'alignedNucleotide', name: isMultiSegmented ? name : undefined };
     }
     return { kind: 'alignedAminoAcid', name };
-}
-
-function parseSequenceResult(data: string | undefined, error: Error | null, isLoading: boolean) {
-    if (data === undefined) {
-        return { data, error, isLoading };
-    }
-
-    const parseResult = fastaEntries.safeParse(data);
-    if (parseResult.success) {
-        return {
-            data: parseResult.data.length > 0 ? parseResult.data[0] : null,
-            error,
-            isLoading,
-        };
-    }
-    return { data: undefined, error: parseResult.error, isLoading };
 }
