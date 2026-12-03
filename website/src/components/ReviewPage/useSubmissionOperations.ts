@@ -43,11 +43,13 @@ export function useSubmissionOperations(
             size: pageQuery.size,
         },
         {
+            // eslint-disable-next-line @typescript-eslint/no-deprecated -- Supported in TanStack Query v4; move to a useEffect on `error` when upgrading to v5.
             onError: (error) => openErrorFeedback(getSequencesErrorMessage(error)),
             refetchInterval: (data) =>
                 data === undefined || data.statusCounts[receivedStatus] > 0 || data.statusCounts[inProcessingStatus] > 0
                     ? 2000
                     : 30000,
+            // eslint-disable-next-line @typescript-eslint/no-deprecated -- Required in TanStack Query v4; migrate to placeholderData when upgrading to v5.
             keepPreviousData: true,
         },
     );
