@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { expect, test, vi } from 'vitest';
 
-import { ReviewCard } from './ReviewCard';
 import { defaultReviewData, testAccessToken, testConfig, testOrganism, testServer } from '../../../vitest.setup';
 import { processedStatus, receivedStatus, type SequenceEntryStatus } from '../../types/backend';
 import type { Metadata } from '../../types/config';
@@ -12,6 +11,7 @@ import {
     MULTI_SEG_SINGLE_REF_REFERENCEGENOMES,
     SINGLE_SEG_SINGLE_REF_REFERENCEGENOMES,
 } from '../../types/referenceGenomes.spec';
+import { ReviewCard } from './ReviewCard';
 
 const metadataSchema: Metadata[] = [
     { name: 'authors', type: 'authors', displayName: 'Authors', header: 'Authors' },

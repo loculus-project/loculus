@@ -1,12 +1,5 @@
 import { type FC, useEffect, useMemo, useState } from 'react';
 
-import { DownloadDialogButton } from './DowloadDialogButton.tsx';
-import { DownloadButton } from './DownloadButton.tsx';
-import type { DownloadDataType } from './DownloadDataType.ts';
-import { DownloadForm, type DownloadFormState } from './DownloadForm.tsx';
-import { type DownloadOption, type DownloadUrlGenerator } from './DownloadUrlGenerator.ts';
-import { getDefaultSelectedFields } from './FieldSelector/FieldSelectorModal.tsx';
-import type { SequenceFilter } from './SequenceFilters.tsx';
 import { ACCESSION_VERSION_FIELD } from '../../../settings.ts';
 import type { Metadata, Schema } from '../../../types/config.ts';
 import type { ReferenceGenomesInfo } from '../../../types/referencesGenomes.ts';
@@ -22,6 +15,13 @@ import {
 } from '../../../utils/sequenceTypeHelpers.ts';
 import { ActiveFilters } from '../../common/ActiveFilters.tsx';
 import { BaseDialog } from '../../common/BaseDialog.tsx';
+import { DownloadDialogButton } from './DowloadDialogButton.tsx';
+import { DownloadButton } from './DownloadButton.tsx';
+import type { DownloadDataType } from './DownloadDataType.ts';
+import { DownloadForm, type DownloadFormState } from './DownloadForm.tsx';
+import { type DownloadOption, type DownloadUrlGenerator } from './DownloadUrlGenerator.ts';
+import { getDefaultSelectedFields } from './FieldSelector/FieldSelectorModal.tsx';
+import type { SequenceFilter } from './SequenceFilters.tsx';
 
 type DownloadDialogProps = {
     downloadUrlGenerator: DownloadUrlGenerator;

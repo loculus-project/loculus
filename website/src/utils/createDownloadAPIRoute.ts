@@ -1,10 +1,10 @@
 import type { APIRoute } from 'astro';
 import { err, ok, type Result } from 'neverthrow';
 
-import { parseAccessionVersionFromString } from './extractAccessionVersion';
 import { getConfiguredOrganisms } from '../config';
 import { LapisClient } from '../services/lapisClient';
 import { type ProblemDetail } from '../types/backend';
+import { parseAccessionVersionFromString } from './extractAccessionVersion';
 
 export type RedirectRoute = (
     accessionVersion:

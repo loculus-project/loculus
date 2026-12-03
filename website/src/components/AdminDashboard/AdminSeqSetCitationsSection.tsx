@@ -1,12 +1,12 @@
 import { type FC, useState } from 'react';
 import { toast } from 'react-toastify';
 
-import { AddSeqSetCitationForm } from './AddSeqSetCitationForm';
-import { AdminSeqSetCitationsTable } from './AdminSeqSetCitationsTable';
 import { BackendClient } from '../../services/backendClient';
 import type { ClientConfig } from '../../types/runtimeConfig';
 import type { AdminSeqSetCitation } from '../../types/seqSetCitation';
 import { displayConfirmationDialog } from '../ConfirmationDialog';
+import { AddSeqSetCitationForm } from './AddSeqSetCitationForm';
+import { AdminSeqSetCitationsTable } from './AdminSeqSetCitationsTable';
 
 interface Props {
     citations: AdminSeqSetCitation[];

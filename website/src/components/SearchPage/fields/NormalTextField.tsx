@@ -1,8 +1,8 @@
 import { forwardRef, type FocusEventHandler } from 'react';
 
-import { TextField } from './TextField';
 import type { MetadataFilter, SetSomeFieldValues } from '../../../types/config.ts';
 import DisabledUntilHydrated from '../../DisabledUntilHydrated';
+import { TextField } from './TextField';
 
 export type NormalFieldProps = {
     field: MetadataFilter;

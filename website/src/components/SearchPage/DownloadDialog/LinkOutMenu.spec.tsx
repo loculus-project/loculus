@@ -1,14 +1,14 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest';
 
-import { DownloadUrlGenerator } from './DownloadUrlGenerator';
-import { LinkOutMenu } from './LinkOutMenu';
-import { FieldFilterSet } from './SequenceFilters';
 import type { LinkOut } from '../../../types/config';
 import {
     MULTI_SEG_MULTI_REF_REFERENCEGENOMES,
     SINGLE_SEG_SINGLE_REF_REFERENCEGENOMES,
 } from '../../../types/referenceGenomes.spec';
+import { DownloadUrlGenerator } from './DownloadUrlGenerator';
+import { LinkOutMenu } from './LinkOutMenu';
+import { FieldFilterSet } from './SequenceFilters';
 
 const windowOpenMock = vi.fn();
 

@@ -1,9 +1,9 @@
 ---
-import { authenticationApiDocsUrl } from './authenticationApiDocsUrl';
 import { dataUseTermsAreEnabled, getRuntimeConfig, getWebsiteConfig } from '../../config';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { routes } from '../../routes/routes.ts';
 import { getAuthBaseUrl } from '../../utils/getAuthUrl';
+import { authenticationApiDocsUrl } from './authenticationApiDocsUrl';
 
 const clientConfig = getRuntimeConfig().public;
 const keycloakUrl = getAuthBaseUrl();

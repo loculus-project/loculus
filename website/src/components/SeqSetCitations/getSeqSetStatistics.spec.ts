@@ -1,8 +1,8 @@
 import { ok } from 'neverthrow';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getSeqSetStatistics } from './getSeqSetStatistics';
 import { ACCESSION_FIELD, ACCESSION_VERSION_FIELD } from '../../settings';
+import { getSeqSetStatistics } from './getSeqSetStatistics';
 
 const ORGANISM_1_ACCESSIONS = ['LOC_123456', 'LOC_789012', 'LOC_345678.1', 'LOC_901234.2'];
 const ORGANISM_2_ACCESSIONS = ['LOC_345678', 'LOC_901234', 'LOC_567890.1', 'LOC_123456.2'];

@@ -3,7 +3,6 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { act } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 
-import { SequencesContainer } from './SequencesContainer.tsx';
 import { mockRequest, testConfig, testOrganism } from '../../../../vitest.setup.ts';
 import {
     MULTI_SEG_MULTI_REF_REFERENCEGENOMES,
@@ -13,6 +12,7 @@ import {
 } from '../../../types/referenceGenomes.spec.ts';
 import type { ReferenceGenomesInfo } from '../../../types/referencesGenomes.ts';
 import type { SegmentReferenceSelections } from '../../../utils/sequenceTypeHelpers.ts';
+import { SequencesContainer } from './SequencesContainer.tsx';
 
 vi.mock('../../config', () => ({
     getLapisUrl: vi.fn().mockReturnValue('http://lapis.dummy'),

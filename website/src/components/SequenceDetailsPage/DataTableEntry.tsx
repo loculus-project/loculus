@@ -1,9 +1,9 @@
 import React from 'react';
 
-import DataTableEntryValue from './DataTableEntryValue';
-import { type TableDataEntry } from './types';
 import { type DataUseTermsHistoryEntry } from '../../types/backend';
 import type { ReferenceGenomesInfo } from '../../types/referencesGenomes';
+import DataTableEntryValue from './DataTableEntryValue';
+import { type TableDataEntry } from './types';
 
 interface Props {
     data: TableDataEntry;

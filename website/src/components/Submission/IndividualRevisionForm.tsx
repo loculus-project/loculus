@@ -1,6 +1,5 @@
 import { type FC, type FormEvent, useMemo, useState } from 'react';
 
-import { InputModeTabs } from './DataUploadForm.tsx';
 import { getLapisUrl } from '../../config.ts';
 import { routes } from '../../routes/routes.ts';
 import { backendClientHooks, useSequenceEntryHistory } from '../../services/serviceHooks.ts';
@@ -14,6 +13,7 @@ import { EditPage } from '../Edit/EditPage.tsx';
 import { Button } from '../common/Button';
 import { Spinner } from '../common/Spinner';
 import { withQueryProvider } from '../common/withQueryProvider.tsx';
+import { InputModeTabs } from './DataUploadForm.tsx';
 
 type IndividualRevisionFormProps = {
     accessToken: string;

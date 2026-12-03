@@ -1,8 +1,8 @@
+import { groupTableDataByHeader, headerSectionRank } from '../SequenceDetailsPage/groupTableDataByHeader';
+import { Checkbox } from '../common/Checkbox';
 import { DiffFieldValue } from './DiffFieldValue';
 import { diffMutationEntries } from './mutationDiff';
 import type { ComparisonResult, FieldComparison } from './types';
-import { groupTableDataByHeader, headerSectionRank } from '../SequenceDetailsPage/groupTableDataByHeader';
-import { Checkbox } from '../common/Checkbox';
 
 type DiffTableProps = {
     comparison: ComparisonResult;

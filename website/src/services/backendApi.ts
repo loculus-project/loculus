@@ -1,7 +1,6 @@
 import { makeApi, makeEndpoint } from '@zodios/core';
 import z from 'zod';
 
-import { authorizationHeader, notAuthorizedError, withOrganismPathSegment } from './commonApiTypes.ts';
 import {
     accessionVersion,
     accessionVersionsFilterWithApprovalScope,
@@ -18,6 +17,7 @@ import {
     unprocessedData,
     uploadFiles,
 } from '../types/backend.ts';
+import { authorizationHeader, notAuthorizedError, withOrganismPathSegment } from './commonApiTypes.ts';
 
 const submitEndpoint = makeEndpoint({
     method: 'post',

@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import sanitizeHtml from 'sanitize-html';
 
-import { DataUseTermsHistoryModal } from './DataUseTermsHistoryModal';
-import { LinkWithMenuComponent } from './LinkWithMenuComponent';
-import { MutationStringContainers, SubstitutionsContainer, SubstitutionsContainers } from './MutationBadge';
-import { PlainValueDisplay } from './PlainValueDisplay.tsx';
-import { type TableDataEntry } from './types.ts';
 import { type DataUseTermsHistoryEntry } from '../../types/backend.ts';
 import type { MutationBadgeData } from '../../types/config.ts';
 import type { FileEntry } from '../../types/lapis.ts';
 import type { ReferenceGenomesInfo } from '../../types/referencesGenomes.ts';
 import { getReferenceDisplayNameMap } from '../../utils/sequenceTypeHelpers.ts';
+import { DataUseTermsHistoryModal } from './DataUseTermsHistoryModal';
+import { LinkWithMenuComponent } from './LinkWithMenuComponent';
+import { MutationStringContainers, SubstitutionsContainer, SubstitutionsContainers } from './MutationBadge';
+import { PlainValueDisplay } from './PlainValueDisplay.tsx';
+import { type TableDataEntry } from './types.ts';
 
 interface Props {
     data: TableDataEntry;

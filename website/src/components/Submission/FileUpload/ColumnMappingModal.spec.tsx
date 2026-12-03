@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { toast } from 'react-toastify';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { InputField } from '../../../types/config';
 import { ColumnMapping } from './ColumnMapping';
 import { ColumnMappingModal } from './ColumnMappingModal';
 import type { ProcessedFile } from './fileProcessing';
-import type { InputField } from '../../../types/config';
 
 vi.mock('react-toastify', () => ({
     toast: {

@@ -1,9 +1,9 @@
 import { useState, type FC } from 'react';
 
-import { CitationDetails, CitationTable } from './CitationTable';
 import type { SeqSetCitation, SequenceCitation } from '../../types/seqSetCitation';
 import { BaseDialog } from '../common/BaseDialog';
 import { Button } from '../common/Button';
+import { CitationDetails, CitationTable } from './CitationTable';
 
 interface CitationListProps {
     citations: SeqSetCitation[] | SequenceCitation[];

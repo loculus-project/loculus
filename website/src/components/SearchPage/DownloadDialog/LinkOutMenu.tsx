@@ -1,8 +1,6 @@
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
 import { type MutableRefObject, type FC, useState, useRef, useMemo } from 'react';
 
-import { type DownloadUrlGenerator, type DownloadOption } from './DownloadUrlGenerator';
-import { type SequenceFilter } from './SequenceFilters';
 import { approxMaxAcceptableUrlLength } from '../../../routes/routes';
 import type { LinkOut } from '../../../types/config';
 import type { ReferenceGenomesInfo } from '../../../types/referencesGenomes';
@@ -13,6 +11,8 @@ import { processTemplate, matchPlaceholders } from '../../../utils/templateProce
 import { BaseDialog } from '../../common/BaseDialog';
 import { Button } from '../../common/Button';
 import { buttonClasses } from '../../common/buttonStyles';
+import { type DownloadUrlGenerator, type DownloadOption } from './DownloadUrlGenerator';
+import { type SequenceFilter } from './SequenceFilters';
 import DashiconsExternal from '~icons/dashicons/external';
 import IwwaArrowDown from '~icons/iwwa/arrow-down';
 

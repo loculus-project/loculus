@@ -1,6 +1,4 @@
 ---
-import { findOrganismAndData } from './findOrganismAndData';
-import { SequenceDetailsTableResultType } from './getSequenceDetailsTableData';
 import { SequenceDataUI } from '../../../components/SequenceDetailsPage/SequenceDataUI.tsx';
 import SequencesBanner from '../../../components/SequenceDetailsPage/SequencesBanner.tsx';
 import SequencesDataTableTitle from '../../../components/SequenceDetailsPage/SequencesDataTableTitle.astro';
@@ -15,6 +13,8 @@ import { getAccessToken } from '../../../utils/getAccessToken';
 import { getMyGroups } from '../../../utils/getMyGroups';
 import { normalizeAccessionCase } from '../../../utils/normalizeAccessionCase.ts';
 import { getSegmentNames } from '../../../utils/sequenceTypeHelpers';
+import { findOrganismAndData } from './findOrganismAndData';
+import { SequenceDetailsTableResultType } from './getSequenceDetailsTableData';
 
 const rawAccessionVersion = Astro.params.accessionVersion!;
 

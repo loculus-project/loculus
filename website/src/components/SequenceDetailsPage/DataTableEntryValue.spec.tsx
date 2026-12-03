@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import type { ReferenceGenomesInfo } from '../../types/referencesGenomes';
 import CustomDisplayComponent from './DataTableEntryValue';
 import type { TableDataEntry } from './types';
-import type { ReferenceGenomesInfo } from '../../types/referencesGenomes';
 
 const makeData = (jsonValue: object, overrides: Partial<TableDataEntry> = {}): TableDataEntry => ({
     label: 'Test Field',

@@ -1,6 +1,6 @@
-import type { ComparisonResult, FieldComparison } from './types';
 import type { DetailsJson } from '../../types/detailsJson';
 import type { TableDataEntry } from '../SequenceDetailsPage/types';
+import type { ComparisonResult, FieldComparison } from './types';
 
 // Fields that are expected to change between versions and should be shown greyed out
 const NOISY_FIELD_NAMES = [

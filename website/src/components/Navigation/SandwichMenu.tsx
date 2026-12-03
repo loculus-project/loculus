@@ -1,6 +1,5 @@
 import { type FC, useEffect } from 'react';
 
-import AccessionSearchBox from './AccessionSearchBox';
 import type { Organism } from '../../config';
 import { useOffCanvas } from '../../hooks/useOffCanvas';
 import { navigationItems, type TopNavigationItems } from '../../routes/navigationItems';
@@ -8,6 +7,7 @@ import { routes } from '../../routes/routes';
 import { OffCanvasOverlay } from '../OffCanvasOverlay';
 import { SandwichIcon } from '../SandwichIcon';
 import { Button } from '../common/Button';
+import AccessionSearchBox from './AccessionSearchBox';
 
 type SandwichMenuProps = {
     accessionPrefix: string;

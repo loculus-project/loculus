@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
-import { getSegmentNames, type SegmentReferenceSelections } from './sequenceTypeHelpers';
 import type { ReferenceGenomesInfo } from '../types/referencesGenomes';
+import { getSegmentNames, type SegmentReferenceSelections } from './sequenceTypeHelpers';
 
 export function getReferenceIdentifier(identifier: string, segmentName: string, multipleSegments: boolean) {
     return multipleSegments ? `${identifier}_${segmentName}` : identifier;

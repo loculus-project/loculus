@@ -1,12 +1,12 @@
 import { type FC, useState, useCallback } from 'react';
 
-import { type SequenceFilter } from './SequenceFilters';
 import { getSubmittedData } from '../../../services/backendClientSideApi';
 import type { AccessionVersion } from '../../../types/backend';
 import { downloadBlob } from '../../../utils/downloadBlob';
 import { parseAccessionVersionFromString } from '../../../utils/extractAccessionVersion';
 import { formatNumberWithDefaultLocale } from '../../../utils/formatNumber';
 import { Button } from '../../common/Button';
+import { type SequenceFilter } from './SequenceFilters';
 
 export const MAX_SUBMITTED_DATA_DOWNLOAD_ENTRIES = 500;
 

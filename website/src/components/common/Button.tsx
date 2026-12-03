@@ -1,8 +1,8 @@
 import { type AnchorHTMLAttributes, type ButtonHTMLAttributes, type Ref, forwardRef } from 'react';
 
-import { type ButtonSize, type ButtonVariant, buttonClasses } from './buttonStyles';
 import useClientFlag from '../../hooks/isClient';
 import DisabledUntilHydrated from '../DisabledUntilHydrated';
+import { type ButtonSize, type ButtonVariant, buttonClasses } from './buttonStyles';
 
 type StyleProps = {
     variant?: ButtonVariant;

@@ -3,7 +3,6 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SearchForm } from './SearchForm';
 import { testConfig, testOrganism } from '../../../vitest.setup.ts';
 import { lapisClientHooks } from '../../services/serviceHooks.ts';
 import type { MetadataFilter } from '../../types/config.ts';
@@ -14,6 +13,7 @@ import {
 import { type ReferenceGenomesInfo } from '../../types/referencesGenomes.ts';
 import type { ReferenceSelection } from '../../utils/referenceSelection.ts';
 import { MetadataFilterSchema, MetadataVisibility } from '../../utils/search.ts';
+import { SearchForm } from './SearchForm';
 
 vi.mock('../../services/serviceHooks.ts');
 vi.mock('../../clientLogger.ts', () => ({

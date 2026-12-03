@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { FC } from 'react';
 
-import { OrganismMetadataTable, TableQueryParams } from './OrganismMetadataTable.tsx';
 import type { Metadata, InputField } from '../../types/config.ts';
 import { getUrl } from '../../utils/getUrl.ts';
 import { Select } from '../common/Select.tsx';
+import { OrganismMetadataTable, TableQueryParams } from './OrganismMetadataTable.tsx';
 
 export type OrganismMetadata = {
     key: string;

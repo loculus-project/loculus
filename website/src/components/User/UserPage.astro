@@ -1,5 +1,4 @@
 ---
-import { ListOfGroupsOfUser } from './ListOfGroupsOfUser.tsx';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { routes } from '../../routes/routes';
 import { GroupManagementClient } from '../../services/groupManagementClient';
@@ -7,6 +6,7 @@ import { KeycloakClientManager } from '../../utils/KeycloakClientManager';
 import { getAccessToken } from '../../utils/getAccessToken';
 import { getUrlForKeycloakAccountPage } from '../../utils/getAuthUrl.ts';
 import ErrorBox from '../common/ErrorBox.tsx';
+import { ListOfGroupsOfUser } from './ListOfGroupsOfUser.tsx';
 import DashiconsGroups from '~icons/dashicons/groups';
 import IconoirOpenNewWindow from '~icons/iconoir/open-new-window';
 import MaterialSymbolsLightPersonOutline from '~icons/material-symbols-light/person-outline';

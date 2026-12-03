@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
 
+import type { TableDataEntry } from '../SequenceDetailsPage/types';
 import { DiffTable } from './DiffTable';
 import { compareVersionData } from './compareVersions';
-import type { TableDataEntry } from '../SequenceDetailsPage/types';
 
 function deletions(mutations: string[]): TableDataEntry {
     return {

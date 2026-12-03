@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { MetadataFilterSchema, MetadataVisibility, NULL_QUERY_VALUE } from './search.ts';
 import {
     MULTI_SEG_MULTI_REF_REFERENCEGENOMES,
     SINGLE_SEG_MULTI_REF_REFERENCEGENOMES,
     SINGLE_SEG_SINGLE_REF_REFERENCEGENOMES,
 } from '../types/referenceGenomes.spec.ts';
+import { MetadataFilterSchema, MetadataVisibility, NULL_QUERY_VALUE } from './search.ts';
 
 const singleSegmentName = 'main';
 const multiSegmentNames = ['L', 'S'];

@@ -1,12 +1,12 @@
 import { type FC, useMemo } from 'react';
 
-import type { LapisSearchParameters } from './DownloadDialog/SequenceFilters.tsx';
-import { SingleChoiceAutoCompleteField } from './fields/SingleChoiceAutoCompleteField.tsx';
 import type { FieldValues, SetSomeFieldValues } from '../../types/config.ts';
 import { type ReferenceGenomesInfo } from '../../types/referencesGenomes.ts';
 import { getReferenceIdentifier } from '../../utils/referenceSelection.ts';
 import type { MetadataFilterSchema } from '../../utils/search.ts';
 import { getReferenceDisplayNameMap, segmentsWithMultipleReferences } from '../../utils/sequenceTypeHelpers.ts';
+import type { LapisSearchParameters } from './DownloadDialog/SequenceFilters.tsx';
+import { SingleChoiceAutoCompleteField } from './fields/SingleChoiceAutoCompleteField.tsx';
 
 type ReferenceSelectorProps = {
     filterSchema: MetadataFilterSchema;

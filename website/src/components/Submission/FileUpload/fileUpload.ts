@@ -1,7 +1,7 @@
 import { err, ok, Result } from 'neverthrow';
 
-import type { FileMapping } from './fileMapping';
 import type { FilesByCategory } from '../../../types/backend';
+import type { FileMapping } from './fileMapping';
 
 export type Awaiting = {
     type: 'awaiting';

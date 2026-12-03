@@ -1,7 +1,7 @@
 import React from 'react';
 
-import type { TableDataEntry } from './types';
 import { Button } from '../common/Button';
+import type { TableDataEntry } from './types';
 
 const MAX_PLAIN_STRING_LENGTH = 400;
 const SHOW_MORE_LENGTH = 10; // 'Show more' text length

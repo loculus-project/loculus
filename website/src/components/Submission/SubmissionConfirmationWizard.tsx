@@ -1,9 +1,9 @@
 import { type FC, type ReactNode, useState } from 'react';
 import { confirmAlert } from 'react-confirm-alert';
 
-import { type AuthorListOccurrence, parseAuthors } from './authorNames';
 import { Button } from '../common/Button';
 import { ModalBox } from '../common/ModalBox';
+import { type AuthorListOccurrence, parseAuthors } from './authorNames';
 
 const MAX_DISPLAYED_AUTHOR_LISTS = 100;
 

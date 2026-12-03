@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
-import SequencesBanner from './SequencesBanner';
 import type { SequenceEntryHistory, SequenceEntryHistoryEntry } from '../../types/lapis';
+import SequencesBanner from './SequencesBanner';
 
 const ACCESSION = 'FOO';
 

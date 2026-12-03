@@ -1,7 +1,7 @@
+import type { FieldValues } from '../types/config';
 import { getReferenceIdentifier } from './referenceSelection';
 import { MUTATION_KEY } from './search';
 import { type BaseType, type SingleSegmentAndGeneInfo, type SegmentAndGeneInfo } from './sequenceTypeHelpers';
-import type { FieldValues } from '../types/config';
 
 export type MutationType = 'substitutionOrDeletion' | 'insertion';
 

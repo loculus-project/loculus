@@ -1,6 +1,11 @@
 /* eslint-disable @typescript-eslint/naming-convention */
 import { describe, it, expect } from 'vitest';
 
+import {
+    SINGLE_SEG_SINGLE_REF_REFERENCEGENOMES,
+    MULTI_SEG_SINGLE_REF_REFERENCEGENOMES,
+    SINGLE_SEG_MULTI_REF_REFERENCEGENOMES,
+} from '../types/referenceGenomes.spec.ts';
 import type { SegmentReferenceSelections } from './sequenceTypeHelpers';
 import {
     getSegmentAndGeneInfo,
@@ -9,11 +14,6 @@ import {
     segmentsWithMultipleReferences,
     allReferencesSelected,
 } from './sequenceTypeHelpers';
-import {
-    SINGLE_SEG_SINGLE_REF_REFERENCEGENOMES,
-    MULTI_SEG_SINGLE_REF_REFERENCEGENOMES,
-    SINGLE_SEG_MULTI_REF_REFERENCEGENOMES,
-} from '../types/referenceGenomes.spec.ts';
 
 describe('getSegmentAndGeneInfo', () => {
     it('single segment + single reference: ignores selection, uses segment name as lapisName, includes genes', () => {

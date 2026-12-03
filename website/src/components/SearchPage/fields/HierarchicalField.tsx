@@ -1,9 +1,9 @@
 import { useEffect, useState, type FC } from 'react';
 
-import { SingleChoiceAutoCompleteField } from './SingleChoiceAutoCompleteField';
 import type { MetadataFilter, SetSomeFieldValues } from '../../../types/config';
 import { Checkbox } from '../../common/Checkbox';
 import type { LapisSearchParameters } from '../DownloadDialog/SequenceFilters';
+import { SingleChoiceAutoCompleteField } from './SingleChoiceAutoCompleteField';
 
 export type HierarchicalFieldMode = 'lineage' | 'default';
 

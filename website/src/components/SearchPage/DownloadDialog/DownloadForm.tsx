@@ -1,10 +1,5 @@
 import { type Dispatch, type FC, type SetStateAction, useMemo, useState } from 'react';
 
-import type { DownloadDataType } from './DownloadDataType.ts';
-import type { Compression } from './DownloadUrlGenerator.ts';
-import { FieldSelectorButton } from './FieldSelector/FieldSelectorButton.tsx';
-import { FieldSelectorModal } from './FieldSelector/FieldSelectorModal.tsx';
-import { DropdownOptionBlock, type OptionBlockOption, RadioOptionBlock } from './OptionBlock.tsx';
 import { routes } from '../../../routes/routes.ts';
 import type { Schema } from '../../../types/config.ts';
 import type { ReferenceGenomesInfo } from '../../../types/referencesGenomes.ts';
@@ -17,6 +12,11 @@ import {
     getSegmentLapisNames,
     type SegmentLapisNames,
 } from '../../../utils/sequenceTypeHelpers.ts';
+import type { DownloadDataType } from './DownloadDataType.ts';
+import type { Compression } from './DownloadUrlGenerator.ts';
+import { FieldSelectorButton } from './FieldSelector/FieldSelectorButton.tsx';
+import { FieldSelectorModal } from './FieldSelector/FieldSelectorModal.tsx';
+import { DropdownOptionBlock, type OptionBlockOption, RadioOptionBlock } from './OptionBlock.tsx';
 
 export type DownloadFormState = {
     includeRestricted: boolean;

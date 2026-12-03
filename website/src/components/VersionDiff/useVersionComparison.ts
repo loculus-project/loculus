@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { compareVersionData } from './compareVersions';
 import { detailsJsonSchema } from '../../types/detailsJson';
 import type { SequenceEntryHistoryEntry } from '../../types/lapis';
+import { compareVersionData } from './compareVersions';
 
 const STALE_TIME_MS = 5 * 60 * 1000;
 

@@ -1,7 +1,5 @@
 import type { FC } from 'react';
 
-import { RevokeButton } from './RevokeButton';
-import { type TableDataEntry } from './types';
 import { routes } from '../../routes/routes';
 import { DATA_USE_TERMS_FIELD, GROUP_ID_FIELD } from '../../settings.ts';
 import { type DataUseTermsHistoryEntry, type Group, type RestrictedDataUseTerms } from '../../types/backend';
@@ -11,6 +9,8 @@ import { getCurrentDataUseTerms } from '../../utils/dataUseTerms.ts';
 import { parseAccessionVersionFromString } from '../../utils/extractAccessionVersion.ts';
 import { EditDataUseTermsButton } from '../DataUseTerms/EditDataUseTermsButton';
 import { Button } from '../common/Button';
+import { RevokeButton } from './RevokeButton';
+import { type TableDataEntry } from './types';
 import MdiEye from '~icons/mdi/eye';
 
 interface Props {

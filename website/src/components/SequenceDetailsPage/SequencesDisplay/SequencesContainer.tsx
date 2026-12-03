@@ -1,6 +1,5 @@
 import { type Dispatch, type FC, type SetStateAction, useEffect, useState } from 'react';
 
-import { SequencesViewer } from './SequenceViewer.tsx';
 import { type ReferenceGenomesInfo } from '../../../types/referencesGenomes.ts';
 import type { ClientConfig } from '../../../types/runtimeConfig.ts';
 import {
@@ -20,6 +19,7 @@ import { BoxWithTabsBox, BoxWithTabsTab, BoxWithTabsTabBar } from '../../common/
 import { Button } from '../../common/Button';
 import { Select } from '../../common/Select.tsx';
 import { withQueryProvider } from '../../common/withQueryProvider.tsx';
+import { SequencesViewer } from './SequenceViewer.tsx';
 
 type SequenceContainerProps = {
     organism: string;

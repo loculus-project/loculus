@@ -1,13 +1,13 @@
 import { toast } from 'react-toastify';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { EditableSequences } from './EditableSequences.ts';
 import {
     defaultReviewData,
     originalFastaHeader,
     originalUnalignedNucleotideSequenceValue,
     unalignedProcessedSequenceName,
 } from '../../../vitest.setup';
+import { EditableSequences } from './EditableSequences.ts';
 
 const FASTAHEADER = 'FASTAHEADER';
 const FASTAHEADER_WITH_DESCRIPTION = `${FASTAHEADER} description`;

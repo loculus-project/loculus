@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/naming-convention */
 import { describe, expect, it } from 'vitest';
 
-import type { ReferenceGenomesInfo, ReferenceGenomesSchema } from './referencesGenomes';
 import { toReferenceGenomes } from '../utils/sequenceTypeHelpers';
+import type { ReferenceGenomesInfo, ReferenceGenomesSchema } from './referencesGenomes';
 
 export const SINGLE_SEG_SINGLE_REF_REFERENCEGENOMES: ReferenceGenomesInfo = {
     segmentReferenceGenomes: {
