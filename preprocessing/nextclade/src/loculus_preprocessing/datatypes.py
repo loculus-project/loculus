@@ -112,8 +112,7 @@ class ProcessingContext:
     processing_attempt_id: ProcessingAttemptId
     # Unix timestamp at which the claim expires
     lease_until: int
-    # NCBI biosample/raw reads accessions that the entry may link despite being a direct
-    # submission, because they are on the NCBI accession allow list for its accession
+    # NCBI biosample/raw reads accessions that the entry may link despite being a direct submission
     allowed_ncbi_accessions: frozenset[str] = frozenset()
 
     @property

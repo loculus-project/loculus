@@ -1962,7 +1962,6 @@ class EnaAccessionCase:
     ena_response: int | list[int] | Exception | None = None
     ena_xml: bytes = b""
     is_insdc_ingest_group: bool = False
-    # NCBI accessions on the NCBI accession allow list for the entry's Loculus accession
     allowed_ncbi_accessions: frozenset[str] = frozenset()
     expected_datum: str | None = None
     expected_error: str | None = None
