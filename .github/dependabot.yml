@@ -70,16 +70,12 @@ updates:
           - "minor"
           - "patch"
   - package-ecosystem: docker
-    # Every directory, so new Dockerfiles are picked up without being listed here.
-    # Pin base images exactly (not `python:3.15-alpine`): a floating tag only moves
-    # when an image happens to be rebuilt, while an exact pin gets a Dependabot PR.
     directories:
       - "/**/*"
     schedule:
       interval: weekly
     ignore:
-      # Held together with dtolnay/rust-toolchain in loculus-silo-tests.yml, see the
-      # github-actions ignore above
+      # Pinned to what upstream requires, see the dtolnay/rust-toolchain ignore above
       - dependency-name: "rust"
       # Only use LTS, see https://github.com/loculus-project/loculus/issues/7989
       - dependency-name: "eclipse-temurin"
