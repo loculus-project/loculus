@@ -256,7 +256,7 @@ class FileProcessingService:
     def __init__(
         self,
         raw_reads_processing_service_url: str | None,
-        timeout_seconds: int = 300,
+        timeout_seconds: int = 600,
     ):
         self.raw_reads_processing_service_url = raw_reads_processing_service_url
         self.timeout_seconds = timeout_seconds
@@ -352,6 +352,37 @@ ACCESSION_PATTERNS: dict[EnaAccessionType, re.Pattern[str]] = {
 }
 # INSDC sometimes gives us SRA sample accessions instead of runs
 INSDC_INGEST_RAW_READS_PATTERN = re.compile(r"[EDS]R[RS][0-9]{6,}")
+
+# Accession prefixes of entities registered at NCBI (as opposed to ENA or DDBJ). Direct
+# submissions may only link these if they are on the NCBI accession allow list for the entry.
+NCBI_ACCESSION_PREFIXES: dict[EnaAccessionType, str] = {
+    EnaAccessionType.BIOSAMPLE: "SAMN",
+    EnaAccessionType.RAW_READS: "SRR",
+}
+
+
+def check_for_ncbi_accessions(
+    accessions: list[str],
+    accession_type: EnaAccessionType,
+    allowed_ncbi_accessions: frozenset[str] = frozenset(),
+) -> RawProcessingResult | None:
+    """Return an error if any of `accessions` comes from NCBI and is not in
+    `allowed_ncbi_accessions`, otherwise None."""
+    prefix = NCBI_ACCESSION_PREFIXES.get(accession_type)
+    if prefix is None:
+        return None
+    ncbi_accessions = [
+        a for a in accessions if a.startswith(prefix) and a not in allowed_ncbi_accessions
+    ]
+    if not ncbi_accessions:
+        return None
+    ncbi_accessions_str = ", ".join(f"'{a}'" for a in ncbi_accessions)
+    return processing_error(
+        f"{ncbi_accessions_str}: linking NCBI {accession_type.replace('_', ' ')} accessions is "
+        "not supported. If your raw reads are already at NCBI, please submit your assemblies "
+        "to NCBI directly. To avoid this in the future, please submit your raw reads files "
+        "directly along with the assemblies."
+    )
 
 
 def validate_accession_format(

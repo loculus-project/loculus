@@ -193,6 +193,24 @@ class SubmissionControllerClient(private val mockMvc: MockMvc, private val objec
             .paramIfPresent("includeReviewData", includeReviewData?.toString()),
     )
 
+    fun getReviewData(
+        organism: String = DEFAULT_ORGANISM,
+        groupIdsFilter: List<Int>? = null,
+        statusesFilter: List<Status>? = null,
+        processingResultFilter: List<ProcessingResult>? = null,
+        jwt: String? = jwtForDefaultUser,
+        page: Int? = null,
+        size: Int? = null,
+    ): ResultActions = mockMvc.perform(
+        get(addOrganismToPath("/review-data", organism = organism))
+            .withAuth(jwt)
+            .paramIfPresent("groupIdsFilter", groupIdsFilter?.joinToString(",") { it.toString() })
+            .paramIfPresent("statusesFilter", statusesFilter?.joinToString(",") { it.name })
+            .paramIfPresent("processingResultFilter", processingResultFilter?.joinToString(",") { it.name })
+            .paramIfPresent("page", page?.toString())
+            .paramIfPresent("size", size?.toString()),
+    )
+
     fun getSequenceEntryToEdit(
         accession: Accession,
         version: Long,
@@ -328,19 +346,29 @@ class SubmissionControllerClient(private val mockMvc: MockMvc, private val objec
         organism: String = DEFAULT_ORGANISM,
         jwt: String? = jwtForDefaultUser,
         groupId: Int,
-        accessionsFilter: List<String>? = null,
+        accessionVersionsFilter: List<AccessionVersionInterface>,
+    ): ResultActions = getSubmittedDataWithBody(
+        organism = organism,
+        jwt = jwt,
+        body = objectMapper.writeValueAsString(
+            mapOf(
+                "groupId" to groupId,
+                "accessionVersionsFilter" to accessionVersionsFilter.map {
+                    mapOf("accession" to it.accession, "version" to it.version)
+                },
+            ),
+        ),
+    )
+
+    fun getSubmittedDataWithBody(
+        organism: String = DEFAULT_ORGANISM,
+        jwt: String? = jwtForDefaultUser,
+        body: String,
     ): ResultActions = mockMvc.perform(
         post(addOrganismToPath("/get-submitted-data", organism = organism))
             .withAuth(jwt)
             .contentType(MediaType.APPLICATION_JSON)
-            .content(
-                objectMapper.writeValueAsString(
-                    mapOf(
-                        "groupId" to groupId,
-                        "accessionsFilter" to accessionsFilter,
-                    ),
-                ),
-            ),
+            .content(body),
     )
 
     private fun serialize(listOfSequencesToApprove: List<AccessionVersionInterface>? = null): String =

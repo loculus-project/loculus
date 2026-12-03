@@ -1,3 +1,4 @@
+dateFieldForGroupGraph: earliestReleaseDate
 secrets:
   service-accounts:
     type: raw
@@ -43,7 +44,6 @@ defaultOrganisms:
         - name: rawReads
           displayName: Raw reads
   west-nile: *fileSharingOrganismDefaults
-  dummy-organism: *fileSharingOrganismDefaults
   not-aligned-organism: *fileSharingOrganismDefaults
   cchf: *fileSharingOrganismDefaults
   cchf-multi-ref: *fileSharingOrganismDefaults

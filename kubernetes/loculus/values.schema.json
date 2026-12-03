@@ -917,6 +917,12 @@
                     "docsIncludePrefix": false,
                     "type": "integer",
                     "description": "Timeout in seconds for requests to the backend server for data to process"
+                  },
+                  "ncbi_accession_allow_list_url": {
+                    "groups": ["nextcladePipelineConfigFile"],
+                    "docsIncludePrefix": false,
+                    "type": "string",
+                    "description": "URL of a TSV file with the columns `accession` (Loculus accession), `biosampleAccession` and `insdcRawReadsAccession` listing the NCBI biosample (SAMN...) and raw reads (SRR...) accessions that direct submissions of each Loculus accession may keep linking; other NCBI accessions are rejected. Use a versioned URL whose content never changes (e.g. a dated path), as changing the list changes processing results."
                   }
                 }
               }
@@ -1662,6 +1668,15 @@
       "type": "boolean",
       "default": false,
       "description": "Allow exact http://localhost:3000/auth/callback and /logout redirects for local Astro development. Enable for previews or local development, not production. Independent of insecureCookies. Applies on realm creation; existing Keycloak realms require manual allowlist updates."
+    },
+    "adminAllowedSourceRanges": {
+      "groups": ["auth"],
+      "type": "array",
+      "default": [],
+      "description": "Source IP ranges (CIDR notation) allowed to reach the Keycloak admin console/API (`/admin`) and master realm (`/realms/master`) via a Traefik IP allowlist; other requests get 403. Empty leaves both paths public. Set to `[\"127.0.0.1/32\", \"::1/128\"]` to allow access only via `kubectl port-forward` to Traefik (see user administration docs). Traefik must see the real client IP.",
+      "items": {
+        "type": "string"
+      }
     },
     "insecureCookies": {
       "groups": ["auth"],

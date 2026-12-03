@@ -1,8 +1,9 @@
+import type { AccessionVersion } from '../types/backend.ts';
 import { createAuthorizationHeader } from '../utils/createAuthorizationHeader.ts';
 
 export type GetSubmittedDataRequest = {
     groupId: number;
-    accessionsFilter: string[];
+    accessionVersionsFilter: AccessionVersion[];
 };
 
 export type GetSubmittedDataError = {
