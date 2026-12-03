@@ -72,22 +72,18 @@ export function useReferenceSelection({
     referenceIdentifierField,
     state,
 }: UseReferenceSelectionArgs): ReferenceSelection {
-    if (!referenceIdentifierField) {
-        return undefined;
-    }
-
     const segments = useMemo(() => getSegmentNames(referenceGenomesInfo), [referenceGenomesInfo]);
 
-    const selectedReferences = useMemo(
-        () =>
-            getSegmentReferenceSelections({
-                segments,
-                referenceIdentifierField,
-                isMultiSegmented: segments.length > 1,
-                state,
-            }),
-        [segments, referenceIdentifierField, state],
-    );
-
-    return { referenceIdentifierField, selectedReferences };
+    return useMemo(() => {
+        if (!referenceIdentifierField) {
+            return undefined;
+        }
+        const selectedReferences = getSegmentReferenceSelections({
+            segments,
+            referenceIdentifierField,
+            isMultiSegmented: segments.length > 1,
+            state,
+        });
+        return { referenceIdentifierField, selectedReferences };
+    }, [segments, referenceIdentifierField, state]);
 }
