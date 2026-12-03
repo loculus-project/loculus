@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type InnerSearchFullUIProps, SearchFullUI } from './SearchFullUI';
 import { testConfig, testOrganism, testServer } from '../../../vitest.setup.ts';
+import { getLapisUrl } from '../../config';
 import type { FieldValues, MetadataFilter, Schema } from '../../types/config.ts';
 import type { AggregatedResponse, DetailsResponse, LapisRequest } from '../../types/lapis.ts';
 import {
@@ -33,7 +34,8 @@ vi.mock('../../clientLogger.ts', () => ({
     }),
 }));
 
-const lapisUrl = 'http://lapis.dummy.url';
+let lapisUrl = '';
+let lapisHostCount = 0;
 
 // The search form's own LAPIS calls (autocomplete, reference counts) are mutations; the search results are queries.
 const mockUseAggregated = vi.fn();
@@ -56,6 +58,10 @@ let detailsRequests: LapisRequest[] = [];
 let countResponse = 2;
 
 function mockLapisSearch() {
+    // A fresh LAPIS host per test: a request still in flight from an earlier test's component (a retry, say)
+    // then goes to that test's host and isn't counted here.
+    lapisUrl = `http://lapis-${++lapisHostCount}.dummy.url`;
+    vi.mocked(getLapisUrl).mockReturnValue(lapisUrl);
     aggregatedRequests = [];
     detailsRequests = [];
     countResponse = 2;
