@@ -7,8 +7,11 @@ export type LapisEndpoint = keyof LapisApi;
 export type LapisParams<K extends LapisEndpoint> = Parameters<LapisApi[K]>[0];
 export type LapisData<K extends LapisEndpoint> = Awaited<ReturnType<LapisApi[K]>>;
 
-export type LapisQueryOptions<K extends LapisEndpoint> = Omit<
-    UseQueryOptions<LapisData<K>, Error>,
+/**
+ * `TSelect` is the type of `data` after the optional `select` transform. It defaults to the endpoint's raw data.
+ */
+export type LapisQueryOptions<K extends LapisEndpoint, TSelect = LapisData<K>> = Omit<
+    UseQueryOptions<LapisData<K>, Error, TSelect>,
     'queryKey' | 'queryFn'
 >;
 export type LapisMutationOptions<K extends LapisEndpoint> = Omit<
@@ -49,14 +52,17 @@ export function lapisQueryOptions<K extends LapisEndpoint>(lapisUrl: string, end
 /**
  * @example
  * const { data } = useLapisQuery(lapisUrl, 'lineageDefinition', { column: fieldName });
+ *
+ * Pass `select` to transform the response. Use a stable function reference (module-level or `useCallback`),
+ * otherwise react-query re-runs it on every render. Errors thrown in `select` are returned as the query's `error`.
  */
-export function useLapisQuery<K extends LapisEndpoint>(
+export function useLapisQuery<K extends LapisEndpoint, TSelect = LapisData<K>>(
     lapisUrl: string,
     endpoint: K,
     params: LapisParams<K>,
-    options: LapisQueryOptions<K> = {},
+    options: LapisQueryOptions<K, TSelect> = {},
 ) {
-    return useQuery<LapisData<K>, Error>({ ...lapisQueryOptions(lapisUrl, endpoint, params), ...options });
+    return useQuery<LapisData<K>, Error, TSelect>({ ...lapisQueryOptions(lapisUrl, endpoint, params), ...options });
 }
 
 /**
