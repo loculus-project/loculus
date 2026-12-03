@@ -397,6 +397,7 @@ function useGroupMembership(
         {
             enabled: false,
             initialData: prefetchedGroupDetails,
+            // eslint-disable-next-line @typescript-eslint/no-deprecated -- Supported in TanStack Query v4; move to a useEffect on `error` when upgrading to v5.
             onError: (error) => setErrorMessage(`Failed to query Group ${groupName}: ${getErrorMessage(error)}`),
         },
     );
