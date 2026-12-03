@@ -2,6 +2,8 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    cooldown:
+      default-days: 10
     schedule:
       interval: weekly
     ignore:
@@ -9,6 +11,8 @@ updates:
         # See https://github.com/loculus-project/loculus/pull/6516#issuecomment-4564199837
   - package-ecosystem: npm
     directory: website/
+    cooldown:
+      default-days: 10
     schedule:
       interval: weekly
     ignore:
@@ -39,6 +43,8 @@ updates:
           - "patch"
   - package-ecosystem: gradle
     directory: backend/
+    cooldown:
+      default-days: 10
     schedule:
       interval: weekly
     ignore:
@@ -53,6 +59,8 @@ updates:
           - "patch"
   - package-ecosystem: npm
     directory: keycloak/keycloakify
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     ignore:
@@ -80,6 +88,8 @@ updates:
       - kubernetes/config-processor
       - kubernetes/loculus
       - kubernetes/loculus/templates
+    cooldown:
+      default-days: 10
     schedule:
       interval: weekly
     ignore:
@@ -93,6 +103,8 @@ updates:
           - "patch"
   - package-ecosystem: npm
     directory: integration-tests/
+    cooldown:
+      default-days: 10
     schedule:
       interval: weekly
     groups:
@@ -103,6 +115,8 @@ updates:
   - package-ecosystem: npm
     directory: docs/
     # Low churn, so monthly; on the 15th to stay apart from the other monthly entries (1st)
+    cooldown:
+      default-days: 10
     schedule:
       interval: cron
       cronjob: "0 6 15 * *"
@@ -113,6 +127,8 @@ updates:
           - "patch"
   - package-ecosystem: conda
     directory: preprocessing/nextclade
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     ignore:
@@ -124,6 +140,8 @@ updates:
           - "patch"
   - package-ecosystem: pip
     directory: preprocessing/nextclade
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     groups:
@@ -133,6 +151,8 @@ updates:
           - "patch"
   - package-ecosystem: conda
     directory: ingest
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     ignore:
@@ -146,6 +166,8 @@ updates:
           - "patch"
   - package-ecosystem: pip
     directory: cli
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     groups:
@@ -155,6 +177,8 @@ updates:
           - "patch"
   - package-ecosystem: pip
     directory: ena-submission
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     groups:
@@ -164,6 +188,8 @@ updates:
           - "patch"
   - package-ecosystem: conda
     directory: ena-submission
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     groups:
@@ -173,6 +199,8 @@ updates:
           - "patch"
   - package-ecosystem: conda
     directory: raw-reads-processing
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     ignore:
@@ -186,6 +214,8 @@ updates:
           - "patch"
   - package-ecosystem: conda
     directory: taxonomy/taxonomy_service
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     groups:
@@ -195,6 +225,8 @@ updates:
           - "patch"
   - package-ecosystem: pip
     directory: loculus-silo
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     groups:
