@@ -1,11 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { type FC, useMemo } from 'react';
 
+import { getClientLogger } from '../../clientLogger.ts';
+import { getErrorMessage } from '../../services/apiRequest.ts';
 import { lapisApi } from '../../services/lapisApi.ts';
 import { type LapisRequest, versionStatuses } from '../../types/lapis';
 import type { ClientConfig } from '../../types/runtimeConfig';
 import type { SeqSetRecord } from '../../types/seqSetCitation';
 import { Spinner } from '../common/Spinner';
+
+const logger = getClientLogger('SeqSetRecordsTableWithMetadata');
 
 type RecordMetadata = {
     accession: string;
@@ -34,7 +38,9 @@ async function queryLapisDetails(
     try {
         const response = await lapisApi(lapisUrl).details({ ...filter, fields });
         return response.data;
-    } catch (_error) {
+    } catch (error) {
+        // Don't fail the whole table if one LAPIS instance fails, but make the failure visible
+        void logger.warn(`Failed to fetch seqset record metadata from ${lapisUrl}: ${getErrorMessage(error)}`);
         return [];
     }
 }
