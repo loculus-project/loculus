@@ -1,3 +1,4 @@
+import { hashQueryKey } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Button } from '../common/Button';
@@ -13,19 +14,20 @@ import { FieldFilterSet, SequenceEntrySelection, type SequenceFilter } from './D
 import { RecentSequencesBanner } from './RecentSequencesBanner.tsx';
 import { SearchForm } from './SearchForm';
 import { SeqPreviewModal } from './SeqPreviewModal';
-import { Table, type TableSequenceData } from './Table';
+import { Table } from './Table';
 import { TableColumnSelectorModal } from './TableColumnSelectorModal.tsx';
 import { useSearchPageState } from './useSearchPageState.ts';
 import { type QueryState } from './useStateSyncedWithUrlQueryParams.ts';
 import { getLapisUrl } from '../../config.ts';
-import { useLapisMutation } from '../../hooks/useLapis.ts';
+import useClientFlag from '../../hooks/isClient.ts';
+import { type LapisEndpoint, type LapisQueryOptions, useLapisQuery } from '../../hooks/useLapis.ts';
 import { getErrorStatus } from '../../services/apiRequest.ts';
 import { lapisApi } from '../../services/lapisApi.ts';
 import { DATA_USE_TERMS_FIELD, pageSize } from '../../settings';
 import type { Group } from '../../types/backend.ts';
 import type { LinkOut, ContactConfig } from '../../types/config.ts';
 import { type FieldValues, type Schema, type SequenceFlaggingConfig } from '../../types/config.ts';
-import { type OrderBy } from '../../types/lapis.ts';
+import type { AggregatedResponse, DetailsResponse, LapisRequest } from '../../types/lapis.ts';
 import type { ReferenceGenomesInfo } from '../../types/referencesGenomes.ts';
 import type { ClientConfig } from '../../types/runtimeConfig.ts';
 import { formatNumberWithDefaultLocale } from '../../utils/formatNumber.tsx';
@@ -34,6 +36,11 @@ import {
     getFieldVisibilitiesFromQuery,
     MetadataFilterSchema,
 } from '../../utils/search.ts';
+import {
+    buildSearchRequests,
+    buildSearchRequestsFromQueryState,
+    resolveOrderByField,
+} from '../../utils/searchRequests.ts';
 import { getSegmentAndGeneInfo } from '../../utils/sequenceTypeHelpers.ts';
 import { EditDataUseTermsModal } from '../DataUseTerms/EditDataUseTermsModal.tsx';
 import { ActiveFilters } from '../common/ActiveFilters.tsx';
@@ -50,8 +57,10 @@ export interface InnerSearchFullUIProps {
     clientConfig: ClientConfig;
     schema: Schema;
     hiddenFieldValues?: FieldValues;
-    initialData: TableSequenceData[];
-    initialCount: number;
+    /** The server's response for `initialQueryDict`, or `undefined` if its request failed. */
+    initialDetails: DetailsResponse | undefined;
+    /** The server's response for `initialQueryDict`, or `undefined` if its request failed. */
+    initialAggregated: AggregatedResponse | undefined;
     initialQueryDict: QueryState;
     showEditDataUseTermsControls?: boolean;
     dataUseTermsEnabled?: boolean;
@@ -63,14 +72,32 @@ export interface InnerSearchFullUIProps {
     isReleasedPage: boolean;
 }
 
-const buildSequenceCountText = (totalSequences: number | undefined, oldCount: number | null, initialCount: number) => {
-    const sequenceCount = totalSequences ?? oldCount ?? initialCount;
-
+const buildSequenceCountText = (sequenceCount: number) => {
     const formattedCount = formatNumberWithDefaultLocale(sequenceCount);
     const pluralSuffix = sequenceCount === 1 ? '' : 's';
 
     return `Search returned ${formattedCount} sequence${pluralSuffix}`;
 };
+
+/**
+ * Search results are cached per request for the lifetime of the page, so that going back to an earlier
+ * filter, page or order shows its results without another request. While a new request is loading,
+ * the previous results stay on screen.
+ */
+const searchQueryOptions = {
+    keepPreviousData: true,
+    staleTime: Infinity,
+};
+
+/** The options for one of the search queries: seeded with the server's response if it is for the same request. */
+function seededSearchQueryOptions<K extends LapisEndpoint>(
+    request: LapisRequest,
+    serverRequest: LapisRequest,
+    serverResponse: LapisQueryOptions<K>['initialData'],
+): LapisQueryOptions<K> {
+    const isServerRequest = hashQueryKey([request]) === hashQueryKey([serverRequest]);
+    return { ...searchQueryOptions, initialData: isServerRequest ? serverResponse : undefined };
+}
 
 const InnerSearchFullUI = ({
     accessToken,
@@ -80,8 +107,8 @@ const InnerSearchFullUI = ({
     clientConfig,
     schema,
     hiddenFieldValues,
-    initialData,
-    initialCount,
+    initialDetails,
+    initialAggregated,
     initialQueryDict,
     showEditDataUseTermsControls = false,
     dataUseTermsEnabled = true,
@@ -139,7 +166,7 @@ const InnerSearchFullUI = ({
             .map((field) => field.name);
     }, [schema.metadata, columnVisibilities, referenceSelection?.selectedReferences, referenceGenomesInfo]);
 
-    const orderByField = columnsToShow.includes(orderByFieldCandidate) ? orderByFieldCandidate : schema.primaryKey;
+    const orderByField = resolveOrderByField(orderByFieldCandidate, columnsToShow, schema.primaryKey);
 
     /**
      * The `fieldValues` are the values of the search fields.
@@ -164,9 +191,6 @@ const InnerSearchFullUI = ({
         schema.richFastaHeaderFields,
     );
 
-    const aggregatedHook = useLapisMutation(lapisUrl, 'aggregated');
-    const detailsHook = useLapisMutation(lapisUrl, 'details');
-
     const [selectedSeqs, setSelectedSeqs] = useState(new Set<string>());
     const sequencesSelected = selectedSeqs.size > 0;
     const clearSelectedSeqs = () => setSelectedSeqs(new Set());
@@ -190,30 +214,45 @@ const InnerSearchFullUI = ({
 
     const downloadFilter: SequenceFilter = sequencesSelected ? new SequenceEntrySelection(selectedSeqs) : tableFilter;
 
-    useEffect(() => {
-        aggregatedHook.mutate({
-            ...lapisSearchParameters,
-            fields: [],
-        });
-        const OrderByList: OrderBy[] = [
-            {
-                field: orderByField,
-                type: orderDirection,
-            },
-        ];
+    // What the server fetched for the initial render, to seed the queries with
+    const [serverRequests] = useState(() =>
+        buildSearchRequestsFromQueryState(initialQueryDict, schema, referenceGenomesInfo, hiddenFieldValues),
+    );
 
-        if (!(page >= 1)) return;
+    const searchRequests = useMemo(
+        () =>
+            buildSearchRequests({
+                lapisSearchParameters,
+                columnsToShow,
+                primaryKey: schema.primaryKey,
+                orderByField,
+                orderDirection,
+                page,
+            }),
+        [lapisSearchParameters, columnsToShow, schema.primaryKey, orderByField, orderDirection, page],
+    );
 
-        detailsHook.mutate({
-            ...lapisSearchParameters,
-            fields: [...columnsToShow, schema.primaryKey],
-            limit: pageSize,
-            offset: (page - 1) * pageSize,
-            orderBy: OrderByList,
-        });
-    }, [lapisSearchParameters, schema.tableColumns, schema.primaryKey, pageSize, page, orderByField, orderDirection]);
+    const aggregatedQuery = useLapisQuery(
+        lapisUrl,
+        'aggregated',
+        searchRequests.aggregated,
+        seededSearchQueryOptions<'aggregated'>(searchRequests.aggregated, serverRequests.aggregated, initialAggregated),
+    );
+    // An invalid page is reset to 1 below, once the count is known
+    const isValidPage = page >= 1;
+    const detailsQuery = useLapisQuery(lapisUrl, 'details', searchRequests.details, {
+        ...seededSearchQueryOptions<'details'>(
+            searchRequests.details,
+            serverRequests.details,
+            isValidPage ? initialDetails : undefined,
+        ),
+        enabled: isValidPage,
+    });
 
-    const totalSequences = aggregatedHook.data?.data[0].count ?? undefined;
+    /** The count for the current filter; `undefined` while it is loading. */
+    const totalSequences = aggregatedQuery.isPreviousData ? undefined : aggregatedQuery.data?.data[0].count;
+    /** The count on screen: while a new count is loading, the previous one. */
+    const displayedCount = aggregatedQuery.data?.data[0].count ?? initialAggregated?.data[0].count ?? 0;
 
     useEffect(() => {
         if (totalSequences === undefined) return;
@@ -231,24 +270,10 @@ const InnerSearchFullUI = ({
         return response.data.map((item) => String(item[schema.primaryKey]));
     }, [lapisUrl, lapisSearchParameters, schema.primaryKey]);
 
-    const [oldData, setOldData] = useState<TableSequenceData[] | null>(null);
-    const [oldCount, setOldCount] = useState<number | null>(null);
-    const [firstClientSideLoadOfDataCompleted, setFirstClientSideLoadOfDataCompleted] = useState(false);
-    const [firstClientSideLoadOfCountCompleted, setFirstClientSideLoadOfCountCompleted] = useState(false);
-
-    useEffect(() => {
-        if (detailsHook.data?.data && oldData !== detailsHook.data.data) {
-            setOldData(detailsHook.data.data);
-            setFirstClientSideLoadOfDataCompleted(true);
-        }
-    }, [detailsHook.data?.data, oldData]);
-
-    useEffect(() => {
-        if (aggregatedHook.data?.data && oldCount !== aggregatedHook.data.data[0].count) {
-            setOldCount(aggregatedHook.data.data[0].count);
-            setFirstClientSideLoadOfCountCompleted(true);
-        }
-    }, [aggregatedHook.data?.data, oldCount]);
+    const isClient = useClientFlag();
+    const hasLoadedResults = detailsQuery.data !== undefined && aggregatedQuery.data !== undefined;
+    const isLoadingResults =
+        detailsQuery.isFetching || aggregatedQuery.isFetching || detailsQuery.isPaused || aggregatedQuery.isPaused;
 
     const showMutationSearch = schema.submissionDataTypes.consensusSequences;
 
@@ -298,8 +323,8 @@ const InnerSearchFullUI = ({
             >
                 <RecentSequencesBanner organism={organism} />
 
-                {(detailsHook.isError || aggregatedHook.isError) &&
-                    ([aggregatedHook.error, detailsHook.error].some((e) => getErrorStatus(e) === 503) ? (
+                {(detailsQuery.isError || aggregatedQuery.isError) &&
+                    ([aggregatedQuery.error, detailsQuery.error].some((e) => getErrorStatus(e) === 503) ? (
                         <div className='p-3 rounded-lg text-lg text-gray-700 text-italic'>
                             {' '}
                             The retrieval database is currently initializing – please check back later.
@@ -309,32 +334,31 @@ const InnerSearchFullUI = ({
                             <p>There was an error loading the data</p>
                             <details>
                                 <summary className='text-xs cursor-pointer py-2'>More details</summary>
-                                <p className='text-xs'>{JSON.stringify(detailsHook.error)}</p>
+                                <p className='text-xs'>{JSON.stringify(detailsQuery.error)}</p>
 
-                                <p>{detailsHook.error?.message}</p>
-                                <p>{aggregatedHook.error?.message}</p>
+                                <p>{detailsQuery.error?.message}</p>
+                                <p>{aggregatedQuery.error?.message}</p>
                             </details>
                         </div>
                     ))}
-                {(detailsHook.isPaused || aggregatedHook.isPaused) &&
-                    (!detailsHook.isSuccess || !aggregatedHook.isSuccess) && (
-                        <ErrorBox title='Connection problem'>
-                            <div className='space-y-2 mt-2'>
-                                <p>
-                                    The browser thinks you are offline. This will affect site usage, and many features
-                                    may not work. If you are actually online, please try using a different browser.
-                                </p>
-                                <ErrorContactMessage {...contactConfig} />
-                            </div>
-                        </ErrorBox>
-                    )}
+                {(detailsQuery.isPaused || aggregatedQuery.isPaused) && (
+                    <ErrorBox title='Connection problem'>
+                        <div className='space-y-2 mt-2'>
+                            <p>
+                                The browser thinks you are offline. This will affect site usage, and many features may
+                                not work. If you are actually online, please try using a different browser.
+                            </p>
+                            <ErrorContactMessage {...contactConfig} />
+                        </div>
+                    </ErrorBox>
+                )}
 
                 <div
                     className={`
                         ${
-                            !(firstClientSideLoadOfCountCompleted && firstClientSideLoadOfDataCompleted)
+                            !(isClient && hasLoadedResults)
                                 ? 'cursor-wait pointer-events-none'
-                                : detailsHook.isPending || aggregatedHook.isPending
+                                : isLoadingResults
                                   ? 'opacity-50 pointer-events-none'
                                   : ''
                         }
@@ -347,11 +371,8 @@ const InnerSearchFullUI = ({
                     )}
                     <div className='text-sm text-gray-800 mb-6 justify-between flex flex-wrap gap-4'>
                         <div className='mt-auto'>
-                            {buildSequenceCountText(totalSequences, oldCount, initialCount)}
-                            {detailsHook.isPending ||
-                            aggregatedHook.isPending ||
-                            !firstClientSideLoadOfCountCompleted ||
-                            !firstClientSideLoadOfDataCompleted ? (
+                            {buildSequenceCountText(displayedCount)}
+                            {isLoadingResults || !hasLoadedResults ? (
                                 <span className='ml-3 appearSlowly inline-block'>
                                     <Spinner size='xs' />
                                 </span>
@@ -420,7 +441,7 @@ const InnerSearchFullUI = ({
 
                     <Table
                         schema={schema}
-                        data={detailsHook.data?.data ?? oldData ?? initialData}
+                        data={detailsQuery.data?.data ?? initialDetails?.data ?? []}
                         selectedSeqs={selectedSeqs}
                         setSelectedSeqs={setSelectedSeqs}
                         setPreviewedSeqId={(seqId: string | null) => setPreviewedSeqId(seqId)}

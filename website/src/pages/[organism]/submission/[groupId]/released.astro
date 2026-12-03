@@ -46,14 +46,14 @@ const loadReleasedSequences = async (group: Group) => {
         [VERSION_STATUS_FIELD]: versionStatuses.latestVersion,
         [GROUP_ID_FIELD]: String(group.groupId),
     };
-    const { data, totalCount } = await performLapisSearchQueries(
+    const { details, aggregated } = await performLapisSearchQueries(
         initialQueryDict,
         schema,
         referenceGenomesInfo,
         hiddenFieldValues,
         cleanedOrganism.key,
     );
-    return { group, hiddenFieldValues, data, totalCount };
+    return { group, hiddenFieldValues, details, aggregated };
 };
 
 // The search is scoped to a group, so it can only run once we have one. Without a group
@@ -72,8 +72,8 @@ const searchProps = groupsResult.isOk() ? await loadReleasedSequences(groupsResu
             accessToken={accessToken}
             referenceGenomesInfo={referenceGenomesInfo}
             hiddenFieldValues={searchProps.hiddenFieldValues}
-            initialData={searchProps.data}
-            initialCount={searchProps.totalCount}
+            initialDetails={searchProps.details}
+            initialAggregated={searchProps.aggregated}
             initialQueryDict={initialQueryDict}
             dataUseTermsEnabled={dataUseTermsAreEnabled()}
             sequenceFlaggingConfig={sequenceFlaggingConfig}

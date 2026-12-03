@@ -1,7 +1,6 @@
 import { validateSingleValue } from './extractFieldValue';
 import { getReferenceIdentifier } from './referenceSelection.ts';
 import { getSegmentNames, segmentReferenceSelected, type SegmentReferenceSelections } from './sequenceTypeHelpers.ts';
-import type { TableSequenceData } from '../components/SearchPage/Table';
 import type { QueryState } from '../components/SearchPage/useStateSyncedWithUrlQueryParams.ts';
 import type {
     FieldValues,
@@ -12,6 +11,7 @@ import type {
     MultiFieldSearch,
     Schema,
 } from '../types/config';
+import type { AggregatedResponse, DetailsResponse } from '../types/lapis.ts';
 import type { ReferenceGenomesInfo } from '../types/referencesGenomes.ts';
 
 export const VISIBILITY_PREFIX = 'visibility_';
@@ -29,9 +29,10 @@ export const MUTATION_KEY = 'mutation';
 export const SELECTED_SEQ_PARAM = 'selectedSeq';
 export const HALF_SCREEN_PARAM = 'halfScreen';
 
+/** The server's responses for the first view of a search page; `undefined` where the request failed. */
 export type SearchResponse = {
-    data: TableSequenceData[];
-    totalCount: number;
+    details: DetailsResponse | undefined;
+    aggregated: AggregatedResponse | undefined;
 };
 
 type InitialVisibilityAccessor = (field: MetadataFilter) => boolean;

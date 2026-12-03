@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type InnerSearchFullUIProps, SearchFullUI } from './SearchFullUI';
-import { testConfig, testOrganism } from '../../../vitest.setup.ts';
+import { testConfig, testOrganism, testServer } from '../../../vitest.setup.ts';
 import type { FieldValues, MetadataFilter, Schema } from '../../types/config.ts';
+import type { AggregatedResponse, DetailsResponse, LapisRequest } from '../../types/lapis.ts';
 import {
     SINGLE_SEG_MULTI_REF_REFERENCEGENOMES,
     SINGLE_SEG_SINGLE_REF_REFERENCEGENOMES,
@@ -31,12 +33,43 @@ vi.mock('../../clientLogger.ts', () => ({
     }),
 }));
 
+const lapisUrl = 'http://lapis.dummy.url';
+
+// The search form's own LAPIS calls (autocomplete, reference counts) are mutations; the search results are queries.
 const mockUseAggregated = vi.fn();
-const mockUseDetails = vi.fn();
-vi.mock('../../hooks/useLapis.ts', () => ({
-    useLapisMutation: (_lapisUrl: string, endpoint: string): unknown =>
-        endpoint === 'details' ? mockUseDetails() : mockUseAggregated(),
+vi.mock('../../hooks/useLapis.ts', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../hooks/useLapis.ts')>()),
+    useLapisMutation: (): unknown => mockUseAggregated(),
 }));
+
+const info = { dataVersion: '1' };
+const twoSequences: DetailsResponse = {
+    data: [
+        { accession: 'LOC_123456', field1: '2022-01-01', field3: 'Lineage 1' },
+        { accession: 'LOC_789012', field1: '2022-01-02', field3: 'Lineage 2' },
+    ],
+    info,
+};
+
+let aggregatedRequests: LapisRequest[] = [];
+let detailsRequests: LapisRequest[] = [];
+let countResponse = 2;
+
+function mockLapisSearch() {
+    aggregatedRequests = [];
+    detailsRequests = [];
+    countResponse = 2;
+    testServer.use(
+        http.post(`${lapisUrl}/sample/aggregated`, async ({ request }) => {
+            aggregatedRequests.push((await request.json()) as LapisRequest);
+            return Response.json({ data: [{ count: countResponse }], info } satisfies AggregatedResponse);
+        }),
+        http.post(`${lapisUrl}/sample/details`, async ({ request }) => {
+            detailsRequests.push((await request.json()) as LapisRequest);
+            return Response.json(twoSequences);
+        }),
+    );
+}
 
 const defaultSearchFormFilters: MetadataFilter[] = [
     {
@@ -68,12 +101,16 @@ function renderSearchFullUI({
     referenceGenomesInfo = SINGLE_SEG_SINGLE_REF_REFERENCEGENOMES,
     hiddenFieldValues = {},
     referenceIdentifierField,
+    initialDetails,
+    initialAggregated,
 }: {
     searchFormFilters?: MetadataFilter[];
     clientConfig?: ClientConfig;
     referenceGenomesInfo?: ReferenceGenomesInfo;
     hiddenFieldValues?: FieldValues;
     referenceIdentifierField?: string | undefined;
+    initialDetails?: DetailsResponse;
+    initialAggregated?: AggregatedResponse;
 } = {}) {
     const metadataSchema: MetadataFilter[] = searchFormFilters.map((filter) => ({
         ...filter,
@@ -90,13 +127,15 @@ function renderSearchFullUI({
             metadata: metadataSchema,
             tableColumns: ['field1', 'field3'],
             primaryKey: 'accession',
+            defaultOrderBy: 'field1',
+            defaultOrder: 'ascending',
             submissionDataTypes: {
                 consensusSequences: true,
             },
             referenceIdentifierField,
         } as Schema,
-        initialData: [],
-        initialCount: 0,
+        initialDetails,
+        initialAggregated,
         initialQueryDict: {},
         hiddenFieldValues,
         isReleasedPage: true,
@@ -119,32 +158,18 @@ describe('SearchFullUI', () => {
         window.history.replaceState({ path: '' }, '', '');
 
         mockUseAggregated.mockReturnValue({
-            data: {
-                data: [{ count: 2 }],
-            },
+            data: undefined,
             isPending: false,
             error: null,
             isError: false,
             mutate: vi.fn(),
         });
-
-        mockUseDetails.mockReturnValue({
-            data: {
-                data: [
-                    { accession: 'LOC_123456', field1: '2022-01-01', field3: 'Lineage 1' },
-                    { accession: 'LOC_789012', field1: '2022-01-02', field3: 'Lineage 2' },
-                ],
-            },
-            isPending: false,
-            error: null,
-            isError: false,
-            mutate: vi.fn(),
-        });
+        mockLapisSearch();
     });
 
-    it('renders without crashing', () => {
+    it('renders without crashing', async () => {
         renderSearchFullUI();
-        expect(screen.getByText(/Search returned 2 sequences/i)).toBeInTheDocument();
+        expect(await screen.findByText(/Search returned 2 sequences/i)).toBeInTheDocument();
     });
 
     it('displays sequences data correctly', async () => {
@@ -159,16 +184,69 @@ describe('SearchFullUI', () => {
     });
 
     it.each(['5', '-1', 'abc'])('moves invalid page %s to the first page', async (pageParam) => {
-        const mutateDetails = vi.fn();
-        mockUseDetails.mockReturnValue({ ...mockUseDetails(), mutate: mutateDetails });
         // 250 with page size 100 gives 3 pages, so 5 is past last
-        mockUseAggregated.mockReturnValue({ ...mockUseAggregated(), data: { data: [{ count: 250 }] } });
+        countResponse = 250;
 
         Object.defineProperty(window, 'location', { value: { href: '', search: `?page=${pageParam}` } });
         renderSearchFullUI();
 
         await waitFor(() => {
-            expect(mutateDetails).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 0 }));
+            expect(detailsRequests.at(-1)).toEqual(expect.objectContaining({ offset: 0 }));
+        });
+    });
+
+    describe('with the results the server rendered', () => {
+        const serverRendered = {
+            initialDetails: twoSequences,
+            initialAggregated: { data: [{ count: 2 }], info },
+        };
+
+        it('shows them without requesting them again', async () => {
+            renderSearchFullUI(serverRendered);
+
+            expect(screen.getByText(/Search returned 2 sequences/i)).toBeInTheDocument();
+            expect(screen.getByText('LOC_123456')).toBeInTheDocument();
+            // give any request a chance to go out
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            expect(aggregatedRequests).toHaveLength(0);
+            expect(detailsRequests).toHaveLength(0);
+        });
+
+        it('requests results when a filter changes, and serves an earlier filter from the cache', async () => {
+            renderSearchFullUI(serverRendered);
+
+            const field1Input = await screen.findByLabelText('Field 1');
+            await userEvent.type(field1Input, 'x');
+
+            await waitFor(() => {
+                expect(aggregatedRequests).toEqual([expect.objectContaining({ field1: 'x' })]);
+                expect(detailsRequests).toEqual([expect.objectContaining({ field1: 'x' })]);
+            });
+            await waitFor(() => expect(screen.getByText(/Search returned 2 sequences/i)).toBeInTheDocument());
+
+            await userEvent.clear(field1Input);
+            await waitFor(() => expect(window.history.state.path).not.toContain('field1='));
+            await new Promise((resolve) => setTimeout(resolve, 50));
+
+            expect(aggregatedRequests).toHaveLength(1);
+            expect(detailsRequests).toHaveLength(1);
+            expect(screen.getByText('LOC_123456')).toBeInTheDocument();
+        });
+
+        it('requests the table again when the server fetched other columns', async () => {
+            renderSearchFullUI(serverRendered);
+
+            const customizeButton = await screen.findByRole('button', { name: 'Customize columns' });
+            await userEvent.click(customizeButton);
+            await userEvent.click(await screen.findByRole('checkbox', { name: 'Field 4' }));
+
+            await waitFor(() => {
+                expect(detailsRequests).toEqual([
+                    expect.objectContaining({ fields: ['field1', 'field3', 'field4', 'accession'] }),
+                ]);
+            });
+            // the count does not depend on the columns
+            expect(aggregatedRequests).toHaveLength(0);
         });
     });
 
@@ -373,6 +451,7 @@ describe('SearchFullUI', () => {
     it('should reset reference specific search fields when changing the selected reference', async () => {
         mockUseAggregated.mockReturnValue({
             data: {
+                info,
                 data: [
                     { reference: 'ref1', count: 100 },
                     { reference: 'ref2', count: 200 },

@@ -1,22 +1,14 @@
-import { validateSingleValue } from './extractFieldValue';
-import { getSelectedReferences } from './referenceSelection.ts';
-import {
-    getColumnVisibilitiesFromQuery,
-    MetadataFilterSchema,
-    ORDER_DIRECTION_KEY,
-    ORDER_KEY,
-    PAGE_KEY,
-    type SearchResponse,
-} from './search';
-import { getSegmentAndGeneInfo } from './sequenceTypeHelpers.ts';
-import { FieldFilterSet } from '../components/SearchPage/DownloadDialog/SequenceFilters';
-import type { TableSequenceData } from '../components/SearchPage/Table';
+import type { SearchResponse } from './search';
+import { buildSearchRequestsFromQueryState } from './searchRequests.ts';
 import type { QueryState } from '../components/SearchPage/useStateSyncedWithUrlQueryParams.ts';
 import { serverLapisApi } from '../services/serverApi.ts';
-import { pageSize } from '../settings';
 import type { FieldValues, Schema } from '../types/config';
 import type { ReferenceGenomesInfo } from '../types/referencesGenomes.ts';
 
+/**
+ * Fetches the first view of a search page. A response is `undefined` if its request failed,
+ * so that the browser fetches it again rather than showing an empty result.
+ */
 export const performLapisSearchQueries = async (
     state: QueryState,
     schema: Schema,
@@ -24,67 +16,16 @@ export const performLapisSearchQueries = async (
     hiddenFieldValues: FieldValues,
     organism: string,
 ): Promise<SearchResponse> => {
-    const selectedReferences = schema.referenceIdentifierField
-        ? getSelectedReferences({
-              referenceGenomesInfo,
-              referenceIdentifierField: schema.referenceIdentifierField,
-              state,
-          })
-        : undefined;
-
-    const segmentAndGeneInfo = getSegmentAndGeneInfo(referenceGenomesInfo, selectedReferences);
-
-    const filterSchema = new MetadataFilterSchema(schema.metadata, schema.multiFieldSearches);
-    const fieldValues = filterSchema.getFieldValuesFromQuery(state, hiddenFieldValues, referenceGenomesInfo);
-    const fieldFilter = new FieldFilterSet(
-        filterSchema,
-        fieldValues,
-        hiddenFieldValues,
-        segmentAndGeneInfo,
-        referenceGenomesInfo,
-    );
-    const lapisSearchParameters = fieldFilter.toApiParams();
-
-    // Extract single-value parameters using validation
-    const orderByField = ORDER_KEY in state ? validateSingleValue(state[ORDER_KEY], ORDER_KEY) : schema.defaultOrderBy;
-    const orderDirection =
-        ORDER_DIRECTION_KEY in state
-            ? validateSingleValue(state[ORDER_DIRECTION_KEY], ORDER_DIRECTION_KEY)
-            : schema.defaultOrder;
-    const pageParam = PAGE_KEY in state ? validateSingleValue(state[PAGE_KEY], PAGE_KEY) : '';
-    const page = pageParam ? parseInt(pageParam, 10) : 1;
-
-    const columnVisibilities = getColumnVisibilitiesFromQuery(schema, state);
-
-    const columnsToShow = schema.metadata
-        .filter(
-            (field) => columnVisibilities.get(field.name)?.isVisible(referenceGenomesInfo, selectedReferences) === true,
-        )
-        .map((field) => field.name);
-
+    const requests = buildSearchRequestsFromQueryState(state, schema, referenceGenomesInfo, hiddenFieldValues);
     const client = serverLapisApi(organism);
 
     const [detailsResult, aggregatedResult] = await Promise.all([
-        client.details({
-            ...lapisSearchParameters,
-            fields: [...columnsToShow, schema.primaryKey],
-            limit: pageSize,
-            offset: (page - 1) * pageSize,
-            orderBy: [
-                {
-                    field: orderByField,
-                    type: orderDirection === 'ascending' ? 'ascending' : 'descending',
-                },
-            ],
-        }),
-        client.aggregated({
-            ...lapisSearchParameters,
-            fields: [],
-        }),
+        client.details(requests.details),
+        client.aggregated(requests.aggregated),
     ]);
 
     return {
-        data: detailsResult.unwrapOr({ data: [] }).data as TableSequenceData[],
-        totalCount: aggregatedResult.unwrapOr({ data: [{ count: 0 }] }).data[0].count,
+        details: detailsResult.unwrapOr(undefined),
+        aggregated: aggregatedResult.unwrapOr(undefined),
     };
 };
