@@ -1638,32 +1638,29 @@ class SubmissionDatabaseService(
     private fun submittedDataDownloadConditions(
         organism: Organism,
         groupId: Int,
-        accessionsFilter: List<String>?,
+        accessionVersionsFilter: List<AccessionVersion>,
     ): Op<Boolean> {
-        val accessionsCondition = if (!accessionsFilter.isNullOrEmpty()) {
-            SequenceEntriesView.accessionColumn inList accessionsFilter
-        } else {
-            Op.TRUE
-        }
-
+        // Return exactly the requested versions, even if a newer (e.g. unreleased) version exists.
         return SequenceEntriesView.organismIs(organism) and
             (SequenceEntriesView.groupIdColumn eq groupId) and
             SequenceEntriesView.statusIs(APPROVED_FOR_RELEASE) and
-            SequenceEntriesView.isMaxVersion and
             (SequenceEntriesView.isRevocationColumn eq false) and
-            accessionsCondition
+            SequenceEntriesView.accessionVersionIsIn(accessionVersionsFilter)
     }
 
-    fun countSubmittedDataDownloadEntries(organism: Organism, groupId: Int, accessionsFilter: List<String>?): Long =
-        SequenceEntriesView
-            .select(SequenceEntriesView.accessionColumn)
-            .where(submittedDataDownloadConditions(organism, groupId, accessionsFilter))
-            .count()
+    fun countSubmittedDataDownloadEntries(
+        organism: Organism,
+        groupId: Int,
+        accessionVersionsFilter: List<AccessionVersion>,
+    ): Long = SequenceEntriesView
+        .select(SequenceEntriesView.accessionColumn)
+        .where(submittedDataDownloadConditions(organism, groupId, accessionVersionsFilter))
+        .count()
 
     fun streamSubmittedDataDownload(
         organism: Organism,
         groupId: Int,
-        accessionsFilter: List<String>?,
+        accessionVersionsFilter: List<AccessionVersion>,
     ): Sequence<SubmittedDataDownloadEntry> {
         val submittedDataQuery = SequenceEntriesView.join(
             SequenceEntriesTable,
@@ -1681,8 +1678,11 @@ class SubmissionDatabaseService(
                 SequenceEntriesView.submissionIdColumn,
                 SequenceEntriesTable.submittedDataColumn,
             )
-            .where(submittedDataDownloadConditions(organism, groupId, accessionsFilter))
-            .orderBy(SequenceEntriesView.accessionColumn to SortOrder.ASC)
+            .where(submittedDataDownloadConditions(organism, groupId, accessionVersionsFilter))
+            .orderBy(
+                SequenceEntriesView.accessionColumn to SortOrder.ASC,
+                SequenceEntriesView.versionColumn to SortOrder.ASC,
+            )
             .fetchSize(streamBatchSize)
             .asSequence()
             .map {

@@ -29,6 +29,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpHeaders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.testcontainers.shaded.org.awaitility.Awaitility.await
 import java.io.ByteArrayInputStream
@@ -44,7 +45,11 @@ class GetSubmittedDataEndpointTest(
     fun `GIVEN invalid authorization token THEN returns 401 Unauthorized`() {
         val groupId = groupManagementClient.createNewGroup().andGetGroupId()
         expectUnauthorizedResponse {
-            submissionControllerClient.getSubmittedData(groupId = groupId, jwt = it)
+            submissionControllerClient.getSubmittedData(
+                groupId = groupId,
+                accessionVersionsFilter = listOf(AccessionVersion("SOME_ACCESSION", 1)),
+                jwt = it,
+            )
         }
     }
 
@@ -54,15 +59,52 @@ class GetSubmittedDataEndpointTest(
         val otherUserJwt = generateJwtFor("otherUser")
         groupManagementClient.createNewGroup(jwt = otherUserJwt)
 
-        submissionControllerClient.getSubmittedData(groupId = groupId, jwt = otherUserJwt)
+        submissionControllerClient.getSubmittedData(
+            groupId = groupId,
+            accessionVersionsFilter = listOf(AccessionVersion("SOME_ACCESSION", 1)),
+            jwt = otherUserJwt,
+        )
             .andExpect(status().isForbidden)
     }
 
     @Test
-    fun `GIVEN no sequence entries in database THEN returns zip with header-only metadata and empty sequences`() {
+    fun `WHEN accessionVersionsFilter is empty THEN returns 400 Bad Request`() {
         val groupId = groupManagementClient.createNewGroup().andGetGroupId()
 
-        val response = submissionControllerClient.getSubmittedData(groupId = groupId)
+        submissionControllerClient.getSubmittedData(groupId = groupId, accessionVersionsFilter = emptyList())
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("\$.detail", containsString("accessionVersionsFilter must not be empty")))
+    }
+
+    @Test
+    fun `WHEN accessionVersionsFilter is missing THEN returns 400 Bad Request`() {
+        val groupId = groupManagementClient.createNewGroup().andGetGroupId()
+
+        submissionControllerClient.getSubmittedDataWithBody(body = """{"groupId": $groupId}""")
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("\$.detail", containsString("value failed for JSON property accessionVersionsFilter")))
+    }
+
+    @Test
+    fun `WHEN only the removed accessionsFilter is sent THEN returns 400 Bad Request instead of all data`() {
+        val groupId = groupManagementClient.createNewGroup().andGetGroupId()
+        val accessionVersions = convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(groupId = groupId)
+
+        submissionControllerClient.getSubmittedDataWithBody(
+            body = """{"groupId": $groupId, "accessionsFilter": ["${accessionVersions.first().accession}"]}""",
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("\$.detail", containsString("value failed for JSON property accessionVersionsFilter")))
+    }
+
+    @Test
+    fun `GIVEN requested versions do not exist THEN returns zip with header-only metadata and empty sequences`() {
+        val groupId = groupManagementClient.createNewGroup().andGetGroupId()
+
+        val response = submissionControllerClient.getSubmittedData(
+            groupId = groupId,
+            accessionVersionsFilter = listOf(AccessionVersion("NON_EXISTENT", 1)),
+        )
             .andExpect(status().isOk)
             .andExpect(content().contentType("application/zip"))
             .andReturn()
@@ -85,9 +127,14 @@ class GetSubmittedDataEndpointTest(
     @Test
     fun `GIVEN data exists THEN returns zip with metadata TSV and sequences FASTA`() {
         val submissionResult = convenienceClient.submitDefaultFiles()
-        convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(groupId = submissionResult.groupId)
+        val accessionVersions = convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(
+            groupId = submissionResult.groupId,
+        )
 
-        val response = submissionControllerClient.getSubmittedData(groupId = submissionResult.groupId)
+        val response = submissionControllerClient.getSubmittedData(
+            groupId = submissionResult.groupId,
+            accessionVersionsFilter = accessionVersions,
+        )
             .andExpect(status().isOk)
             .andExpect(content().contentType("application/zip"))
             .andExpect(
@@ -140,7 +187,10 @@ class GetSubmittedDataEndpointTest(
             }
         }
 
-        val response = submissionControllerClient.getSubmittedData(groupId = groupId)
+        val response = submissionControllerClient.getSubmittedData(
+            groupId = groupId,
+            accessionVersionsFilter = accessionVersions,
+        )
             .andExpect(status().isOk)
             .andReturn()
             .response
@@ -161,7 +211,10 @@ class GetSubmittedDataEndpointTest(
             groupId = submissionResult.groupId,
         )
 
-        val response = submissionControllerClient.getSubmittedData(groupId = submissionResult.groupId)
+        val response = submissionControllerClient.getSubmittedData(
+            groupId = submissionResult.groupId,
+            accessionVersionsFilter = accessionVersions,
+        )
             .andExpect(status().isOk)
             .andReturn()
             .response
@@ -189,7 +242,10 @@ class GetSubmittedDataEndpointTest(
             groupId = submissionResult.groupId,
         )
 
-        val response = submissionControllerClient.getSubmittedData(groupId = submissionResult.groupId)
+        val response = submissionControllerClient.getSubmittedData(
+            groupId = submissionResult.groupId,
+            accessionVersionsFilter = accessionVersions,
+        )
             .andExpect(status().isOk)
             .andReturn()
             .response
@@ -219,12 +275,15 @@ class GetSubmittedDataEndpointTest(
     @Test
     fun `GIVEN duplicate original ids THEN downloaded ids are made unique without new clashes`() {
         val groupId = groupManagementClient.createNewGroup().andGetGroupId()
-        submitAndApproveSingleSegmentSequences(
+        val accessionVersions = submitAndApproveSingleSegmentSequences(
             listOf("sample", "sample", "sample_1", "sample"),
             groupId,
         )
 
-        val response = submissionControllerClient.getSubmittedData(groupId = groupId)
+        val response = submissionControllerClient.getSubmittedData(
+            groupId = groupId,
+            accessionVersionsFilter = accessionVersions,
+        )
             .andExpect(status().isOk)
             .andReturn()
             .response
@@ -249,42 +308,19 @@ class GetSubmittedDataEndpointTest(
     }
 
     @Test
-    fun `WHEN filtering by accessions THEN returns only those accessions`() {
+    fun `WHEN filtering by non-existent accession versions THEN returns empty data`() {
         val submissionResult = convenienceClient.submitDefaultFiles()
         val accessionVersions = convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(
             groupId = submissionResult.groupId,
         )
 
-        val selectedAccessions = accessionVersions.take(2).map { it.accession }
-
         val response = submissionControllerClient.getSubmittedData(
             groupId = submissionResult.groupId,
-            accessionsFilter = selectedAccessions,
-        )
-            .andExpect(status().isOk)
-            .andReturn()
-            .response
-
-        await().until { response.isCommitted }
-
-        val zipContent = response.contentAsByteArray
-        val (metadataTsv, _) = extractSubmittedDataZipContents(zipContent)
-
-        val metadataLines = metadataTsv.lines().filter { it.isNotBlank() }
-        assertThat(metadataLines, hasSize(3))
-
-        val returnedAccessions = metadataLines.drop(1).map { it.split("\t")[1] }
-        assertThat(returnedAccessions, containsInAnyOrder(*selectedAccessions.toTypedArray()))
-    }
-
-    @Test
-    fun `WHEN filtering by non-existent accessions THEN returns empty data`() {
-        val submissionResult = convenienceClient.submitDefaultFiles()
-        convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(groupId = submissionResult.groupId)
-
-        val response = submissionControllerClient.getSubmittedData(
-            groupId = submissionResult.groupId,
-            accessionsFilter = listOf("NON_EXISTENT", "ALSO_NOT_THERE"),
+            accessionVersionsFilter = listOf(
+                AccessionVersion("NON_EXISTENT", 1),
+                AccessionVersion("ALSO_NOT_THERE", 1),
+                AccessionVersion(accessionVersions.first().accession, 99),
+            ),
         )
             .andExpect(status().isOk)
             .andReturn()
@@ -301,9 +337,61 @@ class GetSubmittedDataEndpointTest(
     }
 
     @Test
+    fun `WHEN filtering by accession versions THEN returns exactly those versions`() {
+        val groupId = groupManagementClient.createNewGroup().andGetGroupId()
+        val accessionVersions = convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(groupId = groupId)
+
+        val selected = accessionVersions.take(2)
+
+        val response = submissionControllerClient.getSubmittedData(
+            groupId = groupId,
+            accessionVersionsFilter = selected,
+        )
+            .andExpect(status().isOk)
+            .andReturn()
+            .response
+
+        await().until { response.isCommitted }
+
+        val (metadataTsv, _) = extractSubmittedDataZipContents(response.contentAsByteArray)
+
+        val metadataLines = metadataTsv.lines().filter { it.isNotBlank() }
+        assertThat(metadataLines, hasSize(3))
+
+        val returnedAccessions = metadataLines.drop(1).map { it.split("\t")[1] }
+        assertThat(returnedAccessions, containsInAnyOrder(*selected.map { it.accession }.toTypedArray()))
+    }
+
+    @Test
+    fun `GIVEN unreleased revision WHEN filtering by released accession version THEN returns released version`() {
+        val groupId = groupManagementClient.createNewGroup().andGetGroupId()
+        val accessionVersions = convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(groupId = groupId)
+        val released = accessionVersions.first()
+
+        // Creates version 2 of every entry (the default revision files cover all of them),
+        // which is not yet approved for release
+        convenienceClient.reviseDefaultProcessedSequenceEntries(accessionVersions.map { it.accession })
+
+        val response = submissionControllerClient.getSubmittedData(
+            groupId = groupId,
+            accessionVersionsFilter = listOf(released),
+        )
+            .andExpect(status().isOk)
+            .andReturn()
+            .response
+        await().until { response.isCommitted }
+        val (metadataTsv, sequencesFasta) = extractSubmittedDataZipContents(response.contentAsByteArray)
+
+        val metadataLines = metadataTsv.lines().filter { it.isNotBlank() }
+        assertThat(metadataLines, hasSize(2))
+        assertThat(metadataLines[1].split("\t")[1], `is`(released.accession))
+        assertThat(sequencesFasta, containsString(">"))
+    }
+
+    @Test
     fun `GIVEN organism without consensus sequences THEN zip contains only metadata TSV`() {
         val groupId = groupManagementClient.createNewGroup().andGetGroupId()
-        convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(
+        val accessionVersions = convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(
             organism = ORGANISM_WITHOUT_CONSENSUS_SEQUENCES,
             groupId = groupId,
         )
@@ -311,6 +399,7 @@ class GetSubmittedDataEndpointTest(
         val response = submissionControllerClient.getSubmittedData(
             organism = ORGANISM_WITHOUT_CONSENSUS_SEQUENCES,
             groupId = groupId,
+            accessionVersionsFilter = accessionVersions,
         )
             .andExpect(status().isOk)
             .andReturn()
@@ -328,7 +417,10 @@ class GetSubmittedDataEndpointTest(
     fun `GIVEN only non-released sequences THEN returns empty data`() {
         val submissionResult = convenienceClient.submitDefaultFiles()
 
-        val response = submissionControllerClient.getSubmittedData(groupId = submissionResult.groupId)
+        val response = submissionControllerClient.getSubmittedData(
+            groupId = submissionResult.groupId,
+            accessionVersionsFilter = submissionResult.submissionIdMappings,
+        )
             .andExpect(status().isOk)
             .andReturn()
             .response
@@ -345,7 +437,7 @@ class GetSubmittedDataEndpointTest(
     @Test
     fun `GIVEN multi-segmented organism THEN metadata TSV has fastaIds column`() {
         val groupId = groupManagementClient.createNewGroup().andGetGroupId()
-        convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(
+        val accessionVersions = convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(
             organism = OTHER_ORGANISM,
             groupId = groupId,
         )
@@ -353,6 +445,7 @@ class GetSubmittedDataEndpointTest(
         val response = submissionControllerClient.getSubmittedData(
             organism = OTHER_ORGANISM,
             groupId = groupId,
+            accessionVersionsFilter = accessionVersions,
         )
             .andExpect(status().isOk)
             .andReturn()
@@ -374,7 +467,7 @@ class GetSubmittedDataEndpointTest(
     @Test
     fun `GIVEN multi-segmented organism THEN fastaIds contain original fasta ids`() {
         val groupId = groupManagementClient.createNewGroup().andGetGroupId()
-        convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(
+        val accessionVersions = convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(
             organism = OTHER_ORGANISM,
             groupId = groupId,
         )
@@ -382,6 +475,7 @@ class GetSubmittedDataEndpointTest(
         val response = submissionControllerClient.getSubmittedData(
             organism = OTHER_ORGANISM,
             groupId = groupId,
+            accessionVersionsFilter = accessionVersions,
         )
             .andExpect(status().isOk)
             .andReturn()
@@ -405,7 +499,7 @@ class GetSubmittedDataEndpointTest(
     @Test
     fun `GIVEN multi-segmented organism THEN FASTA headers contain original fasta ids`() {
         val groupId = groupManagementClient.createNewGroup().andGetGroupId()
-        convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(
+        val accessionVersions = convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(
             organism = OTHER_ORGANISM,
             groupId = groupId,
         )
@@ -413,6 +507,7 @@ class GetSubmittedDataEndpointTest(
         val response = submissionControllerClient.getSubmittedData(
             organism = OTHER_ORGANISM,
             groupId = groupId,
+            accessionVersionsFilter = accessionVersions,
         )
             .andExpect(status().isOk)
             .andReturn()
@@ -431,7 +526,7 @@ class GetSubmittedDataEndpointTest(
     @Test
     fun `GIVEN multi-segmented organism THEN fastaIds in metadata match FASTA headers`() {
         val groupId = groupManagementClient.createNewGroup().andGetGroupId()
-        convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(
+        val accessionVersions = convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease(
             organism = OTHER_ORGANISM,
             groupId = groupId,
         )
@@ -439,6 +534,7 @@ class GetSubmittedDataEndpointTest(
         val response = submissionControllerClient.getSubmittedData(
             organism = OTHER_ORGANISM,
             groupId = groupId,
+            accessionVersionsFilter = accessionVersions,
         )
             .andExpect(status().isOk)
             .andReturn()
@@ -465,7 +561,10 @@ class GetSubmittedDataEndpointTest(
         assertThat(fastaHeaderIds, `is`(allFastaIdsFromMetadata))
     }
 
-    private fun submitAndApproveSingleSegmentSequences(submissionIds: List<String>, groupId: Int) {
+    private fun submitAndApproveSingleSegmentSequences(
+        submissionIds: List<String>,
+        groupId: Int,
+    ): List<AccessionVersion> {
         for (submissionId in submissionIds) {
             submissionControllerClient.submit(
                 metadataFile = SubmitFiles.metadataFileWith(
@@ -484,6 +583,7 @@ class GetSubmittedDataEndpointTest(
             accessionVersions.map { PreparedProcessedData.successfullyProcessed(it.accession, it.version) },
         )
         convenienceClient.approveProcessedSequenceEntries(accessionVersions)
+        return accessionVersions
     }
 
     private fun getZipFileNames(zipContent: ByteArray): List<String> {

@@ -2,6 +2,7 @@ import { type FC, useState, useCallback } from 'react';
 
 import { type SequenceFilter } from './SequenceFilters';
 import { getSubmittedData } from '../../../services/backendClientSideApi';
+import type { AccessionVersion } from '../../../types/backend';
 import { downloadBlob } from '../../../utils/downloadBlob';
 import { parseAccessionVersionFromString } from '../../../utils/extractAccessionVersion';
 import { formatNumberWithDefaultLocale } from '../../../utils/formatNumber';
@@ -19,9 +20,15 @@ type DownloadSubmittedDataButtonProps = {
     fetchAccessions: () => Promise<string[]>;
 };
 
-const extractAccessions = (accessionVersions: string[]): string[] => {
-    const accessions = accessionVersions.map((av) => parseAccessionVersionFromString(av).accession);
-    return [...new Set(accessions)];
+export const toAccessionVersions = (accessionVersionStrings: string[]): AccessionVersion[] => {
+    const uniqueStrings = [...new Set(accessionVersionStrings)];
+    return uniqueStrings.map((accessionVersionString) => {
+        const { accession, version } = parseAccessionVersionFromString(accessionVersionString);
+        if (version === undefined) {
+            throw new Error(`Could not determine version of ${accessionVersionString}`);
+        }
+        return { accession, version };
+    });
 };
 
 export const DownloadSubmittedDataButton: FC<DownloadSubmittedDataButtonProps> = ({
@@ -67,11 +74,13 @@ export const DownloadSubmittedDataButton: FC<DownloadSubmittedDataButtonProps> =
                 accessionVersions = await fetchAccessions();
             }
 
-            const accessions = extractAccessions(accessionVersions);
-            if (accessions.length === 0) {
+            // Send the exact versions the user is looking at, so that e.g. an unreleased newer
+            // revision of an accession does not cause the released version to be skipped.
+            const accessionVersionsFilter = toAccessionVersions(accessionVersions);
+            if (accessionVersionsFilter.length === 0) {
                 throw new Error('No sequences to download');
             }
-            if (accessions.length > MAX_SUBMITTED_DATA_DOWNLOAD_ENTRIES) {
+            if (accessionVersionsFilter.length > MAX_SUBMITTED_DATA_DOWNLOAD_ENTRIES) {
                 throw new Error(
                     `Download is limited to ${formatNumberWithDefaultLocale(MAX_SUBMITTED_DATA_DOWNLOAD_ENTRIES)} entries. Please select fewer.`,
                 );
@@ -79,7 +88,7 @@ export const DownloadSubmittedDataButton: FC<DownloadSubmittedDataButtonProps> =
 
             const result = await getSubmittedData(backendUrl, organism, accessToken, {
                 groupId,
-                accessionsFilter: accessions,
+                accessionVersionsFilter,
             });
 
             if (!result.ok) {
