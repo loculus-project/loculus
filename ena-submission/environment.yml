@@ -9,7 +9,7 @@ dependencies:
   - ca-certificates=2026.11.20 # >=2026.10.19 drops distrusted emSign ECC Root CA - G3
   - certifi=2026.11.20
   - pip=25.2
-  - uv=0.13.10
+  - uv=0.13.12
   # Extra dependencies
   - beautifulsoup4=4.15.0
   - click=8.5.1
@@ -23,7 +23,7 @@ dependencies:
   - psycopg2=2.9.13
   - sqlalchemy=2.1.9
   - slack_sdk=3.48.0
-  - xmltodict=1.0.4
+  - xmltodict=1.0.5
   - biopython=1.88
   - pytz=2026.6
   - ruff=0.17.6 # if changing update .pre-commit-config.yaml as well
