@@ -51,10 +51,11 @@ def replicate_cchf_revoke_record(tmp_path: Path, group_ids: list[str]) -> tuple[
     """Write metadata.tsv + sequences.fasta holding the single CCHF revoke record
     duplicated once per id in group_ids."""
     df = pd.read_csv(REVOKE_METADATA, sep="\t")
-    segments = {
-        record.id.rsplit("_", 1)[1]: str(record.seq)
-        for record in SeqIO.parse(REVOKE_SEQUENCES, "fasta")
-    }
+    with open(REVOKE_SEQUENCES, encoding="utf-8") as sequences:
+        segments = {
+            record.id.rsplit("_", 1)[1]: str(record.seq)
+            for record in SeqIO.parse(sequences, "fasta")
+        }
 
     new_metadata = pd.concat(
         [df.iloc[[0]]] * len(group_ids),
