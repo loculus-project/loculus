@@ -150,7 +150,7 @@ class RevokeEndpointTest(
         val accession = convenienceClient.prepareRevokedSequenceEntries().first().accession
 
         client.revokeSequenceEntries(listOf(accession))
-            .andExpect(status().isUnprocessableEntity)
+            .andExpect(status().isUnprocessableContent)
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(
                 jsonPath(
