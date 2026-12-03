@@ -57,22 +57,25 @@ export const SeqPreviewModal: React.FC<SeqPreviewModalProps> = ({
     const [isError, setIsError] = useState(false);
 
     useEffect(() => {
-        if (seqId) {
-            setIsLoading(true);
-            void fetch(`/seq/${seqId}/details.json`)
-                .then((res) => res.json())
-                .then((json) => {
-                    try {
-                        return detailsJsonSchema.parse(json);
-                    } catch (e) {
-                        void logger.error(`Failed to parse JSON: ${e}`);
-                        throw e;
-                    }
-                })
-                .then(setData)
-                .catch(() => setIsError(true))
-                .finally(() => setIsLoading(false));
-        }
+        if (!seqId) return;
+        const controller = new AbortController();
+        const isCurrent = () => !controller.signal.aborted;
+        setIsLoading(true);
+        setIsError(false);
+        void fetch(`/seq/${seqId}/details.json`, { signal: controller.signal })
+            .then((res) => res.json())
+            .then((json) => {
+                try {
+                    return detailsJsonSchema.parse(json);
+                } catch (e) {
+                    void logger.error(`Failed to parse JSON: ${e}`);
+                    throw e;
+                }
+            })
+            .then((details) => isCurrent() && setData(details))
+            .catch(() => isCurrent() && setIsError(true))
+            .finally(() => isCurrent() && setIsLoading(false));
+        return () => controller.abort();
     }, [accessToken, seqId]);
 
     const content = (
