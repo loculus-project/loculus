@@ -14,7 +14,8 @@
         "storybook": "storybook dev -p 6006",
         "storybook-build": "storybook build",
         "storybook-upgrade": "storybook upgrade",
-        "format": "prettier . --write"
+        "format": "prettier . --write",
+        "format:check": "prettier . --check"
     },
     "license": "MIT",
     "keywords": [],
@@ -28,13 +29,7 @@
         "@storybook/react-vite": "^10.6.9",
         "@types/react": "^18.3.13",
         "@types/react-dom": "^18.3.1",
-        "@typescript-eslint/eslint-plugin": "^8.74.0",
-        "@typescript-eslint/parser": "^8.74.0",
         "@vitejs/plugin-react": "^6.3.0",
-        "eslint": "^10.16.0",
-        "eslint-plugin-react-hooks": "^7.1.1",
-        "eslint-plugin-react-refresh": "^0.5.8",
-        "eslint-plugin-storybook": "^10.6.9",
         "prettier": "3.10.1",
         "storybook": "^10.6.9",
         "typescript": "^6.0.3",
