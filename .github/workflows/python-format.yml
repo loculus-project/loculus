@@ -29,4 +29,4 @@ jobs:
       # Runs the ruff-format hook from .pre-commit-config.yaml, so CI uses the hook's
       # ruff version. Each file is checked against its nearest ruff config.
       - name: Run ruff format check
-        run: uvx pre-commit run ruff-format --all-files --show-diff-on-failure
+        run: uvx pre-commit@4.7.0 run ruff-format --all-files --show-diff-on-failure
