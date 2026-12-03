@@ -23,7 +23,7 @@ dependencies:
   - psycopg2=2.9.13
   - sqlalchemy=2.1.9
   - slack_sdk=3.48.0
-  - xmltodict=1.0.4
+  - xmltodict=1.0.5
   - biopython=1.88
   - pytz=2026.6
   - ruff=0.17.6 # if changing update .pre-commit-config.yaml as well
