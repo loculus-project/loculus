@@ -1,4 +1,4 @@
-FROM mambaorg/micromamba:2.10.0-ubuntu24.04
+FROM mambaorg/micromamba:2.10.0-ubuntu26.04
 
 WORKDIR /opt/app
 
