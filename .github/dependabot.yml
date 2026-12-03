@@ -71,18 +71,12 @@ updates:
           - "patch"
   - package-ecosystem: docker
     directories:
-      - website
-      - backend
-      - keycloak/keycloakify
-      - preprocessing/nextclade
-      - preprocessing/dummy
-      - ingest
-      - kubernetes/config-processor
-      - kubernetes/loculus
-      - kubernetes/loculus/templates
+      - "/**/*"
     schedule:
       interval: weekly
     ignore:
+      # Pinned to what upstream requires, see the dtolnay/rust-toolchain ignore above
+      - dependency-name: "rust"
       # Only use LTS, see https://github.com/loculus-project/loculus/issues/7989
       - dependency-name: "eclipse-temurin"
         versions: [">= 26, < 29"]
