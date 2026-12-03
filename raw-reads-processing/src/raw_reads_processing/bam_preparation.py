@@ -1,5 +1,3 @@
-# Runs samtools by design, on paths and arguments built here.
-# ruff: noqa: S404, S603, S607
 import gzip
 import logging
 import subprocess
@@ -9,13 +7,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from Bio.SeqIO.FastaIO import SimpleFastaParser
+from xopen import xopen
+
 from raw_reads_processing.datatypes import Annotation, FileName
 from raw_reads_processing.errors import (
     DECOMPRESSION_ERRORS,
     InvalidSubmission,
     ProcessingFailure,
 )
-from xopen import xopen
 
 logger = logging.getLogger(__name__)
 
@@ -48,8 +47,7 @@ def _invalid_bam(file_name: FileName, message: str) -> InvalidSubmission:
 def _remaining_time(deadline: float) -> float:
     remaining = deadline - time.monotonic()
     if remaining <= 0:
-        msg = "samtools BAM preparation"
-        raise subprocess.TimeoutExpired(msg, 0)
+        raise subprocess.TimeoutExpired("samtools BAM preparation", 0)
     return remaining
 
 
@@ -78,8 +76,7 @@ def _check_samtools_result(
     logger.error("samtools %s failed (%s): %s", command, returncode, stderr)
     if returncode > 0:
         _check_bam_compression(file_name, bam_path, deadline)
-    msg = f"Could not prepare BAM file '{file_name}': samtools {command} failed."
-    raise ProcessingFailure(msg)
+    raise ProcessingFailure(f"Could not prepare BAM file '{file_name}': samtools {command} failed.")
 
 
 def _run_samtools(args: list[str], file_name: FileName, bam_path: Path, deadline: float) -> str:
@@ -211,7 +208,7 @@ def _extract_fasta(
 
 def _fasta_read_count(path: Path, file_name: FileName, deadline: float) -> int:
     count = 0
-    try:  # noqa: PLW0717
+    try:
         with xopen(path, "rt", encoding="utf-8", threads=0) as handle:
             for _, sequence in SimpleFastaParser(handle):
                 if not sequence:
@@ -241,7 +238,7 @@ def prepare_bam_for_deacon(
 ) -> PreparedBamReads:
     """Extract and count primary reads. The caller cleans up data_dir."""
     deadline = time.monotonic() + timeout_seconds
-    try:  # noqa: PLW0717
+    try:
         directory = Path(tempfile.mkdtemp(prefix="bam-reads-", dir=data_dir))
         primary_args = ["view", "-@", "2", "-c", "-F", _ALTERNATIVE_ALIGNMENT_FLAGS]
         primary_count = int(
@@ -296,8 +293,8 @@ def prepare_bam_for_deacon(
         )
         return PreparedBamReads(file_name, tuple(batches), primary_count)
     except subprocess.TimeoutExpired as error:
-        msg = f"Preparation of BAM file '{file_name}' timed out after {timeout_seconds:g} seconds."
-        raise ProcessingFailure(msg) from error
+        raise ProcessingFailure(
+            f"Preparation of BAM file '{file_name}' timed out after {timeout_seconds:g} seconds."
+        ) from error
     except (OSError, ValueError) as error:
-        msg = f"Could not prepare BAM file '{file_name}': {error}"
-        raise ProcessingFailure(msg) from error
+        raise ProcessingFailure(f"Could not prepare BAM file '{file_name}': {error}") from error

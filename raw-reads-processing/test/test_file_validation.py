@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from Bio import bgzf
+
 from raw_reads_processing import file_format_validation
 from raw_reads_processing.errors import InvalidSubmission, ProcessingFailure
 from raw_reads_processing.file_format_validation import (
@@ -346,8 +347,8 @@ def test_parse_validation_error_extracts_detail_after_result_line():
         "",
     )
     assert (
-        message == "File validation failed while running ENA readtools. "
-        "Sequence header must start with @: >seq1 at line 1 in fastq"
+        message
+        == "File validation failed while running ENA readtools. Sequence header must start with @: >seq1 at line 1 in fastq"
     )
 
 
@@ -362,8 +363,8 @@ def test_parse_validation_error_handles_qualified_result_line():
         "INFO\tDeflaterFactory\tlibdeflate is available\n",
     )
     assert (
-        message == "File validation failed while running ENA readtools. "
-        "htsjdk.samtools.FileTruncatedException: Premature end of file: data stream"
+        message
+        == "File validation failed while running ENA readtools. htsjdk.samtools.FileTruncatedException: Premature end of file: data stream"
     )
 
 
@@ -418,8 +419,8 @@ def test_parse_validation_error_falls_back_to_stderr():
         "some unrelated crash output\n", "Exception in thread main: OutOfMemoryError\n"
     )
     assert (
-        message == "File validation failed while running ENA readtools with error: "
-        "Exception in thread main: OutOfMemoryErr..."
+        message
+        == "File validation failed while running ENA readtools with error: Exception in thread main: OutOfMemoryErr..."
     )
 
 

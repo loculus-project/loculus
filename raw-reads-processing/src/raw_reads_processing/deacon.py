@@ -1,5 +1,3 @@
-# Runs deacon by design, on paths and arguments built here.
-# ruff: noqa: S404, S603
 import itertools
 import logging
 import os
@@ -11,6 +9,8 @@ from typing import Literal, cast
 
 from Bio.SeqIO.FastaIO import SimpleFastaParser
 from Bio.SeqIO.QualityIO import FastqGeneralIterator
+from xopen import xopen
+
 from raw_reads_processing.bam_preparation import PreparedBamReads
 from raw_reads_processing.config import Config
 from raw_reads_processing.datatypes import Annotation, DeaconSummary, FileName
@@ -20,7 +20,6 @@ from raw_reads_processing.errors import (
     InvalidSubmission,
     ProcessingFailure,
 )
-from xopen import xopen
 
 logger = logging.getLogger(__name__)
 
@@ -29,11 +28,9 @@ DEACON_INDEX_PATH = os.environ.get("DEACON_INDEX_PATH", "/data/deacon.idx")
 
 def prepare_deacon_index() -> None:
     if not Path(DEACON_INDEX_PATH).is_file():
-        msg = (
-            f"Deacon index not found at '{DEACON_INDEX_PATH}'. "
-            "Please ensure the deacon index is mounted at the correct path."
+        raise RuntimeError(
+            f"Deacon index not found at '{DEACON_INDEX_PATH}'. Please ensure the deacon index is mounted at the correct path."
         )
-        raise RuntimeError(msg)
 
 
 def start_deacon_server() -> subprocess.Popen:
@@ -309,16 +306,16 @@ def validate_bam_with_deacon(
         not prepared.batches
         or prepared.read_count <= 0
         or any(
-            batch.read_count <= 0 or len(batch.paths) not in {1, 2} for batch in prepared.batches
+            batch.read_count <= 0 or len(batch.paths) not in (1, 2) for batch in prepared.batches
         )
     ):
-        msg = (
+        raise ProcessingFailure(
             f"No complete read batches were prepared for BAM file '{prepared.original_file_name}'."
         )
-        raise ProcessingFailure(msg)
     if sum(batch.read_count for batch in prepared.batches) != prepared.read_count:
-        msg = f"Prepared read counts do not match BAM file '{prepared.original_file_name}'."
-        raise ProcessingFailure(msg)
+        raise ProcessingFailure(
+            f"Prepared read counts do not match BAM file '{prepared.original_file_name}'."
+        )
 
     observed_lengths = []
     for batch in prepared.batches:
@@ -339,11 +336,9 @@ def validate_bam_with_deacon(
             timeout_seconds=_remaining_deacon_time(deadline, file_names, config),
         )
         if summary.seqs_in != batch.read_count or summary.bp_in <= 0:
-            msg = (
-                "Deacon did not screen all prepared reads for BAM file "
-                f"'{prepared.original_file_name}'."
+            raise ProcessingFailure(
+                f"Deacon did not screen all prepared reads for BAM file '{prepared.original_file_name}'."
             )
-            raise ProcessingFailure(msg)
         _remaining_deacon_time(deadline, file_names, config)
         summaries.append(summary)
 

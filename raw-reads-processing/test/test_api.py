@@ -4,6 +4,7 @@ from unittest.mock import Mock
 import pytest
 from conftest import assert_storable
 from fastapi.testclient import TestClient
+
 from raw_reads_processing import api, process_files
 from raw_reads_processing.config import Config
 from raw_reads_processing.datatypes import Annotation
@@ -67,8 +68,7 @@ def test_invalid_submission_is_returned_as_validation_result(client, monkeypatch
 
 def test_processing_failure_is_returned_as_internal_server_error(client, monkeypatch):
     def fake_process_submitted_files(**kwargs):
-        msg = "readtools jar not found"
-        raise ProcessingFailure(msg)
+        raise ProcessingFailure("readtools jar not found")
 
     monkeypatch.setattr(api, "validate_raw_reads_submission", fake_process_submitted_files)
 

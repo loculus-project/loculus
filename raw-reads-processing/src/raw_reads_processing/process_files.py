@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import requests
+
 from raw_reads_processing.bam_preparation import prepare_bam_for_deacon
 from raw_reads_processing.config import Config
 from raw_reads_processing.datatypes import (
@@ -61,7 +62,7 @@ def validate_raw_reads_submission(
     file_format = validate_file_extensions([file.name for file in files])
     validate_file_numbers(file_format, [file.name for file in files])
 
-    try:  # noqa: PLW0717
+    try:
         with TemporaryDirectory() as tmp_dir:
             local_files: dict[FileName, Path] = {}
             for file in files:

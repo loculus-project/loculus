@@ -1,6 +1,5 @@
 # ruff: noqa: PLC0414
 import pytest
-from raw_reads_processing import deacon, process_files
 from test_api import client as client
 from test_bam_preparation import _bam
 from test_bam_preparation import samtools as samtools
@@ -15,6 +14,8 @@ from test_deacon import (
 from test_deacon import (
     deacon_server as deacon_server,
 )
+
+from raw_reads_processing import deacon, process_files
 
 
 @pytest.mark.usefixtures("readtools_jar", "deacon_index")

@@ -5,6 +5,7 @@ from typing import Annotated
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Response
+
 from taxonomy_service.datatypes import SubtreeRequestBody, Taxon
 from taxonomy_service.helpers import (
     ROOT_TAX_ID,

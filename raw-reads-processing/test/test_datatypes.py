@@ -1,4 +1,5 @@
 import pytest
+
 from raw_reads_processing.datatypes import Annotation, sanitize_for_json
 from raw_reads_processing.errors import ProcessingFailure
 

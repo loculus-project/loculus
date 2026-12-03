@@ -1,5 +1,3 @@
-# Runs ENA readtools by design, on paths and arguments built here.
-# ruff: noqa: S404, S603
 import gzip
 import logging
 import os
@@ -11,6 +9,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from Bio import bgzf
+
 from raw_reads_processing.datatypes import Annotation, FileName
 from raw_reads_processing.errors import (
     DECOMPRESSION_ERRORS,
@@ -99,10 +98,7 @@ def _parse_validation_error(stdout: str, stderr: str) -> str:
 
     if marker_pos == -1:
         if stderr:
-            return (
-                "File validation failed while running ENA readtools with error: "
-                f"{stderr.strip()[:40]}..."
-            )
+            return f"File validation failed while running ENA readtools with error: {stderr.strip()[:40]}..."
         return "File validation failed while running ENA readtools."
 
     details = stdout[marker_pos:].partition("\n")[2]
@@ -188,7 +184,7 @@ def validate_file_extensions(
 def validate_file_numbers(file_format: FileFormat, file_names: list[FileName]) -> None:
     """Validate the number of files submitted conforms to
     the expected number for the given file format."""
-    if file_format == FileFormat.FASTQ and len(file_names) > 2:  # noqa: PLR2004
+    if file_format == FileFormat.FASTQ and len(file_names) > 2:
         # ENA's readtools.jar actually allows more than 2 FASTQ files,
         # but it treats every 1+i file as a paired read of the first file.
         # ENA documents that multi-FASTQs should be submitted using a JSON manifest,
@@ -225,14 +221,13 @@ def _is_gzip(path: Path) -> bool:
 
 def _validate_bam_content(file_name: FileName, path: Path) -> None:
     """Require BGZF/BAM magic because readtools also accepts SAM."""
-    try:  # noqa: PLW0717
+    try:
         with (
             path.open("rb") as raw,
             bgzf.BgzfReader(fileobj=raw, mode="rb") as bam,
         ):
             if bam.read(len(_BAM_MAGIC)) != _BAM_MAGIC:
-                msg = "Missing BAM magic"
-                raise ValueError(msg)
+                raise ValueError("Missing BAM magic")
             raw.seek(max(0, path.stat().st_size - len(_BGZF_EOF_BLOCK)))
             truncated = raw.read() != _BGZF_EOF_BLOCK
     except (ValueError, RuntimeError, struct.error, EOFError, zlib.error) as error:
@@ -246,8 +241,7 @@ def _validate_bam_content(file_name: FileName, path: Path) -> None:
             )
         ) from error
     except OSError as error:
-        msg = f"Could not read BAM file '{file_name}': {error}"
-        raise ProcessingFailure(msg) from error
+        raise ProcessingFailure(f"Could not read BAM file '{file_name}': {error}") from error
     if truncated:
         raise InvalidSubmission(
             error=Annotation(

@@ -12,12 +12,12 @@ DECOMPRESSION_ERRORS = {
 }
 
 
-class InvalidSubmission(Exception):  # noqa: N818
+class InvalidSubmission(Exception):
     def __init__(self, error: Annotation):
         self.error = error
 
 
-class ProcessingFailure(Exception):  # noqa: N818
+class ProcessingFailure(Exception):
     """Download, timeout, missing executable, JVM crash, etc."""
 
     def __init__(self, message: str):

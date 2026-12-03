@@ -10,6 +10,8 @@ import pytest
 from Bio import bgzf
 from Bio.SeqIO.FastaIO import SimpleFastaParser
 from conftest import missing_dependency
+from xopen import xopen
+
 from raw_reads_processing import bam_preparation
 from raw_reads_processing.bam_preparation import prepare_bam_for_deacon
 from raw_reads_processing.errors import InvalidSubmission, ProcessingFailure
@@ -17,7 +19,6 @@ from raw_reads_processing.file_format_validation import (
     FileFormat,
     validate_with_readtools,
 )
-from xopen import xopen
 
 
 @pytest.fixture
@@ -185,10 +186,7 @@ def test_extraction_failure_reaps_all_processes(tmp_path, monkeypatch, failure):
                 else "import sys\nwhile True: sys.stdout.buffer.write(b'A' * 65536)"
             )
         elif args[1] == "collate":
-            script = (
-                "import sys\n"
-                "while data := sys.stdin.buffer.read(65536): sys.stdout.buffer.write(data)"
-            )
+            script = "import sys\nwhile data := sys.stdin.buffer.read(65536): sys.stdout.buffer.write(data)"
         else:
             script = (
                 "import sys\nsys.stdin.buffer.read()"

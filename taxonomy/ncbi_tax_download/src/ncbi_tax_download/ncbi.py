@@ -16,7 +16,7 @@ NCBI_TAXONOMY_ARCHIVE = "https://ftp.ncbi.nih.gov/pub/taxonomy/taxdmp.zip"
 def download_ncbi_archive(taxonomy_url: str = NCBI_TAXONOMY_ARCHIVE) -> io.BytesIO:
     logger.info(f"downloading NCBI taxonomy archive from: {taxonomy_url}")
 
-    with urllib.request.urlopen(taxonomy_url, timeout=300) as response:  # noqa: S310
+    with urllib.request.urlopen(taxonomy_url, timeout=300) as response:
         zip_bytes = io.BytesIO(
             response.read()
         )  # read the whole archive into memory (it's around 69M)
@@ -85,26 +85,28 @@ def extract_nodes_df(archive: io.BytesIO) -> pd.DataFrame:
     - tax_id (int):     the NCBI taxon ID for this entry
     - parent_id (int):  the NCBI taxon ID for this entry's parent in the taxonomy
     """
-    return (
+    df = (
         extract_ncbi_taxonomy_file(archive, "nodes.dmp")
         .rename(columns={0: "tax_id", 1: "parent_id"})
         .astype({"tax_id": "int", "parent_id": "int"})
         .loc[:, ["tax_id", "parent_id"]]
     )
 
+    return df
+
 
 def add_tree_depth(df: pd.DataFrame, root_id: int):
     if df.columns.equals(["tax_id", "parent_id"]):
-        msg = f"Expected pd.DataFrame with columns '['tax_id', 'parent_id']', got '{df.columns}'"
-        raise ValueError(msg)
-    if df["tax_id"].nunique() != df.shape[0]:
-        msg = "At least one tax_id has multiple parents, this should not be possible"
-        raise ValueError(msg)
+        raise ValueError(
+            f"Expected pd.DataFrame with columns '['tax_id', 'parent_id']', got '{df.columns}'"
+        )
+    if not df["tax_id"].nunique() == df.shape[0]:
+        raise ValueError("At least one tax_id has multiple parents, this should not be possible")
 
     # Build a directed graph from the dataframe
     # Include all tax_ids, but since the root is specified as
     # it's own parent in nodes.dmp, we exclude that edge to avoid cycles
-    G = nx.DiGraph()  # noqa: N806
+    G = nx.DiGraph()
     G.add_nodes_from(df["tax_id"])
     G.add_edges_from(
         df[df["tax_id"] != root_id][["parent_id", "tax_id"]].itertuples(index=False, name=None)
@@ -120,13 +122,11 @@ def create_taxonomy_df(archive: io.BytesIO) -> pd.DataFrame:
     df_nodes = extract_nodes_df(archive)
     add_tree_depth(df_nodes, root_id=1)
     if df_nodes[df_nodes["depth"] == -1].shape[0] > 0:
-        msg = "nodes.dmp contains orphan nodes, this should not happen"
-        raise ValueError(msg)
+        raise ValueError("nodes.dmp contains orphan nodes, this should not happen")
 
     df_taxonomy = df_names.merge(df_nodes, on="tax_id", how="inner")
     if df_taxonomy.shape[0] < df_names.shape[0]:
-        msg = "One or more taxa had no parent"
-        raise ValueError(msg)
+        raise ValueError("One or more taxa had no parent")
 
     return df_taxonomy
 
@@ -140,8 +140,7 @@ def write_to_sqlite(df: pd.DataFrame, output_db: Path) -> None:
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_tax_id ON taxonomy(tax_id);")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_parent_id ON taxonomy(parent_id);")
         conn.execute(
-            "CREATE INDEX IF NOT EXISTS idx_scientific_name "
-            "ON taxonomy(scientific_name COLLATE NOCASE);"
+            "CREATE INDEX IF NOT EXISTS idx_scientific_name ON taxonomy(scientific_name COLLATE NOCASE);"
         )
 
         conn.execute("ANALYZE;")

@@ -1,8 +1,9 @@
 import logging
-import subprocess  # noqa: S404
+import subprocess
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
+
 from raw_reads_processing.datatypes import RequestWithFiles, ValidationResult
 from raw_reads_processing.errors import InvalidSubmission, ProcessingFailure
 from raw_reads_processing.process_files import validate_raw_reads_submission

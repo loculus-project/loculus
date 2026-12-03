@@ -7,6 +7,7 @@ from unittest.mock import patch
 import yaml
 from fastapi.testclient import TestClient
 from requests import codes
+
 from taxonomy_service.api import app, get_db_connection, init_app
 from taxonomy_service.config import Config, get_config
 
@@ -63,8 +64,7 @@ def get_test_db():
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
     conn.execute(
-        "CREATE TABLE taxonomy (tax_id INTEGER, common_name TEXT, scientific_name TEXT, "
-        "parent_id INTEGER, depth INTEGER)"
+        "CREATE TABLE taxonomy (tax_id INTEGER, common_name TEXT, scientific_name TEXT, parent_id INTEGER, depth INTEGER)"
     )
     data = [tuple(v.values()) for v in mock_taxa.values()]
     conn.executemany("INSERT INTO taxonomy VALUES (?, ?, ?, ?, ?)", data)

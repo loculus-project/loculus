@@ -4,6 +4,7 @@ from collections.abc import Iterable
 
 import yaml
 from fastapi import HTTPException
+
 from taxonomy_service.datatypes import Taxon
 
 # LAPIS/SILO uses Jackson to parse YAML files, which by default sets a limit of 3MB
@@ -36,9 +37,8 @@ def fetch_by_id(db_conn: sqlite3.Connection, tax_id: int) -> Taxon | None:
     """Return the taxon associated with `tax_id`. Return None if `tax_id` does not exist in the DB
 
     args:
-        db_conn (sqlite3.Connection): connection to a database. The caller is responsible
-            for closing it
-        tax_id (int): NCBI taxon ID to query the database with
+        db_conn (sqlite3.Connection):   connection to a database. The caller is responsible for closing it
+        tax_id (int):                   NCBI taxon ID to query the database with
     """
     taxon = db_conn.execute("SELECT * FROM taxonomy WHERE tax_id = ?", (tax_id,)).fetchone()
     if not taxon:
@@ -56,9 +56,8 @@ def fetch_common_name(db_conn: sqlite3.Connection, taxon: Taxon) -> Taxon | None
     a taxon is found with a common name, and return that
 
     args:
-        db_conn (sqlite3.Connection): connection to a database. The caller is responsible
-            for closing it
-        taxon (Taxon): Taxon for which to find a common name
+        db_conn (sqlite3.Connection):   connection to a database. The caller is responsible for closing it
+        taxon (Taxon):                  Taxon for which to find a common name
     """
     if taxon.common_name is not None:
         return taxon
@@ -92,13 +91,15 @@ def find_existing_ids(db_conn: sqlite3.Connection, tax_ids: set[int]) -> set[int
         return set()
 
     placeholders = ",".join("?" * len(tax_ids))
-    return {
+    existing = {
         row["tax_id"]
         for row in db_conn.execute(
-            f"SELECT tax_id FROM taxonomy WHERE tax_id IN ({placeholders})",  # noqa: S608
+            f"SELECT tax_id FROM taxonomy WHERE tax_id IN ({placeholders})",
             list(tax_ids),
         ).fetchall()
     }
+
+    return existing
 
 
 def get_spanning_tree(
@@ -139,7 +140,7 @@ def get_spanning_tree(
       )
       SELECT * FROM ancestors
       ORDER BY depth, tax_id
-    """,  # noqa: S608
+    """,
         list(existing_ids),
     ).fetchall()
 

@@ -2,11 +2,12 @@
 from unittest.mock import Mock
 
 import pytest
+from test_api import VALID_PAYLOAD
+from test_api import client as client
+
 from raw_reads_processing import api, deacon, deadline, process_files
 from raw_reads_processing.bam_preparation import DeaconInputBatch, PreparedBamReads
 from raw_reads_processing.errors import ProcessingFailure
-from test_api import VALID_PAYLOAD
-from test_api import client as client
 
 
 @pytest.mark.parametrize("extension", ["fastq.gz", "bam"])

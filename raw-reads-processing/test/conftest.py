@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import NoReturn
 
 import pytest
+
 from raw_reads_processing import file_format_validation
 from raw_reads_processing.datatypes import Annotation
 from raw_reads_processing.errors import ProcessingFailure

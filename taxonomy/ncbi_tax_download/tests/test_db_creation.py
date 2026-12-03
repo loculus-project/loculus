@@ -3,6 +3,7 @@ from io import BytesIO
 from pathlib import Path
 
 import pytest
+
 from ncbi_tax_download.ncbi import (
     create_taxonomy_df,
     extract_names_df,
@@ -10,8 +11,7 @@ from ncbi_tax_download.ncbi import (
 )
 
 CORRECT_DATA = Path(__file__).parent / "correct"
-# has tax_ids that exist in names.dmp but not in nodes.dmp,
-# which should cause create_taxonomy_df to error
+# has tax_ids that exist in names.dmp but not in nodes.dmp, which should cause create_taxonomy_df to error
 INCORRECT_DATA = Path(__file__).parent / "incorrect"
 
 
@@ -58,7 +58,7 @@ def test_nodes_df_creation(archive_correct: BytesIO):
 def test_taxonomy_df_creation(archive_correct: BytesIO, archive_incorrect: BytesIO):
     r""" Tree should have shape
                 1
-              /   \
+              /   \ 
             2      9
           /       / \
         6        10  11

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from conftest import missing_dependency
+
 from raw_reads_processing import deacon as deacon_module
 from raw_reads_processing import process_files
 from raw_reads_processing.config import Config
@@ -37,7 +38,7 @@ FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
 
 def _parse_fastq_records(path: Path) -> list[tuple[str, str]]:
-    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = path.read_text().splitlines()
     return [(lines[i + 1], lines[i + 3]) for i in range(0, len(lines), 4)]
 
 
@@ -49,7 +50,7 @@ def _write_fastq(path: Path, records: list[tuple[str, str]]) -> None:
     lines = []
     for i, (seq, qual) in enumerate(records):
         lines += [f"@read{i}", seq, "+", qual]
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    path.write_text("\n".join(lines) + "\n")
 
 
 def _write_fastq_gz(path: Path, records: list[tuple[str, str]], newline: str = "\n") -> None:
@@ -97,8 +98,7 @@ def deacon_server(request):
 
 @pytest.fixture
 def deacon_index(monkeypatch, deacon_server):
-    # Index created with
-    # `deacon index build test/fixtures/test_small_1.fastq -k 31 -w 15 -o deacon.idx`
+    # Index created with `deacon index build test/fixtures/test_small_1.fastq -k 31 -w 15 -o deacon.idx`
     monkeypatch.setattr(deacon_module, "DEACON_INDEX_PATH", str(FIXTURES_DIR / "deacon.idx"))
 
 
