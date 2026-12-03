@@ -211,10 +211,10 @@ updates:
         update-types:
           - "minor"
           - "patch"
-  # Bumps the ruff hook rev in .pre-commit-config.yaml (kept in step with the ruff pin
-  # in ena-submission/environment.yml). The environment ruff pins arrive through each
-  # directory's own Dependabot PR.
+  # Bumps the ruff hook rev in .pre-commit-config.yaml. Monthly like the ena-submission
+  # conda entry, whose ruff pin the rev should match: the two arrive as separate PRs,
+  # so when merging one, bump the other.
   - package-ecosystem: pre-commit
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
