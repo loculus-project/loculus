@@ -60,7 +60,7 @@ const fetchRecordsMetadata = async (
     const metadataMap = new Map<string, RecordMetadata>();
 
     // Query all LAPIS instances in parallel
-    const lapisPromises = Object.entries(clientConfig.lapisUrls).map(async ([organism, lapisUrl]) => {
+    const lapisPromises = Object.entries(lapisUrls).map(async ([organism, lapisUrl]) => {
         const queries: Promise<{ data: Record<string, unknown>[]; keyField: string }>[] = [];
 
         // Query versioned accessions by accessionVersion
