@@ -763,7 +763,7 @@ defaultOrganismConfig: &defaultOrganismConfig
         header: "INSDC"
         orderOnDetailsPage: 1080
         guidance: "Only add this field if you have already submitted the raw reads to ENA, read more at https://pathoplexus.org/docs/how-to/upload-sequences. NCBI biosamples (with prefix SAMN) are not supported. If you add this field we will not create a new biosample for you and assume you have submitted all required metadata in the linked biosample."
-        definition: "Accession of corresponding public ENA or DDBJ biosample of the raw reads."
+        definition: "Accession of corresponding public ENA biosample of the raw reads."
         example: "SAMEA12345678"
         oneHeader: true
       - name: cultureId
