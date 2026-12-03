@@ -223,6 +223,15 @@ updates:
         update-types:
           - "minor"
           - "patch"
+  - package-ecosystem: conda
+    directory: taxonomy/ncbi_tax_download
+    schedule:
+      interval: monthly
+    groups:
+      minorAndPatch:
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: pip
     directory: loculus-silo
     cooldown:
@@ -234,3 +243,7 @@ updates:
         update-types:
           - "minor"
           - "patch"
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: monthly
