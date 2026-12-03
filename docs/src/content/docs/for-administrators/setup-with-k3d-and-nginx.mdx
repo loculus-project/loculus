@@ -35,7 +35,7 @@ ip_address="127.0.0.1" # localhost
 website_port_mapping="${ip_address}:9000:30081@agent:0"
 backend_port_mapping="${ip_address}:9079:30082@agent:0"
 lapis_port_mapping="${ip_address}:9080:80@loadbalancer"
-database_port_mapping="${ip_address}:9432:30432@agent:0"
+database_port_mapping="${ip_address}:9432:30032@agent:0"
 keycloak_port_mapping="${ip_address}:9083:30083@agent:0"
 
 if k3d cluster list | grep -q "$cluster_name"; then
