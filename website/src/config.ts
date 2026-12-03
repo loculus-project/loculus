@@ -386,6 +386,6 @@ function readTypedConfigFile<Schema extends z.ZodTypeAny>(
         return schema.parse(json) as z.infer<Schema>;
     } catch (e) {
         const zodError = e as ZodError;
-        throw new Error(`Type error reading ${configFilePath}: ${zodError.message}`);
+        throw new Error(`Type error reading ${configFilePath}: ${zodError.message}`, { cause: e });
     }
 }

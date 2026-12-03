@@ -6,7 +6,7 @@
         "jsxImportSource": "react",
         "types": ["unplugin-icons/types/react"],
         "allowImportingTsExtensions": true,
-        "lib": ["ES2021", "DOM"]
+        "lib": ["ES2022", "DOM"]
     },
     "include": [".astro/types.d.ts", ".astro/env.d.ts", "**/*"],
     "exclude": ["playwright-report", "dist", "node_modules"]

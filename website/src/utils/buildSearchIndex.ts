@@ -32,7 +32,7 @@ const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const splitFrontmatter = (content: string): { frontmatter: Record<string, unknown>; body: string } => {
     const match = FRONTMATTER_RE.exec(content);
     if (!match) return { frontmatter: {}, body: content };
-    let parsed: unknown = {};
+    let parsed: unknown;
     try {
         parsed = parseYaml(match[1]) ?? {};
     } catch {
