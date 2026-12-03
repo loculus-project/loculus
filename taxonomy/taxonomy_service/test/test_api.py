@@ -7,7 +7,6 @@ from unittest.mock import patch
 import yaml
 from fastapi.testclient import TestClient
 from requests import codes
-
 from taxonomy_service.api import app, get_db_connection, init_app
 from taxonomy_service.config import Config, get_config
 
@@ -64,7 +63,8 @@ def get_test_db():
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
     conn.execute(
-        "CREATE TABLE taxonomy (tax_id INTEGER, common_name TEXT, scientific_name TEXT, parent_id INTEGER, depth INTEGER)"
+        "CREATE TABLE taxonomy (tax_id INTEGER, common_name TEXT, scientific_name TEXT, "
+        "parent_id INTEGER, depth INTEGER)"
     )
     data = [tuple(v.values()) for v in mock_taxa.values()]
     conn.executemany("INSERT INTO taxonomy VALUES (?, ?, ?, ?, ?)", data)
@@ -130,9 +130,7 @@ class ApiTest(unittest.TestCase):
 
     def test_get_common_name_not_found(self):
         cellular_organisms = mock_taxa["cellular organisms"]
-        response = client.get(
-            f"/taxa/{cellular_organisms['tax_id']}?find_common_name=true"
-        )
+        response = client.get(f"/taxa/{cellular_organisms['tax_id']}?find_common_name=true")
         assert response.status_code == codes.not_found
         assert (
             response.json()["detail"]
@@ -194,9 +192,7 @@ class PostSiloLineageTest(unittest.TestCase):
         assert response.status_code == codes.ok
         lineage = yaml.safe_load(response.text)
         assert lineage[str(mock_missing_taxon)]["parents"] == []
-        assert lineage[str(mock_missing_taxon)]["aliases"] == [
-            f"Taxon {mock_missing_taxon}"
-        ]
+        assert lineage[str(mock_missing_taxon)]["aliases"] == [f"Taxon {mock_missing_taxon}"]
 
         # Also if other valid taxa are provided
         response = self._post([9606, 9596, mock_missing_taxon])

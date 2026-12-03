@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 from Bio import bgzf
-
 from raw_reads_processing import file_format_validation
 from raw_reads_processing.errors import InvalidSubmission, ProcessingFailure
 from raw_reads_processing.file_format_validation import (
@@ -131,9 +130,7 @@ def _write(tmp_path: Path, name: str, content: str) -> str:
 @pytest.mark.usefixtures("readtools_jar")
 def test_valid_single_end_fastq_passes(tmp_path):
     reads = _write(tmp_path, "reads.fastq", VALID_SINGLE_END)
-    assert (
-        validate_with_readtools({"reads.fastq": Path(reads)}, FileFormat.FASTQ) is None
-    )
+    assert validate_with_readtools({"reads.fastq": Path(reads)}, FileFormat.FASTQ) is None
 
 
 @pytest.mark.usefixtures("readtools_jar")
@@ -141,9 +138,7 @@ def test_valid_paired_end_fastq_passes(tmp_path):
     r1 = _write(tmp_path, "R1.fastq", VALID_R1)
     r2 = _write(tmp_path, "R2.fastq", VALID_R2)
     assert (
-        validate_with_readtools(
-            {"R1.fastq": Path(r1), "R2.fastq": Path(r2)}, FileFormat.FASTQ
-        )
+        validate_with_readtools({"R1.fastq": Path(r1), "R2.fastq": Path(r2)}, FileFormat.FASTQ)
         is None
     )
 
@@ -206,9 +201,7 @@ def test_deinterleaved_paired_reads_pass(tmp_path):
         "@read1\nTGCATGCATG\n+\nIIIIIIIIII\n@read2\nTGCATGCATG\n+\nIIIIIIIIII\n",
     )
     assert (
-        validate_with_readtools(
-            {"R1.fastq": Path(r1), "R2.fastq": Path(r2)}, FileFormat.FASTQ
-        )
+        validate_with_readtools({"R1.fastq": Path(r1), "R2.fastq": Path(r2)}, FileFormat.FASTQ)
         is None
     )
 
@@ -221,10 +214,7 @@ def test_casava_style_interleaved_single_file_passes(tmp_path):
     """
     reads = _write(tmp_path, "interleaved_casava.fastq", CASAVA_INTERLEAVED_SINGLE_FILE)
     assert (
-        validate_with_readtools(
-            {"interleaved_casava.fastq": Path(reads)}, FileFormat.FASTQ
-        )
-        is None
+        validate_with_readtools({"interleaved_casava.fastq": Path(reads)}, FileFormat.FASTQ) is None
     )
 
 
@@ -233,10 +223,7 @@ def test_gzipped_fastq_is_recognized_and_passes(tmp_path):
     gz_path = tmp_path / "reads.fastq.gz"
     with gzip.open(gz_path, "wt") as f:
         f.write(VALID_SINGLE_END)
-    assert (
-        validate_with_readtools({"reads.fastq.gz": Path(gz_path)}, FileFormat.FASTQ)
-        is None
-    )
+    assert validate_with_readtools({"reads.fastq.gz": Path(gz_path)}, FileFormat.FASTQ) is None
 
 
 def _gz(tmp_path: Path, name: str, payload: bytes) -> Path:
@@ -250,9 +237,7 @@ def test_gzipped_files_pass(tmp_path):
     first = _gz(tmp_path, "reads.fastq.gz", VALID_SINGLE_END.encode())
     second = _gz(tmp_path, "reads2.fastq.gz", VALID_SINGLE_END.encode())
     assert (
-        validate_compression(
-            {"reads.fastq.gz": first, "reads2.fastq.gz": second}, FileFormat.FASTQ
-        )
+        validate_compression({"reads.fastq.gz": first, "reads2.fastq.gz": second}, FileFormat.FASTQ)
         is None
     )
 
@@ -300,10 +285,7 @@ def test_empty_file_named_gz_is_rejected(tmp_path):
 
 
 def test_valid_bam_container_passes():
-    assert (
-        validate_compression({"reads.bam": FIXTURES_DIR / "valid.bam"}, FileFormat.BAM)
-        is None
-    )
+    assert validate_compression({"reads.bam": FIXTURES_DIR / "valid.bam"}, FileFormat.BAM) is None
 
 
 @pytest.mark.parametrize("content", [b"@HD\tVN:1.6\n", b"CRAM\x03\x00"])
@@ -364,8 +346,8 @@ def test_parse_validation_error_extracts_detail_after_result_line():
         "",
     )
     assert (
-        message
-        == "File validation failed while running ENA readtools. Sequence header must start with @: >seq1 at line 1 in fastq"
+        message == "File validation failed while running ENA readtools. "
+        "Sequence header must start with @: >seq1 at line 1 in fastq"
     )
 
 
@@ -380,8 +362,8 @@ def test_parse_validation_error_handles_qualified_result_line():
         "INFO\tDeflaterFactory\tlibdeflate is available\n",
     )
     assert (
-        message
-        == "File validation failed while running ENA readtools. htsjdk.samtools.FileTruncatedException: Premature end of file: data stream"
+        message == "File validation failed while running ENA readtools. "
+        "htsjdk.samtools.FileTruncatedException: Premature end of file: data stream"
     )
 
 
@@ -402,14 +384,9 @@ def test_parse_validation_error_condenses_duplicate_read_name_spam(separator):
         "ERR17356121.17 VH00852:178:AAJ7F5MM5:1:1101:5866:23661 length=49",
         "ERR17356121.20 VH00852:178:AAJ7F5MM5:1:1101:5885:25952 length=120",
     ]
-    raw = separator.join(
-        f'Multiple (2) occurrences of read name "{name}"' for name in read_names
-    )
+    raw = separator.join(f'Multiple (2) occurrences of read name "{name}"' for name in read_names)
     message = _parse_validation_error(f"RESULT: INVALID\n  {raw}\n", "")
-    assert (
-        f'more than once in this file (for example "{read_names[0]}"). This usually '
-        in message
-    )
+    assert f'more than once in this file (for example "{read_names[0]}"). This usually ' in message
     assert "occurrences of read name" not in message
 
 
@@ -441,8 +418,8 @@ def test_parse_validation_error_falls_back_to_stderr():
         "some unrelated crash output\n", "Exception in thread main: OutOfMemoryError\n"
     )
     assert (
-        message
-        == "File validation failed while running ENA readtools with error: Exception in thread main: OutOfMemoryErr..."
+        message == "File validation failed while running ENA readtools with error: "
+        "Exception in thread main: OutOfMemoryErr..."
     )
 
 
@@ -459,9 +436,7 @@ def test_validation_timeout_is_reported_as_error(tmp_path, monkeypatch):
 
     monkeypatch.setattr(file_format_validation.subprocess, "run", fake_run)
     with pytest.raises(ProcessingFailure) as exc_info:
-        validate_with_readtools(
-            {"reads.fastq": Path(reads)}, FileFormat.FASTQ, timeout_seconds=1
-        )
+        validate_with_readtools({"reads.fastq": Path(reads)}, FileFormat.FASTQ, timeout_seconds=1)
     assert "timed out" in str(exc_info.value)
     assert "1 second" in str(exc_info.value)
 
@@ -474,8 +449,7 @@ def test_accepted_fastq_extensions(file_name):
 @pytest.mark.parametrize("file_name", ["reads.bam", "READS.BAM"])
 def test_bam_extension_is_recognized_when_enabled(file_name):
     assert (
-        validate_file_extensions([file_name], accepted_formats=[FileFormat.BAM])
-        == FileFormat.BAM
+        validate_file_extensions([file_name], accepted_formats=[FileFormat.BAM]) == FileFormat.BAM
     )
 
 

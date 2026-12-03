@@ -1,10 +1,9 @@
 import pytest
-from test_deacon import _config
-
 from raw_reads_processing import deacon
 from raw_reads_processing.bam_preparation import DeaconInputBatch, PreparedBamReads
 from raw_reads_processing.datatypes import DeaconSummary
 from raw_reads_processing.errors import InvalidSubmission, ProcessingFailure
+from test_deacon import _config
 
 
 def _summary(reads, host_reads, bases, host_bases):
@@ -65,10 +64,8 @@ def test_incomplete_deacon_screening_cannot_pass(tmp_path, monkeypatch, reads, b
     path = tmp_path / "reads.fa"
     path.write_text(">read\nAAAA\n")
     prepared = PreparedBamReads("original.bam", (DeaconInputBatch((path,), 1),), 1)
-    monkeypatch.setattr(
-        deacon, "_run_deacon_filter", lambda *a, **kw: _summary(reads, 0, bases, 0)
-    )
-    with pytest.raises(ProcessingFailure, match="original.bam"):
+    monkeypatch.setattr(deacon, "_run_deacon_filter", lambda *a, **kw: _summary(reads, 0, bases, 0))
+    with pytest.raises(ProcessingFailure, match=r"original\.bam"):
         deacon.validate_bam_with_deacon(prepared, str(tmp_path), _config())
 
 
@@ -89,6 +86,6 @@ def test_bam_batches_share_deadline_including_sampling(tmp_path, monkeypatch):
 
     monkeypatch.setattr(deacon, "median_read_length", sample)
     monkeypatch.setattr(deacon, "_run_deacon_filter", run)
-    with pytest.raises(ProcessingFailure, match="original.bam.*10 seconds"):
+    with pytest.raises(ProcessingFailure, match=r"original\.bam.*10 seconds"):
         deacon.validate_bam_with_deacon(prepared, str(tmp_path), _config())
     assert budgets == [7, 4]

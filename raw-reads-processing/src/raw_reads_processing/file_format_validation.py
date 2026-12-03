@@ -1,3 +1,5 @@
+# Runs ENA readtools by design, on paths and arguments built here.
+# ruff: noqa: S404, S603
 import gzip
 import logging
 import os
@@ -9,7 +11,6 @@ from enum import StrEnum
 from pathlib import Path
 
 from Bio import bgzf
-
 from raw_reads_processing.datatypes import Annotation, FileName
 from raw_reads_processing.errors import (
     DECOMPRESSION_ERRORS,
@@ -48,12 +49,12 @@ ACCEPTED_FORMATS = [FileFormat.FASTQ, FileFormat.BAM]
 PAIRED_END_SUBMISSION_HINT = (
     "Paired-end FASTQ files must be submitted as separate, de-interleaved files."
 )
-FASTQ_NUMBER_HINT = "We only allow 1 FASTQ file for single-end reads or 2 FASTQ files for paired-end reads."
-
-
-_DUPLICATE_READ_NAME_RE = re.compile(
-    r'Multiple \(\d+\) occurrences of read name "([^"]*)"'
+FASTQ_NUMBER_HINT = (
+    "We only allow 1 FASTQ file for single-end reads or 2 FASTQ files for paired-end reads."
 )
+
+
+_DUPLICATE_READ_NAME_RE = re.compile(r'Multiple \(\d+\) occurrences of read name "([^"]*)"')
 
 
 def _condense_duplicate_read_name_errors(details: str) -> str:
@@ -98,7 +99,10 @@ def _parse_validation_error(stdout: str, stderr: str) -> str:
 
     if marker_pos == -1:
         if stderr:
-            return f"File validation failed while running ENA readtools with error: {stderr.strip()[:40]}..."
+            return (
+                "File validation failed while running ENA readtools with error: "
+                f"{stderr.strip()[:40]}..."
+            )
         return "File validation failed while running ENA readtools."
 
     details = stdout[marker_pos:].partition("\n")[2]
@@ -184,7 +188,7 @@ def validate_file_extensions(
 def validate_file_numbers(file_format: FileFormat, file_names: list[FileName]) -> None:
     """Validate the number of files submitted conforms to
     the expected number for the given file format."""
-    if file_format == FileFormat.FASTQ and len(file_names) > 2:
+    if file_format == FileFormat.FASTQ and len(file_names) > 2:  # noqa: PLR2004
         # ENA's readtools.jar actually allows more than 2 FASTQ files,
         # but it treats every 1+i file as a paired read of the first file.
         # ENA documents that multi-FASTQs should be submitted using a JSON manifest,
@@ -211,9 +215,7 @@ def validate_file_numbers(file_format: FileFormat, file_names: list[FileName]) -
 
 GZIP_MAGIC = b"\x1f\x8b"
 _BAM_MAGIC = b"BAM\x01"
-_BGZF_EOF_BLOCK = bytes.fromhex(
-    "1f8b08040000000000ff0600424302001b0003000000000000000000"
-)
+_BGZF_EOF_BLOCK = bytes.fromhex("1f8b08040000000000ff0600424302001b0003000000000000000000")
 
 
 def _is_gzip(path: Path) -> bool:
@@ -223,13 +225,14 @@ def _is_gzip(path: Path) -> bool:
 
 def _validate_bam_content(file_name: FileName, path: Path) -> None:
     """Require BGZF/BAM magic because readtools also accepts SAM."""
-    try:
+    try:  # noqa: PLW0717
         with (
             path.open("rb") as raw,
             bgzf.BgzfReader(fileobj=raw, mode="rb") as bam,
         ):
             if bam.read(len(_BAM_MAGIC)) != _BAM_MAGIC:
-                raise ValueError("Missing BAM magic")
+                msg = "Missing BAM magic"
+                raise ValueError(msg)
             raw.seek(max(0, path.stat().st_size - len(_BGZF_EOF_BLOCK)))
             truncated = raw.read() != _BGZF_EOF_BLOCK
     except (ValueError, RuntimeError, struct.error, EOFError, zlib.error) as error:
@@ -243,9 +246,8 @@ def _validate_bam_content(file_name: FileName, path: Path) -> None:
             )
         ) from error
     except OSError as error:
-        raise ProcessingFailure(
-            f"Could not read BAM file '{file_name}': {error}"
-        ) from error
+        msg = f"Could not read BAM file '{file_name}': {error}"
+        raise ProcessingFailure(msg) from error
     if truncated:
         raise InvalidSubmission(
             error=Annotation(
@@ -258,9 +260,7 @@ def _validate_bam_content(file_name: FileName, path: Path) -> None:
         )
 
 
-def validate_compression(
-    file_name_to_path: dict[FileName, Path], file_format: FileFormat
-) -> None:
+def validate_compression(file_name_to_path: dict[FileName, Path], file_format: FileFormat) -> None:
     """Check FASTQ gzip compression or the BGZF-compressed BAM container."""
     if file_format == FileFormat.BAM:
         for file_name, path in file_name_to_path.items():

@@ -4,7 +4,6 @@ from collections.abc import Iterable
 
 import yaml
 from fastapi import HTTPException
-
 from taxonomy_service.datatypes import Taxon
 
 # LAPIS/SILO uses Jackson to parse YAML files, which by default sets a limit of 3MB
@@ -37,12 +36,11 @@ def fetch_by_id(db_conn: sqlite3.Connection, tax_id: int) -> Taxon | None:
     """Return the taxon associated with `tax_id`. Return None if `tax_id` does not exist in the DB
 
     args:
-        db_conn (sqlite3.Connection):   connection to a database. The caller is responsible for closing it
-        tax_id (int):                   NCBI taxon ID to query the database with
+        db_conn (sqlite3.Connection): connection to a database. The caller is responsible
+            for closing it
+        tax_id (int): NCBI taxon ID to query the database with
     """
-    taxon = db_conn.execute(
-        "SELECT * FROM taxonomy WHERE tax_id = ?", (tax_id,)
-    ).fetchone()
+    taxon = db_conn.execute("SELECT * FROM taxonomy WHERE tax_id = ?", (tax_id,)).fetchone()
     if not taxon:
         return None
 
@@ -58,8 +56,9 @@ def fetch_common_name(db_conn: sqlite3.Connection, taxon: Taxon) -> Taxon | None
     a taxon is found with a common name, and return that
 
     args:
-        db_conn (sqlite3.Connection):   connection to a database. The caller is responsible for closing it
-        taxon (Taxon):                  Taxon for which to find a common name
+        db_conn (sqlite3.Connection): connection to a database. The caller is responsible
+            for closing it
+        taxon (Taxon): Taxon for which to find a common name
     """
     if taxon.common_name is not None:
         return taxon
@@ -68,9 +67,7 @@ def fetch_common_name(db_conn: sqlite3.Connection, taxon: Taxon) -> Taxon | None
     cursor = db_conn.cursor()
     tax_id = taxon.parent_id
     while tax_id > ROOT_TAX_ID:
-        row = cursor.execute(
-            "SELECT * FROM taxonomy WHERE tax_id = ?", (tax_id,)
-        ).fetchone()
+        row = cursor.execute("SELECT * FROM taxonomy WHERE tax_id = ?", (tax_id,)).fetchone()
         if row is None:
             break
 
@@ -95,15 +92,13 @@ def find_existing_ids(db_conn: sqlite3.Connection, tax_ids: set[int]) -> set[int
         return set()
 
     placeholders = ",".join("?" * len(tax_ids))
-    existing = {
+    return {
         row["tax_id"]
         for row in db_conn.execute(
-            f"SELECT tax_id FROM taxonomy WHERE tax_id IN ({placeholders})",
+            f"SELECT tax_id FROM taxonomy WHERE tax_id IN ({placeholders})",  # noqa: S608
             list(tax_ids),
         ).fetchall()
     }
-
-    return existing
 
 
 def get_spanning_tree(
@@ -144,7 +139,7 @@ def get_spanning_tree(
       )
       SELECT * FROM ancestors
       ORDER BY depth, tax_id
-    """,
+    """,  # noqa: S608
         list(existing_ids),
     ).fetchall()
 
@@ -177,9 +172,7 @@ def prune_tree(
     """
     indexed_by_id: dict[int, Taxon] = {t.tax_id: t for t in tree}
     children = map_child_nodes(tree)
-    return list(
-        _prune(indexed_by_id, keep_ids | {root_id}, children, root_id, root_id).values()
-    )
+    return list(_prune(indexed_by_id, keep_ids | {root_id}, children, root_id, root_id).values())
 
 
 def _prune(
@@ -208,9 +201,7 @@ def _prune(
 
     current_taxon = tree_by_id[node_id]
     if current_taxon.tax_id in keep_ids:
-        result[node_id] = current_taxon.model_copy(
-            update={"parent_id": parent_id_after_prune}
-        )
+        result[node_id] = current_taxon.model_copy(update={"parent_id": parent_id_after_prune})
         next_parent = current_taxon.tax_id
     else:
         next_parent = parent_id_after_prune
@@ -234,9 +225,7 @@ def convert_to_lineage_dict(taxa: Iterable[Taxon]) -> dict[str, dict]:
         alias += f" [Taxon {taxon.tax_id}]"
         result[str(taxon.tax_id)] = {
             "aliases": [alias],
-            "parents": [str(taxon.parent_id)]
-            if taxon.tax_id != taxon.parent_id
-            else [],
+            "parents": [str(taxon.parent_id)] if taxon.tax_id != taxon.parent_id else [],
         }
 
     return result

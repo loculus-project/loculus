@@ -39,3 +39,13 @@ ignore = [
     "PLR6301", # Method could be a function, class method, or static method
 ]
 preview = true
+
+[lint.per-file-ignores]
+"**/{test,tests}/**/*.py" = [
+    "ARG", # unused arguments: pytest fixtures and callback signatures
+    "PLC2701", # import of private names under test
+    "PLR2004", # magic values in assertions
+    "S101", # assert
+    "S404", # subprocess import
+    "S603", # subprocess call with non-literal args
+]

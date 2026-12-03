@@ -16,7 +16,7 @@ NCBI_TAXONOMY_ARCHIVE = "https://ftp.ncbi.nih.gov/pub/taxonomy/taxdmp.zip"
 def download_ncbi_archive(taxonomy_url: str = NCBI_TAXONOMY_ARCHIVE) -> io.BytesIO:
     logger.info(f"downloading NCBI taxonomy archive from: {taxonomy_url}")
 
-    with urllib.request.urlopen(taxonomy_url, timeout=300) as response:
+    with urllib.request.urlopen(taxonomy_url, timeout=300) as response:  # noqa: S310
         zip_bytes = io.BytesIO(
             response.read()
         )  # read the whole archive into memory (it's around 69M)
@@ -58,13 +58,9 @@ def extract_names_df(archive: io.BytesIO) -> pd.DataFrame:
         .loc[:, ["tax_id", "name_txt", "name_class"]]
     )
 
-    df = df[
-        df["name_class"].isin({"scientific name", "common name", "genbank common name"})
-    ]
+    df = df[df["name_class"].isin({"scientific name", "common name", "genbank common name"})]
     df["name_class"] = (
-        df["name_class"]
-        .replace("genbank common name", "common name")
-        .astype("category")
+        df["name_class"].replace("genbank common name", "common name").astype("category")
     )
 
     df_wide = (
@@ -75,9 +71,7 @@ def extract_names_df(archive: io.BytesIO) -> pd.DataFrame:
             aggfunc=lambda x: "; ".join(sorted(x)),
         )
         .reset_index()
-        .rename(
-            columns={"scientific name": "scientific_name", "common name": "common_name"}
-        )
+        .rename(columns={"scientific name": "scientific_name", "common name": "common_name"})
     )
 
     df_wide.columns.name = None
@@ -91,35 +85,29 @@ def extract_nodes_df(archive: io.BytesIO) -> pd.DataFrame:
     - tax_id (int):     the NCBI taxon ID for this entry
     - parent_id (int):  the NCBI taxon ID for this entry's parent in the taxonomy
     """
-    df = (
+    return (
         extract_ncbi_taxonomy_file(archive, "nodes.dmp")
         .rename(columns={0: "tax_id", 1: "parent_id"})
         .astype({"tax_id": "int", "parent_id": "int"})
         .loc[:, ["tax_id", "parent_id"]]
     )
 
-    return df
-
 
 def add_tree_depth(df: pd.DataFrame, root_id: int):
     if df.columns.equals(["tax_id", "parent_id"]):
-        raise ValueError(
-            f"Expected pd.DataFrame with columns '['tax_id', 'parent_id']', got '{df.columns}'"
-        )
-    if not df["tax_id"].nunique() == df.shape[0]:
-        raise ValueError(
-            "At least one tax_id has multiple parents, this should not be possible"
-        )
+        msg = f"Expected pd.DataFrame with columns '['tax_id', 'parent_id']', got '{df.columns}'"
+        raise ValueError(msg)
+    if df["tax_id"].nunique() != df.shape[0]:
+        msg = "At least one tax_id has multiple parents, this should not be possible"
+        raise ValueError(msg)
 
     # Build a directed graph from the dataframe
     # Include all tax_ids, but since the root is specified as
     # it's own parent in nodes.dmp, we exclude that edge to avoid cycles
-    G = nx.DiGraph()
+    G = nx.DiGraph()  # noqa: N806
     G.add_nodes_from(df["tax_id"])
     G.add_edges_from(
-        df[df["tax_id"] != root_id][["parent_id", "tax_id"]].itertuples(
-            index=False, name=None
-        )
+        df[df["tax_id"] != root_id][["parent_id", "tax_id"]].itertuples(index=False, name=None)
     )
 
     depth_map: dict[int, int] = nx.single_source_shortest_path_length(G, root_id)
@@ -132,11 +120,13 @@ def create_taxonomy_df(archive: io.BytesIO) -> pd.DataFrame:
     df_nodes = extract_nodes_df(archive)
     add_tree_depth(df_nodes, root_id=1)
     if df_nodes[df_nodes["depth"] == -1].shape[0] > 0:
-        raise ValueError("nodes.dmp contains orphan nodes, this should not happen")
+        msg = "nodes.dmp contains orphan nodes, this should not happen"
+        raise ValueError(msg)
 
     df_taxonomy = df_names.merge(df_nodes, on="tax_id", how="inner")
     if df_taxonomy.shape[0] < df_names.shape[0]:
-        raise ValueError("One or more taxa had no parent")
+        msg = "One or more taxa had no parent"
+        raise ValueError(msg)
 
     return df_taxonomy
 
@@ -147,12 +137,11 @@ def write_to_sqlite(df: pd.DataFrame, output_db: Path) -> None:
     with sqlite3.connect(output_db) as conn:
         df.to_sql("taxonomy", conn, if_exists="replace", index=False)
 
-        conn.execute(
-            "CREATE UNIQUE INDEX IF NOT EXISTS idx_tax_id ON taxonomy(tax_id);"
-        )
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_tax_id ON taxonomy(tax_id);")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_parent_id ON taxonomy(parent_id);")
         conn.execute(
-            "CREATE INDEX IF NOT EXISTS idx_scientific_name ON taxonomy(scientific_name COLLATE NOCASE);"
+            "CREATE INDEX IF NOT EXISTS idx_scientific_name "
+            "ON taxonomy(scientific_name COLLATE NOCASE);"
         )
 
         conn.execute("ANALYZE;")

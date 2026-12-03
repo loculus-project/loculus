@@ -11,14 +11,14 @@ FileUrl = str
 
 
 class FileIdAndNameAndReadUrl(BaseModel):
-    fileId: FileId
+    fileId: FileId  # noqa: N815 (JSON field name)
     name: FileName
     url: FileUrl
 
 
 class RequestWithFiles(BaseModel):
     files: list[FileIdAndNameAndReadUrl]
-    accessionVersion: str
+    accessionVersion: str  # noqa: N815 (JSON field name)
 
 
 NULL_BYTE_PLACEHOLDER = "<NUL>"
@@ -49,7 +49,7 @@ SanitizedText = Annotated[str, AfterValidator(sanitize_for_json)]
 
 
 class Annotation(BaseModel):
-    fileNames: list[SanitizedText]
+    fileNames: list[SanitizedText]  # noqa: N815 (JSON field name)
     message: SanitizedText
 
 

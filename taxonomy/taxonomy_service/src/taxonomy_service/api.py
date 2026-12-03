@@ -5,7 +5,6 @@ from typing import Annotated
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Response
-
 from taxonomy_service.datatypes import SubtreeRequestBody, Taxon
 from taxonomy_service.helpers import (
     ROOT_TAX_ID,
@@ -22,9 +21,7 @@ from .config import Config
 
 logger = logging.getLogger()
 
-app = FastAPI(
-    title="Taxonomy service", description="Loculus taxonomy API for hostname validation"
-)
+app = FastAPI(title="Taxonomy service", description="Loculus taxonomy API for hostname validation")
 
 
 def get_db_connection() -> Generator[sqlite3.Connection]:
@@ -137,9 +134,7 @@ def start_api(config: Config):
     port = config.tax_service_port or 5000
     logger.info(f"Starting taxonomy service API on port {port}")
 
-    uvicorn_config = uvicorn.Config(
-        app, host=host, port=port, log_level="info", workers=1
-    )
+    uvicorn_config = uvicorn.Config(app, host=host, port=port, log_level="info", workers=1)
     server = uvicorn.Server(uvicorn_config)
 
     server.run()

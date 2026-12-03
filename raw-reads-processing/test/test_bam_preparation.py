@@ -10,8 +10,6 @@ import pytest
 from Bio import bgzf
 from Bio.SeqIO.FastaIO import SimpleFastaParser
 from conftest import missing_dependency
-from xopen import xopen
-
 from raw_reads_processing import bam_preparation
 from raw_reads_processing.bam_preparation import prepare_bam_for_deacon
 from raw_reads_processing.errors import InvalidSubmission, ProcessingFailure
@@ -19,6 +17,7 @@ from raw_reads_processing.file_format_validation import (
     FileFormat,
     validate_with_readtools,
 )
+from xopen import xopen
 
 
 @pytest.fixture
@@ -40,8 +39,7 @@ def _bam(tmp_path: Path, samtools: str, records: list[str]) -> Path:
     sam = tmp_path / "input.sam"
     sam.write_bytes(
         (
-            "@HD\tVN:1.6\n@SQ\tSN:ref\tLN:1000\n"
-            + "".join(record + "\n" for record in records)
+            "@HD\tVN:1.6\n@SQ\tSN:ref\tLN:1000\n" + "".join(record + "\n" for record in records)
         ).encode("utf-8", errors="surrogateescape")
     )
     bam = tmp_path / "input.bam"
@@ -120,9 +118,7 @@ def test_complete_primary_reads_are_preserved_and_grouped(tmp_path, samtools):
         ([_record("bad\udcff", 4)], "not valid UTF-8"),
     ],
 )
-def test_incomplete_primary_sequences_are_rejected(
-    tmp_path, samtools, records, message
-):
+def test_incomplete_primary_sequences_are_rejected(tmp_path, samtools, records, message):
     bam = _bam(tmp_path, samtools, records)
     with pytest.raises(InvalidSubmission) as error:
         prepare_bam_for_deacon("reads.bam", bam, tmp_path, 30)
@@ -156,9 +152,7 @@ def test_corruption_after_readtools_sample_cannot_pass(tmp_path, samtools, corru
             handle.write(contents)
         assert gzip.decompress(bam.read_bytes()) == contents
         expected = ProcessingFailure
-    subprocess.run(
-        [samtools, "quickcheck", "-u", str(bam)], check=True, capture_output=True
-    )
+    subprocess.run([samtools, "quickcheck", "-u", str(bam)], check=True, capture_output=True)
     validate_with_readtools({"corrupt.bam": bam}, FileFormat.BAM)
     with pytest.raises(expected):
         prepare_bam_for_deacon("corrupt.bam", bam, tmp_path, 30)
@@ -170,14 +164,10 @@ def test_samtools_failure_classification_ignores_stderr(tmp_path, stderr):
     bam.write_bytes(gzip.compress(b"BAM\x01"))
     deadline = time.monotonic() + 5
     with pytest.raises(ProcessingFailure):
-        bam_preparation._check_samtools_result(
-            "reads.bam", bam, "view", 1, stderr, deadline
-        )
+        bam_preparation._check_samtools_result("reads.bam", bam, "view", 1, stderr, deadline)
     bam.write_bytes(bam.read_bytes()[:-8])
     with pytest.raises(InvalidSubmission, match="corrupt or truncated"):
-        bam_preparation._check_samtools_result(
-            "reads.bam", bam, "view", 1, stderr, deadline
-        )
+        bam_preparation._check_samtools_result("reads.bam", bam, "view", 1, stderr, deadline)
 
 
 @pytest.mark.parametrize("failure", ["producer", "consumer", "timeout"])
@@ -195,7 +185,10 @@ def test_extraction_failure_reaps_all_processes(tmp_path, monkeypatch, failure):
                 else "import sys\nwhile True: sys.stdout.buffer.write(b'A' * 65536)"
             )
         elif args[1] == "collate":
-            script = "import sys\nwhile data := sys.stdin.buffer.read(65536): sys.stdout.buffer.write(data)"
+            script = (
+                "import sys\n"
+                "while data := sys.stdin.buffer.read(65536): sys.stdout.buffer.write(data)"
+            )
         else:
             script = (
                 "import sys\nsys.stdin.buffer.read()"

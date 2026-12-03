@@ -2,12 +2,11 @@
 from unittest.mock import Mock
 
 import pytest
-from test_api import VALID_PAYLOAD
-from test_api import client as client
-
 from raw_reads_processing import api, deacon, deadline, process_files
 from raw_reads_processing.bam_preparation import DeaconInputBatch, PreparedBamReads
 from raw_reads_processing.errors import ProcessingFailure
+from test_api import VALID_PAYLOAD
+from test_api import client as client
 
 
 @pytest.mark.parametrize("extension", ["fastq.gz", "bam"])
@@ -48,10 +47,7 @@ def test_stages_share_one_processing_budget(client, monkeypatch, extension, expi
 
     assert response.status_code == (500 if expire else 200)
     if expire:
-        assert (
-            response.json()["detail"]
-            == "Raw-read processing timed out after 20 seconds."
-        )
+        assert response.json()["detail"] == "Raw-read processing timed out after 20 seconds."
 
 
 def test_deacon_receives_remaining_budget_after_sampling(client, monkeypatch, tmp_path):

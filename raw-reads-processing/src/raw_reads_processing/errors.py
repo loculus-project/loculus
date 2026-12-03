@@ -3,9 +3,7 @@ import zlib
 
 from raw_reads_processing.datatypes import Annotation, sanitize_for_json
 
-FALSE_POSITIVE_HINT = (
-    "If you believe this file is valid, please contact the administrators."
-)
+FALSE_POSITIVE_HINT = "If you believe this file is valid, please contact the administrators."
 
 DECOMPRESSION_ERRORS = {
     gzip.BadGzipFile: "is named as gzip-compressed but is not a valid gzip file.",
@@ -14,12 +12,12 @@ DECOMPRESSION_ERRORS = {
 }
 
 
-class InvalidSubmission(Exception):
+class InvalidSubmission(Exception):  # noqa: N818
     def __init__(self, error: Annotation):
         self.error = error
 
 
-class ProcessingFailure(Exception):
+class ProcessingFailure(Exception):  # noqa: N818
     """Download, timeout, missing executable, JVM crash, etc."""
 
     def __init__(self, message: str):
