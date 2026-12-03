@@ -391,7 +391,10 @@ def load_ncbi_accession_allow_list(url: str) -> dict[str, frozenset[str]]:
         allowed = allow_list.setdefault(loculus_accession, set())
         for column in NCBI_ALLOW_LIST_ACCESSION_COLUMNS:
             allowed.update(a.strip().upper() for a in (row[column] or "").split(",") if a.strip())
-    logger.info(f"Loaded {len(allow_list)} accessions from NCBI accession allow list '{url}'")
+    logger.info(
+        f"Loaded NCBI accession allow list '{url}': {len(allow_list)} Loculus accessions, "
+        f"{sum(len(v) for v in allow_list.values())} NCBI accessions"
+    )
     return {k: frozenset(v) for k, v in allow_list.items()}
 
 
