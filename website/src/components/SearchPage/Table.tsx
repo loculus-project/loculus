@@ -125,24 +125,28 @@ const FileLink: FC<FileLinkProps> = ({ fileEntry, columnWidth }) => {
     );
 };
 
-const FilesCellContent: FC<CellContentProps> = ({ value, type, columnWidth, fieldName }) => {
-    if (typeof value === 'string') {
-        try {
-            const fileEntries = JSON.parse(value) as FileEntry[];
-            return (
-                <>
-                    {fileEntries.map((fileEntry) => (
-                        <div key={fileEntry.fileId}>
-                            <FileLink fileEntry={fileEntry} columnWidth={columnWidth} />
-                        </div>
-                    ))}
-                </>
-            );
-        } catch {
-            // Fall back to displaying the raw value if parsing fails
-        }
+const parseFileEntries = (value: string): FileEntry[] | undefined => {
+    try {
+        return JSON.parse(value) as FileEntry[];
+    } catch {
+        return undefined;
     }
-    return <CellContent value={value} type={type} columnWidth={columnWidth} fieldName={fieldName} />;
+};
+
+const FilesCellContent: FC<CellContentProps> = ({ value, type, columnWidth, fieldName }) => {
+    const fileEntries = typeof value === 'string' ? parseFileEntries(value) : undefined;
+    if (fileEntries === undefined) {
+        return <CellContent value={value} type={type} columnWidth={columnWidth} fieldName={fieldName} />;
+    }
+    return (
+        <>
+            {fileEntries.map((fileEntry) => (
+                <div key={fileEntry.fileId}>
+                    <FileLink fileEntry={fileEntry} columnWidth={columnWidth} />
+                </div>
+            ))}
+        </>
+    );
 };
 
 export const Table: FC<TableProps> = ({
