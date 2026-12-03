@@ -16,7 +16,7 @@ test('Lineage field lineage counts', async ({ page, groupId }) => {
     const submissionPage = new BulkSubmissionPage(page);
     await submissionPage.navigateToSubmissionPage('Test organism (without alignment)');
     await submissionPage.uploadMetadataFile(
-        ['id', 'date', 'host', 'lineage'],
+        ['id', 'sampleCollectionDate', 'host', 'lineage'],
         [
             ['FOO.1', '2023-05-12', uuid, 'A.1'],
             ['FOO.2', '2023-05-12', uuid, 'A.2'],

@@ -32,7 +32,10 @@ class SubmittedDataRevisionWorkflowTest(
         assertThat(accessionVersions, hasSize(greaterThan(0)))
         val firstAccession = accessionVersions[0].accession
 
-        val response = submissionControllerClient.getSubmittedData(groupId = groupId)
+        val response = submissionControllerClient.getSubmittedData(
+            groupId = groupId,
+            accessionVersionsFilter = accessionVersions,
+        )
             .andExpect(status().isOk)
             .andExpect(content().contentType("application/zip"))
             .andReturn()
@@ -101,11 +104,12 @@ class SubmittedDataRevisionWorkflowTest(
 
         assertThat(accessionVersions, hasSize(greaterThan(1)))
 
-        val selectedAccession = accessionVersions[0].accession
+        val selectedAccessionVersion = accessionVersions[0]
+        val selectedAccession = selectedAccessionVersion.accession
 
         val response = submissionControllerClient.getSubmittedData(
             groupId = groupId,
-            accessionsFilter = listOf(selectedAccession),
+            accessionVersionsFilter = listOf(selectedAccessionVersion),
         )
             .andExpect(status().isOk)
             .andReturn()

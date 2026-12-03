@@ -1,4 +1,3 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useMemo, useState, type FC } from 'react';
 
 import { OffCanvasOverlay } from '../OffCanvasOverlay.tsx';
@@ -43,8 +42,6 @@ import MaterialSymbolsHelpOutline from '~icons/material-symbols/help-outline';
 import MaterialSymbolsResetFocus from '~icons/material-symbols/reset-focus';
 import MaterialSymbolsTune from '~icons/material-symbols/tune';
 import StreamlineWrench from '~icons/streamline/wrench';
-
-const queryClient = new QueryClient();
 
 const SearchSectionHeader: FC<{ title: string }> = ({ title }) => (
     <div className='flex items-center gap-2 mb-2'>
@@ -289,7 +286,7 @@ export const SearchForm = ({
     );
 
     return (
-        <QueryClientProvider client={queryClient}>
+        <>
             <div className='md:hidden'>
                 <Button onClick={toggleMobileOpen} variant='outline' className='w-full'>
                     <MaterialSymbolsTune className='mr-1.5 h-4 w-4' aria-hidden='true' />
@@ -416,7 +413,7 @@ export const SearchForm = ({
                     </div>
                 </div>
             </div>
-        </QueryClientProvider>
+        </>
     );
 };
 
