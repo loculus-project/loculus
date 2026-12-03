@@ -146,7 +146,6 @@ class Config(BaseModel):
     # TSV of the NCBI biosample/raw reads accessions that direct submissions may keep linking,
     # per Loculus accession.
     ncbi_accession_allow_list_url: str | None = None
-    # Loculus accession -> NCBI accessions that its direct submissions may link
     _ncbi_accession_allow_list: dict[str, frozenset[str]] = PrivateAttr(default_factory=dict)
 
     # External services
