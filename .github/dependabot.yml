@@ -82,6 +82,10 @@ updates:
       - kubernetes/loculus/templates
     schedule:
       interval: weekly
+    ignore:
+      # Only use LTS, see https://github.com/loculus-project/loculus/issues/7989
+      - dependency-name: "eclipse-temurin"
+        versions: [">= 26, < 29"]
     groups:
       minorAndPatch:
         update-types:
@@ -174,6 +178,10 @@ updates:
     directory: raw-reads-processing
     schedule:
       interval: monthly
+    ignore:
+      # Only use LTS, see https://github.com/loculus-project/loculus/issues/7989
+      - dependency-name: "openjdk"
+        versions: [">= 26, < 29"]
     groups:
       minorAndPatch:
         update-types:
