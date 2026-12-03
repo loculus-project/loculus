@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { apiPath, sendRequest, toFormData, unvalidated } from './apiRequest.ts';
 import {
     accessionVersion,
+    type AccessionVersion,
     type AccessionVersionsFilterWithApprovalScope,
     type AccessionVersionsFilterWithDeletionScope,
     type CompleteMultipartUploadRequest,
@@ -154,7 +155,7 @@ export function backendApi(backendUrl: string, accessToken?: string) {
             ...request
         }: Organism & {
             groupId: number;
-            accessionsFilter: string[];
+            accessionVersionsFilter: AccessionVersion[];
         }) =>
             sendRequest(backendUrl, {
                 method: 'post',
