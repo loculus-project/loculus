@@ -130,9 +130,7 @@ class ApiTest(unittest.TestCase):
 
     def test_get_common_name_not_found(self):
         cellular_organisms = mock_taxa["cellular organisms"]
-        response = client.get(
-            f"/taxa/{cellular_organisms['tax_id']}?find_common_name=true"
-        )
+        response = client.get(f"/taxa/{cellular_organisms['tax_id']}?find_common_name=true")
         assert response.status_code == codes.not_found
         assert (
             response.json()["detail"]
@@ -194,9 +192,7 @@ class PostSiloLineageTest(unittest.TestCase):
         assert response.status_code == codes.ok
         lineage = yaml.safe_load(response.text)
         assert lineage[str(mock_missing_taxon)]["parents"] == []
-        assert lineage[str(mock_missing_taxon)]["aliases"] == [
-            f"Taxon {mock_missing_taxon}"
-        ]
+        assert lineage[str(mock_missing_taxon)]["aliases"] == [f"Taxon {mock_missing_taxon}"]
 
         # Also if other valid taxa are provided
         response = self._post([9606, 9596, mock_missing_taxon])

@@ -65,9 +65,7 @@ def test_incomplete_deacon_screening_cannot_pass(tmp_path, monkeypatch, reads, b
     path = tmp_path / "reads.fa"
     path.write_text(">read\nAAAA\n")
     prepared = PreparedBamReads("original.bam", (DeaconInputBatch((path,), 1),), 1)
-    monkeypatch.setattr(
-        deacon, "_run_deacon_filter", lambda *a, **kw: _summary(reads, 0, bases, 0)
-    )
+    monkeypatch.setattr(deacon, "_run_deacon_filter", lambda *a, **kw: _summary(reads, 0, bases, 0))
     with pytest.raises(ProcessingFailure, match="original.bam"):
         deacon.validate_bam_with_deacon(prepared, str(tmp_path), _config())
 

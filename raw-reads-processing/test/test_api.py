@@ -58,9 +58,7 @@ def test_invalid_submission_is_returned_as_validation_result(client, monkeypatch
     def fake_process_submitted_files(**kwargs):
         raise InvalidSubmission(error=error)
 
-    monkeypatch.setattr(
-        api, "validate_raw_reads_submission", fake_process_submitted_files
-    )
+    monkeypatch.setattr(api, "validate_raw_reads_submission", fake_process_submitted_files)
 
     response = client.post("/process-files", json=VALID_PAYLOAD)
 
@@ -72,9 +70,7 @@ def test_processing_failure_is_returned_as_internal_server_error(client, monkeyp
     def fake_process_submitted_files(**kwargs):
         raise ProcessingFailure("readtools jar not found")
 
-    monkeypatch.setattr(
-        api, "validate_raw_reads_submission", fake_process_submitted_files
-    )
+    monkeypatch.setattr(api, "validate_raw_reads_submission", fake_process_submitted_files)
 
     response = client.post("/process-files", json=VALID_PAYLOAD)
 
@@ -113,9 +109,7 @@ def test_health_is_unavailable_once_deacon_process_has_exited(client):
         ),
     ],
 )
-def test_null_bytes_never_reach_the_response_body(
-    client, monkeypatch, raised, status, expected
-):
+def test_null_bytes_never_reach_the_response_body(client, monkeypatch, raised, status, expected):
     def fail(**kwargs):
         raise raised()
 
@@ -129,9 +123,7 @@ def test_null_bytes_never_reach_the_response_body(
 
 
 @pytest.mark.usefixtures("readtools_jar")
-def test_null_byte_in_a_submitted_file_survives_the_whole_service(
-    client, monkeypatch, tmp_path
-):
+def test_null_byte_in_a_submitted_file_survives_the_whole_service(client, monkeypatch, tmp_path):
     gz_path = tmp_path / "reads.fastq.gz"
     with gzip.open(gz_path, "wb") as f:
         f.write(b"notes\x00more\n")
@@ -139,9 +131,7 @@ def test_null_byte_in_a_submitted_file_survives_the_whole_service(
     monkeypatch.setattr(
         process_files,
         "download_file",
-        lambda config, file, save_path, deadline: save_path.write_bytes(
-            gz_path.read_bytes()
-        ),
+        lambda config, file, save_path, deadline: save_path.write_bytes(gz_path.read_bytes()),
     )
 
     response = client.post("/process-files", json=VALID_PAYLOAD)

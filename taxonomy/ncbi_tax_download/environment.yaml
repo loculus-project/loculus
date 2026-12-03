@@ -7,5 +7,5 @@ dependencies:
   - pandas=3.0.1
   - pytest=9.0.2
   - python=3.14.3
-  - ruff=0.15.8
+  - ruff=0.17.6 # keep all ruff pins in sync: git grep -n "keep all ruff pins in sync"
   - uv=0.11.2

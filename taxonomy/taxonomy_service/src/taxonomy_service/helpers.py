@@ -40,9 +40,7 @@ def fetch_by_id(db_conn: sqlite3.Connection, tax_id: int) -> Taxon | None:
         db_conn (sqlite3.Connection):   connection to a database. The caller is responsible for closing it
         tax_id (int):                   NCBI taxon ID to query the database with
     """
-    taxon = db_conn.execute(
-        "SELECT * FROM taxonomy WHERE tax_id = ?", (tax_id,)
-    ).fetchone()
+    taxon = db_conn.execute("SELECT * FROM taxonomy WHERE tax_id = ?", (tax_id,)).fetchone()
     if not taxon:
         return None
 
@@ -68,9 +66,7 @@ def fetch_common_name(db_conn: sqlite3.Connection, taxon: Taxon) -> Taxon | None
     cursor = db_conn.cursor()
     tax_id = taxon.parent_id
     while tax_id > ROOT_TAX_ID:
-        row = cursor.execute(
-            "SELECT * FROM taxonomy WHERE tax_id = ?", (tax_id,)
-        ).fetchone()
+        row = cursor.execute("SELECT * FROM taxonomy WHERE tax_id = ?", (tax_id,)).fetchone()
         if row is None:
             break
 
@@ -177,9 +173,7 @@ def prune_tree(
     """
     indexed_by_id: dict[int, Taxon] = {t.tax_id: t for t in tree}
     children = map_child_nodes(tree)
-    return list(
-        _prune(indexed_by_id, keep_ids | {root_id}, children, root_id, root_id).values()
-    )
+    return list(_prune(indexed_by_id, keep_ids | {root_id}, children, root_id, root_id).values())
 
 
 def _prune(
@@ -208,9 +202,7 @@ def _prune(
 
     current_taxon = tree_by_id[node_id]
     if current_taxon.tax_id in keep_ids:
-        result[node_id] = current_taxon.model_copy(
-            update={"parent_id": parent_id_after_prune}
-        )
+        result[node_id] = current_taxon.model_copy(update={"parent_id": parent_id_after_prune})
         next_parent = current_taxon.tax_id
     else:
         next_parent = parent_id_after_prune
@@ -234,9 +226,7 @@ def convert_to_lineage_dict(taxa: Iterable[Taxon]) -> dict[str, dict]:
         alias += f" [Taxon {taxon.tax_id}]"
         result[str(taxon.tax_id)] = {
             "aliases": [alias],
-            "parents": [str(taxon.parent_id)]
-            if taxon.tax_id != taxon.parent_id
-            else [],
+            "parents": [str(taxon.parent_id)] if taxon.tax_id != taxon.parent_id else [],
         }
 
     return result

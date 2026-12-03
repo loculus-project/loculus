@@ -51,9 +51,7 @@ def _remaining_time(deadline: float) -> float:
     return remaining
 
 
-def _check_bam_compression(
-    file_name: FileName, bam_path: Path, deadline: float
-) -> None:
+def _check_bam_compression(file_name: FileName, bam_path: Path, deadline: float) -> None:
     try:
         with gzip.open(bam_path, "rb") as handle:
             while handle.read(1024 * 1024):
@@ -78,14 +76,10 @@ def _check_samtools_result(
     logger.error("samtools %s failed (%s): %s", command, returncode, stderr)
     if returncode > 0:
         _check_bam_compression(file_name, bam_path, deadline)
-    raise ProcessingFailure(
-        f"Could not prepare BAM file '{file_name}': samtools {command} failed."
-    )
+    raise ProcessingFailure(f"Could not prepare BAM file '{file_name}': samtools {command} failed.")
 
 
-def _run_samtools(
-    args: list[str], file_name: FileName, bam_path: Path, deadline: float
-) -> str:
+def _run_samtools(args: list[str], file_name: FileName, bam_path: Path, deadline: float) -> str:
     result = subprocess.run(
         ["samtools", *args],
         check=False,
@@ -94,9 +88,7 @@ def _run_samtools(
         errors="replace",
         timeout=_remaining_time(deadline),
     )
-    _check_samtools_result(
-        file_name, bam_path, args[0], result.returncode, result.stderr, deadline
-    )
+    _check_samtools_result(file_name, bam_path, args[0], result.returncode, result.stderr, deadline)
     return result.stdout
 
 
@@ -250,9 +242,7 @@ def prepare_bam_for_deacon(
         directory = Path(tempfile.mkdtemp(prefix="bam-reads-", dir=data_dir))
         primary_args = ["view", "-@", "2", "-c", "-F", _ALTERNATIVE_ALIGNMENT_FLAGS]
         primary_count = int(
-            _run_samtools(
-                [*primary_args, str(bam_path)], file_name, bam_path, deadline
-            ).strip()
+            _run_samtools([*primary_args, str(bam_path)], file_name, bam_path, deadline).strip()
         )
         if primary_count == 0:
             raise _invalid_bam(
@@ -307,6 +297,4 @@ def prepare_bam_for_deacon(
             f"Preparation of BAM file '{file_name}' timed out after {timeout_seconds:g} seconds."
         ) from error
     except (OSError, ValueError) as error:
-        raise ProcessingFailure(
-            f"Could not prepare BAM file '{file_name}': {error}"
-        ) from error
+        raise ProcessingFailure(f"Could not prepare BAM file '{file_name}': {error}") from error

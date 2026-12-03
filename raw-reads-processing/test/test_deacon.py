@@ -53,9 +53,7 @@ def _write_fastq(path: Path, records: list[tuple[str, str]]) -> None:
     path.write_text("\n".join(lines) + "\n")
 
 
-def _write_fastq_gz(
-    path: Path, records: list[tuple[str, str]], newline: str = "\n"
-) -> None:
+def _write_fastq_gz(path: Path, records: list[tuple[str, str]], newline: str = "\n") -> None:
     lines = []
     for i, (seq, qual) in enumerate(records):
         lines += [f"@read{i}", seq, "+", qual]
@@ -101,17 +99,13 @@ def deacon_server(request):
 @pytest.fixture
 def deacon_index(monkeypatch, deacon_server):
     # Index created with `deacon index build test/fixtures/test_small_1.fastq -k 31 -w 15 -o deacon.idx`
-    monkeypatch.setattr(
-        deacon_module, "DEACON_INDEX_PATH", str(FIXTURES_DIR / "deacon.idx")
-    )
+    monkeypatch.setattr(deacon_module, "DEACON_INDEX_PATH", str(FIXTURES_DIR / "deacon.idx"))
 
 
 def test_median_read_length_plain_fastq(tmp_path):
     reads = tmp_path / "reads.fastq"
     _write_fastq(reads, [_random_read(100), _random_read(200), _random_read(150)])
-    assert deacon_module.median_read_length(reads, "reads.fastq") == pytest.approx(
-        150.0
-    )
+    assert deacon_module.median_read_length(reads, "reads.fastq") == pytest.approx(150.0)
 
 
 def test_median_read_length_gzipped_fastq(tmp_path):
@@ -119,9 +113,7 @@ def test_median_read_length_gzipped_fastq(tmp_path):
     reads = tmp_path / "reads.fastq.gz"
     _write_fastq(tmp_path / "plain.fastq", [_random_read(80), _random_read(100)])
     reads.write_bytes(gzip.compress((tmp_path / "plain.fastq").read_bytes()))
-    assert deacon_module.median_read_length(reads, "reads.fastq.gz") == pytest.approx(
-        90.0
-    )
+    assert deacon_module.median_read_length(reads, "reads.fastq.gz") == pytest.approx(90.0)
     assert deacon_module._deacon_a_for_reads({"boundary.fastq": reads}, config) == 2
 
 
@@ -136,10 +128,7 @@ def test_deacon_a_for_reads_switches_on_short_reads(tmp_path):
     assert deacon_module._deacon_a_for_reads({"long.fastq": long}, config) == 2
     # min() over mates: a short R2 still triggers short-read params
     assert (
-        deacon_module._deacon_a_for_reads(
-            {"long.fastq": long, "short.fastq": short}, config
-        )
-        == 1
+        deacon_module._deacon_a_for_reads({"long.fastq": long, "short.fastq": short}, config) == 1
     )
 
 
@@ -225,9 +214,7 @@ def test_crlf_fastq_is_not_counted_as_an_extra_base(tmp_path):
     reads = tmp_path / "reads.fastq.gz"
     _write_fastq_gz_crlf(reads, [_random_read(150) for _ in range(10)])
 
-    summary = deacon_module.run_deacon_filter(
-        {"reads.fastq.gz": reads}, str(tmp_path), _config()
-    )
+    summary = deacon_module.run_deacon_filter({"reads.fastq.gz": reads}, str(tmp_path), _config())
 
     assert summary.bp_in == 10 * 150
 
@@ -252,9 +239,7 @@ def test_unparsable_fastq_does_not_take_the_deacon_server_down(tmp_path, deacon_
 
     good = tmp_path / "good.fastq.gz"
     _write_fastq_gz(good, [_random_read(150) for _ in range(10)])
-    summary = deacon_module.run_deacon_filter(
-        {"good.fastq.gz": good}, str(tmp_path), _config()
-    )
+    summary = deacon_module.run_deacon_filter({"good.fastq.gz": good}, str(tmp_path), _config())
     assert summary.bp_in == 10 * 150
 
 
@@ -287,9 +272,7 @@ def test_median_read_length_rejects_a_file_with_invalid_unicode(tmp_path):
 def test_median_read_length_reports_a_truncated_gzip_as_a_submission_error(tmp_path):
     reads = tmp_path / "reads.fastq.gz"
     full = gzip.compress(
-        b"".join(
-            b"@read%d\n%s\n+\n%s\n" % (i, b"ACGT" * 40, b"I" * 160) for i in range(50)
-        )
+        b"".join(b"@read%d\n%s\n+\n%s\n" % (i, b"ACGT" * 40, b"I" * 160) for i in range(50))
     )
     reads.write_bytes(full[: len(full) // 2])
 
