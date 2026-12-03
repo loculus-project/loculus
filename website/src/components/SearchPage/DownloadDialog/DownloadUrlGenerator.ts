@@ -137,6 +137,10 @@ export class DownloadUrlGenerator {
             } else {
                 if (value === NULL_QUERY_VALUE) {
                     newParams.append(`${name}.isNull`, 'true');
+                } else if (name === LAPIS_ADVANCED_QUERY_KEY && newParams.has(LAPIS_ADVANCED_QUERY_KEY)) {
+                    // Merge with any advancedQuery already built from array null filters above
+                    const combined = `(${String(newParams.get(LAPIS_ADVANCED_QUERY_KEY))}) AND (${value})`;
+                    newParams.set(LAPIS_ADVANCED_QUERY_KEY, combined);
                 } else {
                     newParams.append(name, value);
                 }
