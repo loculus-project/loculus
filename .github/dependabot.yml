@@ -196,7 +196,7 @@ updates:
   - package-ecosystem: conda
     directory: taxonomy/ncbi_tax_download
     schedule:
-      interval: weekly
+      interval: monthly
     groups:
       minorAndPatch:
         update-types:
