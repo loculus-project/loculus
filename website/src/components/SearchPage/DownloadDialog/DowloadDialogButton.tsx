@@ -14,8 +14,8 @@ type DownloadDialogButtonProps = {
  * Also shows the number of selected entries, if a selection is made in the table.
  */
 export const DownloadDialogButton: FC<DownloadDialogButtonProps> = ({ onClick, sequenceFilter }) => {
-    let buttonText = '';
-    let buttonWidthClass = ''; // fix the width so we don't get layout shifts with changing number of selected entries
+    let buttonText: string;
+    let buttonWidthClass: string; // fix the width so we don't get layout shifts with changing number of selected entries
     const sequenceCount = sequenceFilter.sequenceCount();
     if (sequenceCount === undefined) {
         buttonText = 'Download all entries';

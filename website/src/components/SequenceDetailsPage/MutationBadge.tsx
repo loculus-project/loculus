@@ -99,7 +99,7 @@ export const SubstitutionsContainer: FC<Props> = ({ values }) => {
     const [showMore, setShowMore] = useState(false);
 
     const { alwaysVisible, initiallyHidden } = useMemo(() => {
-        let alwaysVisible: ReactElement[] = [];
+        let alwaysVisible: ReactElement[];
         let initiallyHidden: ReactElement[] = [];
         const elements = values.map(({ mutationFrom, mutationTo, position, sequenceName }, index) => (
             <SubBadge
