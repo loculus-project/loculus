@@ -137,10 +137,6 @@ export const SeqSetRecordsTableWithMetadata: FC<SeqSetRecordsTableWithMetadataPr
         staleTime: 5 * 60 * 1000, // 5 minutes
     });
 
-    if (seqSetRecords.length === 0) {
-        return null;
-    }
-
     const sortedSeqRecords = useMemo(() => {
         return [...seqSetRecords].sort((a: SeqSetRecord, b: SeqSetRecord) => {
             const x = a[sortByKey];
@@ -148,6 +144,10 @@ export const SeqSetRecordsTableWithMetadata: FC<SeqSetRecordsTableWithMetadataPr
             return x > y ? -1 : x < y ? 1 : 0;
         });
     }, [seqSetRecords, sortByKey]);
+
+    if (seqSetRecords.length === 0) {
+        return null;
+    }
 
     return (
         <table className='table-fixed w-full text-left border-collapse'>

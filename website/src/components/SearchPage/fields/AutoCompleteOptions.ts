@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useMemo } from 'react';
 
 import { lapisClientHooks } from '../../../services/serviceHooks.ts';
 import type { LineageDefinition } from '../../../types/lapis.ts';
@@ -254,29 +254,23 @@ const createLineageOptionsHook = (
     };
 };
 
-export const createOptionsProviderHook = (optionsProvider: OptionsProvider): AutocompleteOptionsHook => {
-    switch (optionsProvider.type) {
-        case 'generic': {
-            return useCallback(
-                createGenericOptionsHook(
+export const useOptionsProviderHook = (optionsProvider: OptionsProvider): AutocompleteOptionsHook =>
+    useMemo(() => {
+        switch (optionsProvider.type) {
+            case 'generic':
+                return createGenericOptionsHook(
                     optionsProvider.lapisUrl,
                     optionsProvider.fieldName,
                     optionsProvider.lapisSearchParameters,
-                ),
-                [optionsProvider],
-            );
-        }
-        case 'lineage':
-            return useCallback(
-                createLineageOptionsHook(
+                );
+            case 'lineage':
+                return createLineageOptionsHook(
                     optionsProvider.lapisUrl,
                     optionsProvider.fieldName,
                     optionsProvider.lapisSearchParameters,
                     optionsProvider.includeSublineages,
                     optionsProvider.showAlias ?? false,
                     optionsProvider.includeZeroCounts ?? true,
-                ),
-                [optionsProvider],
-            );
-    }
-};
+                );
+        }
+    }, [optionsProvider]);
