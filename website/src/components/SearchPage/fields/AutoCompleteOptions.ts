@@ -1,5 +1,3 @@
-import { useMemo } from 'react';
-
 import { lapisClientHooks } from '../../../services/serviceHooks.ts';
 import type { LineageDefinition } from '../../../types/lapis.ts';
 import { NULL_QUERY_VALUE } from '../../../utils/search.ts';
@@ -41,18 +39,7 @@ type LineageOptionsProvider = {
 /* Defines where how the options in the dropdown of the AutocompleteField are fetched. */
 export type OptionsProvider = GenericOptionsProvider | LineageOptionsProvider;
 
-export type AutocompleteOptionsHook = () => {
-    options: Option[];
-    isPending: boolean;
-    error: string | null;
-    load: () => void;
-};
-
-const createGenericOptionsHook = (
-    lapisUrl: string,
-    fieldName: string,
-    lapisSearchParameters: LapisSearchParameters,
-): AutocompleteOptionsHook => {
+const getLapisParams = (fieldName: string, lapisSearchParameters: LapisSearchParameters) => {
     const otherFields = { ...lapisSearchParameters };
     delete otherFields[fieldName];
 
@@ -62,40 +49,7 @@ const createGenericOptionsHook = (
         }
     });
 
-    const lapisParams = { fields: [fieldName], ...otherFields };
-
-    return function hook() {
-        const { data, isPending, error, mutate } = lapisClientHooks(lapisUrl).useAggregated();
-
-        const options: Option[] = (data?.data ?? [])
-            .filter(
-                (it) =>
-                    it[fieldName] === null ||
-                    typeof it[fieldName] === 'string' ||
-                    typeof it[fieldName] === 'boolean' ||
-                    typeof it[fieldName] === 'number',
-            )
-            .map((it) => ({
-                option: it[fieldName] === null ? '(blank)' : it[fieldName].toString(),
-                value: it[fieldName] === null ? NULL_QUERY_VALUE : it[fieldName].toString(),
-                count: it.count,
-            }))
-            .sort((a, b) =>
-                a.option.localeCompare(b.option, 'en', {
-                    numeric: true,
-                    sensitivity: 'base',
-                }),
-            );
-
-        return {
-            options,
-            isPending,
-            error: error
-                ? `Error while loading options for field "${fieldName}": ${stringifyMaybeAxiosError(error)}`
-                : null,
-            load: () => mutate(lapisParams),
-        };
-    };
+    return { fields: [fieldName], ...otherFields };
 };
 
 /**
@@ -162,115 +116,110 @@ function aggregateCounts(
     return resolvedCounts;
 }
 
-const createLineageOptionsHook = (
-    lapisUrl: string,
-    fieldName: string,
-    lapisSearchParameters: LapisSearchParameters,
-    includeSublineages: boolean,
-    showAlias: boolean,
-    includeZeroCounts: boolean,
-): AutocompleteOptionsHook => {
-    const otherFields = { ...lapisSearchParameters };
-    delete otherFields[fieldName];
+export const useAutocompleteOptions = (optionsProvider: OptionsProvider) => {
+    const { lapisUrl, fieldName, lapisSearchParameters } = optionsProvider;
 
-    Object.keys(otherFields).forEach((key) => {
-        if (otherFields[key] === '') {
-            delete otherFields[key];
-        }
-    });
+    const {
+        data,
+        isPending: aggregatedEndpointIsPending,
+        error: aggregatedEndpointError,
+        mutate,
+    } = lapisClientHooks(lapisUrl).useAggregated();
 
-    const lapisParams = { fields: [fieldName], ...otherFields };
-
-    return function hook() {
-        const {
-            data,
-            isPending: aggregatedEndpointIsPending,
-            error: aggregatedEndpointError,
-            mutate,
-        } = lapisClientHooks(lapisUrl).useAggregated();
-
-        const {
-            data: lineageDefinition,
-            isLoading: definitionIsLoading,
-            error: definitionEndpointError,
-        } = lapisClientHooks(lapisUrl).useLineageDefinition(
-            {
-                params: {
-                    column: fieldName,
-                },
+    const {
+        data: lineageDefinition,
+        isInitialLoading: definitionIsLoading,
+        error: definitionEndpointError,
+    } = lapisClientHooks(lapisUrl).useLineageDefinition(
+        {
+            params: {
+                column: fieldName,
             },
-            {},
-        );
+        },
+        { enabled: optionsProvider.type === 'lineage' },
+    );
 
-        const unaggregatedCounts = new Map<string, number>();
+    const load = () => mutate(getLapisParams(fieldName, lapisSearchParameters));
 
-        // set initial counts
-        if (data?.data) {
-            data.data
-                .filter(
-                    (it) =>
-                        typeof it[fieldName] === 'string' ||
-                        typeof it[fieldName] === 'boolean' ||
-                        typeof it[fieldName] === 'number',
-                )
-                .forEach((it) => unaggregatedCounts.set(it[fieldName]!.toString(), it.count));
-        }
-
-        const options: Option[] = [];
-
-        if (lineageDefinition) {
-            const aggregatedCounts = aggregateCounts(lineageDefinition, unaggregatedCounts, includeSublineages);
-
-            // generate options
-            Object.keys(lineageDefinition).forEach((lineageName) => {
-                const count: number = aggregatedCounts.get(lineageName) ?? 0;
-                if (count === 0) {
-                    if (!includeZeroCounts) return;
-                }
-
-                const aliases = lineageDefinition[lineageName].aliases ?? [];
-                const label = showAlias && aliases.length > 0 ? aliases[0] : lineageName;
-                options.push({ option: label, value: lineageName, count });
-            });
-        }
-
-        options.sort((a, b) => (a.option.toLowerCase() < b.option.toLowerCase() ? -1 : 1));
-
-        const errors = [
-            aggregatedEndpointError && `aggregated endpoint: ${stringifyMaybeAxiosError(aggregatedEndpointError)}`,
-            definitionEndpointError &&
-                `lineage definition endpoint: ${stringifyMaybeAxiosError(definitionEndpointError)}`,
-        ].filter(Boolean);
+    if (optionsProvider.type === 'generic') {
+        const options: Option[] = (data?.data ?? [])
+            .filter(
+                (it) =>
+                    it[fieldName] === null ||
+                    typeof it[fieldName] === 'string' ||
+                    typeof it[fieldName] === 'boolean' ||
+                    typeof it[fieldName] === 'number',
+            )
+            .map((it) => ({
+                option: it[fieldName] === null ? '(blank)' : it[fieldName].toString(),
+                value: it[fieldName] === null ? NULL_QUERY_VALUE : it[fieldName].toString(),
+                count: it.count,
+            }))
+            .sort((a, b) =>
+                a.option.localeCompare(b.option, 'en', {
+                    numeric: true,
+                    sensitivity: 'base',
+                }),
+            );
 
         return {
             options,
-            isPending: aggregatedEndpointIsPending || definitionIsLoading,
-            error:
-                errors.length > 0
-                    ? `Error while loading lineage autocomplete options for field "${fieldName}" from ${lapisUrl}: ${errors.join('; ')}`
-                    : null,
-            load: () => mutate(lapisParams),
+            isPending: aggregatedEndpointIsPending,
+            error: aggregatedEndpointError
+                ? `Error while loading options for field "${fieldName}": ${stringifyMaybeAxiosError(aggregatedEndpointError)}`
+                : null,
+            load,
         };
+    }
+
+    const { includeSublineages, showAlias = false, includeZeroCounts = true } = optionsProvider;
+
+    const unaggregatedCounts = new Map<string, number>();
+
+    // set initial counts
+    if (data?.data) {
+        data.data
+            .filter(
+                (it) =>
+                    typeof it[fieldName] === 'string' ||
+                    typeof it[fieldName] === 'boolean' ||
+                    typeof it[fieldName] === 'number',
+            )
+            .forEach((it) => unaggregatedCounts.set(it[fieldName]!.toString(), it.count));
+    }
+
+    const options: Option[] = [];
+
+    if (lineageDefinition) {
+        const aggregatedCounts = aggregateCounts(lineageDefinition, unaggregatedCounts, includeSublineages);
+
+        // generate options
+        Object.keys(lineageDefinition).forEach((lineageName) => {
+            const count: number = aggregatedCounts.get(lineageName) ?? 0;
+            if (count === 0) {
+                if (!includeZeroCounts) return;
+            }
+
+            const aliases = lineageDefinition[lineageName].aliases ?? [];
+            const label = showAlias && aliases.length > 0 ? aliases[0] : lineageName;
+            options.push({ option: label, value: lineageName, count });
+        });
+    }
+
+    options.sort((a, b) => (a.option.toLowerCase() < b.option.toLowerCase() ? -1 : 1));
+
+    const errors = [
+        aggregatedEndpointError && `aggregated endpoint: ${stringifyMaybeAxiosError(aggregatedEndpointError)}`,
+        definitionEndpointError && `lineage definition endpoint: ${stringifyMaybeAxiosError(definitionEndpointError)}`,
+    ].filter(Boolean);
+
+    return {
+        options,
+        isPending: aggregatedEndpointIsPending || definitionIsLoading,
+        error:
+            errors.length > 0
+                ? `Error while loading lineage autocomplete options for field "${fieldName}" from ${lapisUrl}: ${errors.join('; ')}`
+                : null,
+        load,
     };
 };
-
-export const useOptionsProviderHook = (optionsProvider: OptionsProvider): AutocompleteOptionsHook =>
-    useMemo(() => {
-        switch (optionsProvider.type) {
-            case 'generic':
-                return createGenericOptionsHook(
-                    optionsProvider.lapisUrl,
-                    optionsProvider.fieldName,
-                    optionsProvider.lapisSearchParameters,
-                );
-            case 'lineage':
-                return createLineageOptionsHook(
-                    optionsProvider.lapisUrl,
-                    optionsProvider.fieldName,
-                    optionsProvider.lapisSearchParameters,
-                    optionsProvider.includeSublineages,
-                    optionsProvider.showAlias ?? false,
-                    optionsProvider.includeZeroCounts ?? true,
-                );
-        }
-    }, [optionsProvider]);

@@ -37,9 +37,15 @@ vi.mock('../../clientLogger.ts', () => ({
 }));
 
 const mockUseAggregated = vi.fn();
+const mockUseLineageDefinition = vi.fn().mockReturnValue({
+    data: undefined,
+    isInitialLoading: false,
+    error: null,
+});
 const mockUseDetails = vi.fn();
 (lapisClientHooks as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
     useAggregated: mockUseAggregated,
+    useLineageDefinition: mockUseLineageDefinition,
     useDetails: mockUseDetails,
 });
 
