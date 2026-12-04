@@ -1,6 +1,6 @@
 import { type InputHTMLAttributes, useEffect, useMemo, useState, forwardRef } from 'react';
 
-import { useOptionsProviderHook, type OptionsProvider } from './AutoCompleteOptions.ts';
+import { useAutocompleteOptions, type OptionsProvider } from './AutoCompleteOptions.ts';
 import { TextField } from './TextField.tsx';
 import { getClientLogger } from '../../../clientLogger.ts';
 import { type GroupedMetadataFilter, type MetadataFilter, type SetSomeFieldValues } from '../../../types/config.ts';
@@ -53,8 +53,7 @@ export const SingleChoiceAutoCompleteField = ({
 }: SingleChoiceAutoCompleteFieldProps) => {
     const [query, setQuery] = useState('');
 
-    const hook = useOptionsProviderHook(optionsProvider);
-    const { options, isPending: isOptionListPending, error, load } = hook();
+    const { options, isPending: isOptionListPending, error, load } = useAutocompleteOptions(optionsProvider);
 
     useEffect(() => {
         if (error) {
