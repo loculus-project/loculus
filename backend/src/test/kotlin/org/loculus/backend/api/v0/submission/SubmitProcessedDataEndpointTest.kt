@@ -107,7 +107,7 @@ class SubmitProcessedDataEndpointTest(
             PreparedProcessedData.successfullyProcessed(accession = accessions.first()),
             PreparedProcessedData.successfullyProcessed(accession = accessions.first()),
         )
-            .andExpect(status().isUnprocessableEntity)
+            .andExpect(status().isUnprocessableContent)
             .andExpect(jsonPath("\$.detail").value(containsString("duplicate accession version")))
 
         convenienceClient.getSequenceEntry(accession = accessions.first(), version = 1)
@@ -123,7 +123,7 @@ class SubmitProcessedDataEndpointTest(
             PreparedProcessedData.successfullyProcessed(accession = accessions[1]),
             PreparedProcessedData.successfullyProcessed(accession = accessions.first()),
         )
-            .andExpect(status().isUnprocessableEntity)
+            .andExpect(status().isUnprocessableContent)
             .andExpect(jsonPath("\$.detail").value(containsString("duplicate accession version")))
 
         convenienceClient.getSequenceEntry(accession = accessions.first(), version = 1)
@@ -674,7 +674,7 @@ class SubmitProcessedDataEndpointTest(
                     "$.detail",
                     allOf(
                         containsString("No file uploaded"),
-                        containsString(fileIdAndUrl.fileId.toString()),
+                        containsString(fileIdAndUrl.fileId),
                     ),
                 ),
             )

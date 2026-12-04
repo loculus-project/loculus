@@ -128,7 +128,7 @@ class SubmitEndpointFileSharingTest(
                 ).value(
                     allOf(
                         containsString("do not exist"),
-                        containsString(randomId.toString()),
+                        containsString(randomId),
                     ),
                 ),
             )
@@ -233,7 +233,7 @@ class SubmitEndpointFileSharingTest(
             .andExpect(
                 jsonPath(
                     "\$.detail",
-                ).value(allOf(containsString("No file uploaded"), containsString(fileIds[0].toString()))),
+                ).value(allOf(containsString("No file uploaded"), containsString(fileIds[0]))),
             )
     }
 }
