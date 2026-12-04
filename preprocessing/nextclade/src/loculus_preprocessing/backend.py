@@ -120,6 +120,9 @@ def parse_ndjson(ndjson_data: str, config: Config) -> Sequence[UnprocessedEntry]
                 insdc_ingest_group_id=config.insdc_ingest_group_id,
                 processing_attempt_id=json_object["processingAttemptId"],
                 lease_until=json_object["leaseUntil"],
+                allowed_ncbi_accessions=config._ncbi_accession_allow_list.get(
+                    json_object["accession"], frozenset()
+                ),
             ),
             metadata=json_object["data"]["metadata"],
             unalignedNucleotideSequences=trimmed_unaligned_nucleotide_sequences

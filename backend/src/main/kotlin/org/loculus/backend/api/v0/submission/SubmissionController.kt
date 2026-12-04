@@ -18,6 +18,7 @@ import org.loculus.backend.api.LoculusCustomHeaders.X_TOTAL_RECORDS
 import org.loculus.backend.auth.AuthenticatedUser
 import org.loculus.backend.auth.HiddenParam
 import org.loculus.backend.config.BackendConfig
+import org.loculus.backend.errors.BadRequestException
 import org.loculus.backend.errors.UnprocessableEntityException
 import org.loculus.backend.log.ORGANISM_MDC_KEY
 import org.loculus.backend.log.REQUEST_ID_MDC_KEY
@@ -583,13 +584,16 @@ open class SubmissionController(
         @HiddenParam authenticatedUser: AuthenticatedUser,
         @RequestBody body: GetSubmittedDataRequest,
     ): ResponseEntity<StreamingResponseBody> {
+        if (body.accessionVersionsFilter.isEmpty()) {
+            throw BadRequestException("accessionVersionsFilter must not be empty.")
+        }
         groupManagementPreconditionValidator.validateUserIsAllowedToModifyGroup(body.groupId, authenticatedUser)
 
         val entryCount = transaction {
             submissionDatabaseService.countSubmittedDataDownloadEntries(
                 organism,
                 body.groupId,
-                body.accessionsFilter,
+                body.accessionVersionsFilter,
             )
         }
 
@@ -634,7 +638,7 @@ open class SubmissionController(
                                 val data = submissionDatabaseService.streamSubmittedDataDownload(
                                     organism,
                                     body.groupId,
-                                    body.accessionsFilter,
+                                    body.accessionVersionsFilter,
                                 ).toList()
 
                                 // metadataIds: unique ids in the same order as the original submission ids.

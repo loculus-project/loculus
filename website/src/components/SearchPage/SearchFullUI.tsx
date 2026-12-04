@@ -1,4 +1,3 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Button } from '../common/Button';
@@ -40,6 +39,7 @@ import { ActiveFilters } from '../common/ActiveFilters.tsx';
 import ErrorBox from '../common/ErrorBox.tsx';
 import ErrorContactMessage from '../common/ErrorContactMessage.tsx';
 import { Spinner } from '../common/Spinner';
+import { withQueryProvider } from '../common/withQueryProvider.tsx';
 
 export interface InnerSearchFullUIProps {
     accessToken?: string;
@@ -453,12 +453,4 @@ const InnerSearchFullUI = ({
     );
 };
 
-export const SearchFullUI = (props: InnerSearchFullUIProps) => {
-    const queryClient = new QueryClient();
-
-    return (
-        <QueryClientProvider client={queryClient}>
-            <InnerSearchFullUI {...props} />
-        </QueryClientProvider>
-    );
-};
+export const SearchFullUI = withQueryProvider(InnerSearchFullUI);

@@ -2,13 +2,22 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    cooldown:
+      default-days: 10
     schedule:
       interval: weekly
     ignore:
       - dependency-name: "dtolnay/rust-toolchain"
         # See https://github.com/loculus-project/loculus/pull/6516#issuecomment-4564199837
+    groups:
+      minorAndPatch:
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: npm
     directory: website/
+    cooldown:
+      default-days: 10
     schedule:
       interval: weekly
     ignore:
@@ -17,7 +26,6 @@ updates:
         # see https://github.com/loculus-project/loculus/issues/3295
         versions: [">=5.0.0"]
       - dependency-name: "@mui/material" #https://github.com/loculus-project/loculus/issues/1548
-      - dependency-name: "change-case"
       - dependency-name: "@types/node"
         versions: [">=23"] # Increase when we update node version in .nvmrc
       - dependency-name: "zod"
@@ -31,28 +39,28 @@ updates:
       - dependency-name: "@types/react-dom"
         versions: [">=19.0.0"] #https://github.com/loculus-project/loculus/issues/3452
     groups:
-      minor:
+      minorAndPatch:
         update-types:
           - "minor"
-      patch:
-        update-types:
           - "patch"
   - package-ecosystem: gradle
     directory: backend/
+    cooldown:
+      default-days: 10
     schedule:
       interval: weekly
     ignore:
       - dependency-name: "org.springdoc:springdoc-openapi-starter-webmvc-ui"
         versions: [">=3.2.1"] # needs Jackson 3, see https://github.com/loculus-project/loculus/issues/5753
     groups:
-      minor:
+      minorAndPatch:
         update-types:
           - "minor"
-      patch:
-        update-types:
           - "patch"
   - package-ecosystem: npm
     directory: keycloak/keycloakify
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     ignore:
@@ -71,15 +79,26 @@ updates:
           - "patch"
   - package-ecosystem: docker
     directories:
-      - website
-      - backend
-      - keycloak/keycloakify
-      - preprocessing/nextclade
-      - preprocessing/dummy
-      - ingest
-      - kubernetes/config-processor
-      - kubernetes/loculus
-      - kubernetes/loculus/templates
+      - "/**/*"
+    cooldown:
+      default-days: 10
+    schedule:
+      interval: weekly
+    ignore:
+      # Pinned to what upstream requires, see the dtolnay/rust-toolchain ignore above
+      - dependency-name: "rust"
+      # Only use LTS, see https://github.com/loculus-project/loculus/issues/7989
+      - dependency-name: "eclipse-temurin"
+        versions: [">= 26, < 29"]
+    groups:
+      minorAndPatch:
+        update-types:
+          - "minor"
+          - "patch"
+  - package-ecosystem: npm
+    directory: integration-tests/
+    cooldown:
+      default-days: 10
     schedule:
       interval: weekly
     groups:
@@ -88,9 +107,13 @@ updates:
           - "minor"
           - "patch"
   - package-ecosystem: npm
-    directory: integration-tests/
+    directory: docs/
+    cooldown:
+      default-days: 10
+    # Low churn, so monthly; on the 15th to stay apart from the other monthly entries (1st)
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 6 15 * *"
     groups:
       minorAndPatch:
         update-types:
@@ -98,30 +121,30 @@ updates:
           - "patch"
   - package-ecosystem: conda
     directory: preprocessing/nextclade
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     ignore:
       - dependency-name: "nextclade"  # https://github.com/loculus-project/loculus/issues/7784
     groups:
-      minorAndPatch:
-        update-types:
-          - "minor"
-          - "patch"
-  - package-ecosystem: pip
-    directory: preprocessing/nextclade
-    schedule:
-      interval: monthly
-    groups:
+      typeshed:
+        patterns:
+          - "types-*"
       minorAndPatch:
         update-types:
           - "minor"
           - "patch"
   - package-ecosystem: conda
     directory: ingest
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     ignore:
       - dependency-name: "nextclade"  # https://github.com/loculus-project/loculus/issues/7784
+      - dependency-name: "python"
+        versions: [">=3.15"] # https://github.com/loculus-project/loculus/issues/7997
     groups:
       minorAndPatch:
         update-types:
@@ -129,6 +152,8 @@ updates:
           - "patch"
   - package-ecosystem: pip
     directory: cli
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     groups:
@@ -138,6 +163,8 @@ updates:
           - "patch"
   - package-ecosystem: pip
     directory: ena-submission
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     groups:
@@ -147,17 +174,28 @@ updates:
           - "patch"
   - package-ecosystem: conda
     directory: ena-submission
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     groups:
+      typeshed:
+        patterns:
+          - "types-*"
       minorAndPatch:
         update-types:
           - "minor"
           - "patch"
   - package-ecosystem: conda
     directory: raw-reads-processing
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
+    ignore:
+      # Only use LTS, see https://github.com/loculus-project/loculus/issues/7989
+      - dependency-name: "openjdk"
+        versions: [">= 26, < 29"]
     groups:
       minorAndPatch:
         update-types:
@@ -165,6 +203,17 @@ updates:
           - "patch"
   - package-ecosystem: conda
     directory: taxonomy/taxonomy_service
+    cooldown:
+      default-days: 10
+    schedule:
+      interval: monthly
+    groups:
+      minorAndPatch:
+        update-types:
+          - "minor"
+          - "patch"
+  - package-ecosystem: conda
+    directory: taxonomy/ncbi_tax_download
     schedule:
       interval: monthly
     groups:
@@ -174,6 +223,8 @@ updates:
           - "patch"
   - package-ecosystem: pip
     directory: loculus-silo
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     groups:
@@ -181,3 +232,7 @@ updates:
         update-types:
           - "minor"
           - "patch"
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: monthly

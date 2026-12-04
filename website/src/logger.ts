@@ -9,9 +9,11 @@ const getLogger = (): Logger => {
         const transports: winston.transport[] = [];
 
         if (logPath !== undefined) {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- winston types its transports as interfaces with construct signatures
             transports.push(new winston.transports.File({ filename: serverLogFile }));
         }
 
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- winston types its transports as interfaces with construct signatures
         transports.push(new winston.transports.Console());
         _logger = winston.createLogger({
             level: import.meta.env.LOG_LEVEL ?? 'info',

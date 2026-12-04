@@ -17,6 +17,6 @@ These wrappers automatically disable components until client-side hydration is c
 
 ## Updating Conda Environment Dependencies
 
-Conda dependencies in `environment.yml` files are not automatically updated by dependabot.
-The `maintenance-scripts/` folder contains utilities to help update conda environment versions.
+Dependabot updates the conda `environment.yml`/`environment.yaml` files (see `.github/dependabot.yml`).
+The `maintenance-scripts/` folder contains utilities to check conda environment versions by hand.
 

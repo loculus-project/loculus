@@ -388,9 +388,11 @@ data class GetSubmittedDataRequest(
     )
     val groupId: Int,
     @Schema(
-        description = "Filter by specific accessions. If not provided, all accessions for the group are returned.",
+        description = "Required, non-empty list of accession versions to download. Exactly these versions " +
+            "are returned (if they belong to the group, are released and are not revocations), " +
+            "even if a newer version exists.",
     )
-    val accessionsFilter: List<Accession>? = null,
+    val accessionVersionsFilter: List<AccessionVersion>,
 )
 
 data class SubmittedDataDownloadEntry(

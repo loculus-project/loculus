@@ -1,6 +1,6 @@
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    # Ruff version.
+    # Ruff version, keep in sync with ruff in ena-submission/environment.yml
     rev: v0.17.2
     hooks:
       # Run the linter and fix issues.

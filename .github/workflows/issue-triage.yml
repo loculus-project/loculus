@@ -23,6 +23,7 @@ jobs:
           fetch-depth: 1
 
       - name: Run Claude Code for Issue Triage
+        id: triage
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -30,7 +31,7 @@ jobs:
           prompt: |
             You're an issue triage assistant for the Loculus project. Your tasks are to:
             1. Analyze the issue and apply appropriate component labels
-            2. Apply exactly one priority label (P0, P1, P2 or P3) if those labels exist and the issue does not already have one
+            2. Choose a priority (Low, Medium, High or Urgent) and return it as your structured output
             3. Search for duplicate issues and comment if found
 
             Issue Information:
@@ -46,14 +47,15 @@ jobs:
             - `deployment` - Issues related to Kubernetes deployment/infrastructure (kubernetes/ directory)
             - `ingest` - Issues related to data ingestion (ingest/ directory)
 
-            PRIORITY LABELS TO USE:
-            Apply exactly ONE of the following priority labels to each issue, if these labels exist in the repository and the issue does not already have one:
-            - `P0` - Critical: needs fixing within the next 2 days (e.g. production outage, data loss or corruption, security vulnerability, submissions or releases broken for all users)
-            - `P1` - High: should be addressed within roughly the next 2 weeks (e.g. important functionality broken or badly degraded for many users, with no reasonable workaround)
-            - `P2` - Medium: should be addressed this month (e.g. bugs with a workaround, or clearly valuable features and improvements)
-            - `P3` - Low: as and when we can (e.g. minor bugs, cosmetic issues, nice-to-haves, refactoring, speculative ideas)
-            Pick conservatively: when torn between two levels, choose the lower priority (higher number). Reserve `P0` for issues that are clearly urgent from the issue content.
-            Do not apply any other priority-style labels (such as `high_priority` or `Low priority`); those are set manually by maintainers.
+            PRIORITY:
+            Priority is recorded in the issue's "Priority" field, not in labels. Choose exactly ONE of these values:
+            - `Urgent` - needs fixing within the next 2 days (e.g. production outage, data loss or corruption, security vulnerability, submissions or releases broken for all users)
+            - `High` - should be addressed within roughly the next 2 weeks (e.g. important functionality broken or badly degraded for many users, with no reasonable workaround)
+            - `Medium` - should be addressed this month (e.g. bugs with a workaround, or clearly valuable features and improvements)
+            - `Low` - as and when we can (e.g. minor bugs, cosmetic issues, nice-to-haves, refactoring, speculative ideas)
+            Pick conservatively: when torn between two levels, choose the lower one. Reserve `Urgent` for issues that are clearly urgent from the issue content.
+            Return the chosen value as `priority` in your structured output. Do not try to set the field yourself; a later workflow step does that (and keeps any priority a maintainer has already set).
+            Do not apply any priority-style labels (such as `P0`-`P3`, `high_priority` or `Low priority`).
 
             TASK STEPS:
 
@@ -61,7 +63,7 @@ jobs:
                Run: `gh label list --limit 200`
 
             2. Get the issue details using: `gh issue view ${{ github.event.issue.number }}`
-               - Note any labels already set on the issue (shown in the `labels:` field), in particular any existing priority label (P0, P1, P2 or P3)
+               - Note any labels already set on the issue (shown in the `labels:` field)
 
             3. Analyze the issue content to determine:
                - Which component(s) are affected based on:
@@ -70,7 +72,7 @@ jobs:
                  - Feature areas described (UI issues -> website, API issues -> backend, etc.)
                  - Error messages or stack traces that indicate the component
                - The type of issue (bug, feature request, question, etc.)
-               - The priority (P0-P3) according to the rubric above, considering severity, how many users are affected and whether a workaround exists
+               - The priority (Low, Medium, High or Urgent) according to the rubric above, considering severity, how many users are affected and whether a workaround exists
 
             4. Search for potential duplicate issues:
                - Run: `gh issue list --state open --limit 50` to see recent open issues
@@ -83,13 +85,7 @@ jobs:
                - Only apply labels that exist in the repository
                - If no component is clearly identifiable, do not apply component labels
 
-            6. Apply the priority label in a separate command:
-               - If the issue already has a priority label (P0, P1, P2 or P3), skip this step and keep the existing one
-               - Otherwise run: `gh issue edit ${{ github.event.issue.number }} --add-label "P2"` (replace P2 with the chosen priority)
-               - Apply exactly one priority label, never more than one
-               - If the priority labels do not exist in the repository, skip this step
-
-            7. If potential duplicates are found:
+            6. If potential duplicates are found:
                - Post a helpful comment using: `gh issue comment ${{ github.event.issue.number }} --body "message"`
                - Format: "This issue may be related to existing issues: #X, #Y. Please check if your issue is already being tracked."
                - Only comment if you find genuinely similar issues (not just any issue with a common word)
@@ -97,13 +93,72 @@ jobs:
             IMPORTANT GUIDELINES:
             - Be thorough in your analysis
             - Only apply labels that exist in the repository
-            - Apply exactly one priority label (P0-P3) if those labels exist and the issue does not already have one; when unsure, pick the lower priority
+            - Always return exactly one priority (Low, Medium, High or Urgent) in your structured output; when unsure, pick the lower priority
             - When in doubt about duplicates, err on the side of not commenting
             - Keep duplicate comments brief and helpful
 
           claude_args: |
             --allowedTools "Bash(gh issue:*),Bash(gh label list:*)"
             --model sonnet
+            --json-schema '{"type":"object","properties":{"priority":{"type":"string","enum":["Low","Medium","High","Urgent"]}},"required":["priority"],"additionalProperties":false}'
+
+      - name: Set Priority field
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STRUCTURED_OUTPUT: ${{ steps.triage.outputs.structured_output }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+
+          PRIORITY=$(jq -r '.priority // empty' <<<"$STRUCTURED_OUTPUT")
+          case "$PRIORITY" in
+            Low|Medium|High|Urgent) ;;
+            *) echo "::error::Triage returned no valid priority (got '$PRIORITY')"; exit 1 ;;
+          esac
+
+          DATA=$(gh api graphql \
+            -f owner="$OWNER" -f repo="$REPO" -F number="$ISSUE_NUMBER" \
+            -f query='
+              query($owner: String!, $repo: String!, $number: Int!) {
+                repository(owner: $owner, name: $repo) {
+                  issueFields(first: 50) {
+                    nodes { ... on IssueFieldSingleSelect { id name options { id name } } }
+                  }
+                  issue(number: $number) {
+                    id
+                    issueFieldValues(first: 50) {
+                      nodes { ... on IssueFieldSingleSelectValue { name field { ... on IssueFieldSingleSelect { name } } } }
+                    }
+                  }
+                }
+              }')
+
+          FIELD_ID=$(jq -r '.data.repository.issueFields.nodes[] | select(.name == "Priority") | .id' <<<"$DATA")
+          OPTION_ID=$(jq -r --arg p "$PRIORITY" '.data.repository.issueFields.nodes[] | select(.name == "Priority") | .options[] | select(.name == $p) | .id' <<<"$DATA")
+          ISSUE_ID=$(jq -r '.data.repository.issue.id' <<<"$DATA")
+          EXISTING=$(jq -r '.data.repository.issue.issueFieldValues.nodes[] | select(.field.name == "Priority") | .name' <<<"$DATA")
+
+          if [ -z "$FIELD_ID" ] || [ -z "$OPTION_ID" ]; then
+            echo "::error::Could not find the Priority issue field with option '$PRIORITY'"
+            exit 1
+          fi
+
+          if [ -n "$EXISTING" ]; then
+            echo "Issue #$ISSUE_NUMBER already has Priority '$EXISTING'; leaving it unchanged (triage suggested '$PRIORITY')"
+            exit 0
+          fi
+
+          gh api graphql \
+            -f issueId="$ISSUE_ID" -f fieldId="$FIELD_ID" -f optionId="$OPTION_ID" \
+            -f query='
+              mutation($issueId: ID!, $fieldId: ID!, $optionId: ID!) {
+                setIssueFieldValue(input: {issueId: $issueId, issueFields: [{fieldId: $fieldId, singleSelectOptionId: $optionId}]}) {
+                  issue { number }
+                }
+              }' >/dev/null
+          echo "Set Priority '$PRIORITY' on issue #$ISSUE_NUMBER"
 
   label-pr:
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
