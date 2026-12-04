@@ -140,10 +140,15 @@ const FileSizeComponent: React.FC<{ url: string }> = ({ url }) => {
     const [fileSize, setFileSize] = useState<number | null>(null);
 
     useEffect(() => {
-        void fetch(url, { method: 'HEAD', redirect: 'follow' }).then((response) => {
-            const contentLength = response.headers.get('Content-Length');
-            setFileSize(Number.parseInt(contentLength!));
-        });
+        const controller = new AbortController();
+        setFileSize(null);
+        fetch(url, { method: 'HEAD', redirect: 'follow', signal: controller.signal })
+            .then((response) => {
+                const size = Number.parseInt(response.headers.get('Content-Length') ?? '', 10);
+                if (response.ok && !Number.isNaN(size)) setFileSize(size);
+            })
+            .catch(() => {});
+        return () => controller.abort();
     }, [url]);
 
     if (fileSize === null) {
