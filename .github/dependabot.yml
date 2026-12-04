@@ -27,7 +27,7 @@ updates:
         versions: [">=5.0.0"]
       - dependency-name: "@mui/material" #https://github.com/loculus-project/loculus/issues/1548
       - dependency-name: "@types/node"
-        versions: [">=23"] # Increase when we update node version in .nvmrc
+        versions: [">=27"] # Increase when we update node version in .nvmrc
       - dependency-name: "zod"
         versions: [">=4.0.0"] #https://github.com/loculus-project/loculus/issues/3295
       - dependency-name: "react"
@@ -101,6 +101,9 @@ updates:
       default-days: 10
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "@types/node"
+        versions: [">=27"] # Increase when we update node version in .nvmrc
     groups:
       minorAndPatch:
         update-types:
