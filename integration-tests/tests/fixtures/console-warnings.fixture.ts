@@ -1,4 +1,4 @@
-import { ConsoleMessage, expect, type TestInfo } from '@playwright/test';
+import { ConsoleMessage, expect, type Response, type TestInfo } from '@playwright/test';
 import { test as base } from './browser-crash.fixture';
 
 /** Permits console errors containing `description` for the rest of the test. */
@@ -7,6 +7,17 @@ export const allowConsoleError = (test: { info: () => TestInfo }, description: s
 
 export const test = base.extend({
     page: async ({ page, browserName }, use, testInfo) => {
+        const failedResponses: { url: string; line: string }[] = [];
+        const handleResponse = (response: Response) => {
+            if (response.status() >= 400) {
+                const contentType = response.headers()['content-type'];
+                failedResponses.push({
+                    url: response.url(),
+                    line: `${new Date().toISOString()} ${response.request().method()} ${response.url()} -> ${response.status()} (content-type: ${contentType ?? '-'})`,
+                });
+            }
+        };
+
         const handleConsole = (msg: ConsoleMessage) => {
             if (msg.type() === 'warning' || msg.type() === 'error') {
                 const messageText = msg.text();
@@ -31,12 +42,24 @@ export const test = base.extend({
                     );
 
                 if (!isHarmless && browserName === 'chromium') {
-                    expect(false, `Unexpected console ${msg.type()}: ${messageText}`).toBe(true);
+                    // For "Failed to load resource", the location is the URL of the failed request
+                    const source = msg.location().url;
+                    const details = [
+                        `Unexpected console ${msg.type()}: ${messageText}`,
+                        `  source: ${source || '(none)'}`,
+                        `  page: ${page.url()}`,
+                        ...failedResponses
+                            .filter(({ url }) => url === source)
+                            .map(({ line }) => `  failed response: ${line}`),
+                    ];
+                    expect(false, details.join('\n')).toBe(true);
                 }
             }
         };
+        page.on('response', handleResponse);
         page.on('console', handleConsole);
         await use(page);
         page.off('console', handleConsole);
+        page.off('response', handleResponse);
     },
 });
