@@ -2116,6 +2116,12 @@
           "description": "Number of threads for HTTP connections in SILO API",
           "default": 16,
           "minimum": 1
+        },
+        "disableCoreDumps": {
+          "groups": ["silo"],
+          "type": "boolean",
+          "description": "If true, SILO runs with a core dump size limit of 0, so a crash restarts without writing a core dump",
+          "default": false
         }
       },
       "additionalProperties": false
