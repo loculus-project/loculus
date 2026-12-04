@@ -40,6 +40,7 @@ const mockUseAggregated = vi.fn();
 const mockUseDetails = vi.fn();
 (lapisClientHooks as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
     useAggregated: mockUseAggregated,
+    useLineageDefinition: () => ({ data: undefined, isInitialLoading: false, error: null }),
     useDetails: mockUseDetails,
 });
 

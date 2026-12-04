@@ -54,7 +54,7 @@ describe('HierarchicalField - lineage mode', () => {
                 },
             },
             /* eslint-enable @typescript-eslint/naming-convention */
-            isLoading: false,
+            isInitialLoading: false,
             error: null,
             mutate: vi.fn(),
         });
@@ -272,7 +272,7 @@ describe('HierarchicalField - default mode', () => {
                 },
             },
             /* eslint-enable @typescript-eslint/naming-convention */
-            isLoading: false,
+            isInitialLoading: false,
             error: null,
             mutate: vi.fn(),
         });

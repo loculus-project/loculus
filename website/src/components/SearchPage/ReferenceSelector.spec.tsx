@@ -23,6 +23,7 @@ const mockUseAggregated = vi.fn();
 // eslint-disable-next-line @typescript-eslint/no-unsafe-call
 lapisClientHooks.mockReturnValue({
     useAggregated: mockUseAggregated,
+    useLineageDefinition: () => ({ data: undefined, isInitialLoading: false, error: null }),
 });
 
 const referenceIdentifierField = 'genotype';

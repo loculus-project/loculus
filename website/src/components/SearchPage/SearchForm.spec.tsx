@@ -32,6 +32,7 @@ const mockUseAggregated = vi.fn().mockReturnValue({
 // eslint-disable-next-line @typescript-eslint/no-unsafe-call
 lapisClientHooks.mockReturnValue({
     useAggregated: mockUseAggregated,
+    useLineageDefinition: () => ({ data: undefined, isInitialLoading: false, error: null }),
 });
 
 global.ResizeObserver = class FakeResizeObserver implements ResizeObserver {
