@@ -287,7 +287,10 @@ function getAccessionInputField(): InputField {
 
 /** The input fields with the type of the metadata field of the same name, for the submission preflight. */
 export function getPreflightFields(organism: string, action: 'submit' | 'revise') {
-    return getOrderedTemplateInputFields(organism, action).map(({ isTemplateField: _, ...field }) => field);
+    const fields = getOrderedTemplateInputFields(organism, action).map(({ isTemplateField: _, ...field }) => field);
+    // Configs rendered by a chart that sets inputType don't need the output type as a guess
+    const hasInputTypes = fields.some((field) => field.inputType !== undefined);
+    return hasInputTypes ? fields.map(({ metadataType: _, ...field }) => field) : fields;
 }
 
 export function getSubmissionIdInputFields(schema: Schema): InputField[] {

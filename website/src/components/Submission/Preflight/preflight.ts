@@ -288,7 +288,8 @@ function checkValue(
         return;
     }
 
-    switch (field.metadataType) {
+    // inputType comes from the preprocessing function; the output type is the fallback for configs without it
+    switch (field.inputType ?? field.metadataType) {
         case 'date':
             checkDate(field.name, value, entry, now, issues);
             return;

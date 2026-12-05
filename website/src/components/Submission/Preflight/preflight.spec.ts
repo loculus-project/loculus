@@ -5,7 +5,14 @@ import { runPreflight, type PreflightField, type PreflightInput } from './prefli
 
 const fields: PreflightField[] = [
     { name: 'id', displayName: 'ID', required: true, noEdit: true },
-    { name: 'sampleCollectionDate', displayName: 'Collection date', required: true, metadataType: 'date' },
+    // As in the chart: the output field is a string, preprocessing parses the input as a date
+    {
+        name: 'sampleCollectionDate',
+        displayName: 'Collection date',
+        required: true,
+        metadataType: 'string',
+        inputType: 'date',
+    },
     {
         name: 'geoLocCountry',
         displayName: 'Country',
