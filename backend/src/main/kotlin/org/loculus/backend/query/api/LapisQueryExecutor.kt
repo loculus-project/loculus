@@ -81,14 +81,6 @@ class LapisQueryExecutor(
 
     // ---------------- tables ----------------
 
-    private fun tableBody(table: Table, request: QueryRequest, info: () -> LapisInfo) =
-        LapisBody(tableContentType(request.dataFormat), request.dataFormat.extension, buffered = true) { out ->
-            val writer = tableWriter(request.dataFormat, table.shape, out, envelope = !request.downloadAsFile, info)
-            writer.start()
-            table.rows.forEach(writer::row)
-            writer.finish()
-        }
-
     private fun details(
         organism: String,
         schema: QuerySchema,
@@ -240,6 +232,14 @@ class LapisQueryExecutor(
                 "Data format ${format.name.lowercase()} is not supported for this endpoint",
             )
         }
+
+        fun tableBody(table: Table, request: QueryRequest, info: () -> LapisInfo) =
+            LapisBody(tableContentType(request.dataFormat), request.dataFormat.extension, buffered = true) { out ->
+                val writer = tableWriter(request.dataFormat, table.shape, out, envelope = !request.downloadAsFile, info)
+                writer.start()
+                table.rows.forEach(writer::row)
+                writer.finish()
+            }
 
         fun aggregated(request: QueryRequest, groups: List<AggregatedRow>): Table {
             val columns = listOf("count") + request.fields
