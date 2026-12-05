@@ -68,7 +68,7 @@ test.describe('Submission flow', () => {
         await page.waitForSelector('text="NC_005302.1"'); // reference
     });
 
-    test('basic form submission flow works', { tag: '@seed' }, async ({ page, groupId }) => {
+    test('basic form submission flow works', async ({ page, groupId }) => {
         test.setTimeout(120_000);
         void groupId;
         const submissionPage = new SingleSequenceSubmissionPage(page);

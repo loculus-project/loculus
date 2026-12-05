@@ -36,133 +36,134 @@ const THIRD_REVISION_SEQUENCE = (() => {
     return withSnp.slice(0, DELETION_START) + withSnp.slice(DELETION_START + 3);
 })();
 
-test.describe('Sequence version banners', { tag: '@seed' }, () => {
-    test('shows correct banners for revoked, revocation, deprecated, and revised entries', async ({
-        page,
-        groupId,
-    }) => {
-        test.setTimeout(420_000);
-        void groupId;
+test.describe('Sequence version banners', () => {
+    test(
+        'shows correct banners for revoked, revocation, deprecated, and revised entries',
+        { tag: '@seed' },
+        async ({ page, groupId }) => {
+            test.setTimeout(420_000);
+            void groupId;
 
-        const uuid = randomUUID();
-        const submissionPage = new SingleSequenceSubmissionPage(page);
-        const search = new SearchPage(page);
+            const uuid = randomUUID();
+            const submissionPage = new SingleSequenceSubmissionPage(page);
+            const search = new SearchPage(page);
 
-        // Submit two sequences - one to revise, one to revoke
-        await page.goto('/');
-        await submissionPage.completeSubmission(
-            {
-                submissionId: 'to-revise',
-                collectionCountry: 'France',
-                collectionDate: '2023-01-01',
-                authorAffiliations: uuid,
-            },
-            { main: TEST_SEQUENCE },
-        );
+            // Submit two sequences - one to revise, one to revoke
+            await page.goto('/');
+            await submissionPage.completeSubmission(
+                {
+                    submissionId: 'to-revise',
+                    collectionCountry: 'France',
+                    collectionDate: '2023-01-01',
+                    authorAffiliations: uuid,
+                },
+                { main: TEST_SEQUENCE },
+            );
 
-        await page.goto('/');
-        const reviewPage = await submissionPage.completeSubmission(
-            {
-                submissionId: 'to-revoke',
-                collectionCountry: 'Germany',
-                collectionDate: '2023-01-02',
-                authorAffiliations: uuid,
-            },
-            { main: TEST_SEQUENCE },
-        );
+            await page.goto('/');
+            const reviewPage = await submissionPage.completeSubmission(
+                {
+                    submissionId: 'to-revoke',
+                    collectionCountry: 'Germany',
+                    collectionDate: '2023-01-02',
+                    authorAffiliations: uuid,
+                },
+                { main: TEST_SEQUENCE },
+            );
 
-        // Release both sequences
-        await reviewPage.waitForZeroProcessing();
-        await reviewPage.releaseAndGoToReleasedSequences();
+            // Release both sequences
+            await reviewPage.waitForZeroProcessing();
+            await reviewPage.releaseAndGoToReleasedSequences();
 
-        // Wait for sequences to appear in search
-        await reloadUntilVisible(page, page.getByText('Search returned 2 sequences'));
+            // Wait for sequences to appear in search
+            await reloadUntilVisible(page, page.getByText('Search returned 2 sequences'));
 
-        // Find and revise the France sequence
-        await search.ebolaSudan();
-        await search.enableSearchFields('Author affiliations');
-        await search.fill('Author affiliations', uuid);
-        await search.select('Collection country', 'France');
+            // Find and revise the France sequence
+            await search.ebolaSudan();
+            await search.enableSearchFields('Author affiliations');
+            await search.fill('Author affiliations', uuid);
+            await search.select('Collection country', 'France');
 
-        // Get the accession of the sequence to revise
-        const { accession: toReviseAccession } = await search.getUniqueAccessionVersion();
+            // Get the accession of the sequence to revise
+            const { accession: toReviseAccession } = await search.getUniqueAccessionVersion();
 
-        // Click on the sequence and revise it
-        await page.getByRole('cell', { name: 'France' }).click();
-        await search.reviseSequence();
-        await page.getByLabel('Collection date').fill('2023-06-15');
-        await page.getByRole('button', { name: /proceed to Approval/ }).click();
-        await page.getByRole('button', { name: 'Confirm' }).click();
-        await expect(page.getByText('Review pending submissions')).toBeVisible();
+            // Click on the sequence and revise it
+            await page.getByRole('cell', { name: 'France' }).click();
+            await search.reviseSequence();
+            await page.getByLabel('Collection date').fill('2023-06-15');
+            await page.getByRole('button', { name: /proceed to Approval/ }).click();
+            await page.getByRole('button', { name: 'Confirm' }).click();
+            await expect(page.getByText('Review pending submissions')).toBeVisible();
 
-        // Find and revoke the Germany sequence
-        await search.ebolaSudan();
-        await search.enableSearchFields('Author affiliations');
-        await search.fill('Author affiliations', uuid);
-        await search.select('Collection country', 'Germany');
+            // Find and revoke the Germany sequence
+            await search.ebolaSudan();
+            await search.enableSearchFields('Author affiliations');
+            await search.fill('Author affiliations', uuid);
+            await search.select('Collection country', 'Germany');
 
-        // Get the accession of the sequence to revoke
-        const { accession: toRevokeAccession } = await search.getUniqueAccessionVersion();
+            // Get the accession of the sequence to revoke
+            const { accession: toRevokeAccession } = await search.getUniqueAccessionVersion();
 
-        // Click on the sequence and revoke it (auto-approves on confirmation)
-        await page.getByRole('cell', { name: 'Germany' }).click();
-        await search.revokeSequence();
+            // Click on the sequence and revoke it (auto-approves on confirmation)
+            await page.getByRole('cell', { name: 'Germany' }).click();
+            await search.revokeSequence();
 
-        // Release the revision (the revocation is already approved automatically)
-        const reviewPage2 = new ReviewPage(page);
-        await reviewPage2.navigateToReviewPage();
-        await reviewPage2.waitForZeroProcessing();
-        await reviewPage2.releaseAndGoToReleasedSequences();
+            // Release the revision (the revocation is already approved automatically)
+            const reviewPage2 = new ReviewPage(page);
+            await reviewPage2.navigateToReviewPage();
+            await reviewPage2.waitForZeroProcessing();
+            await reviewPage2.releaseAndGoToReleasedSequences();
 
-        // Wait for the revised sequence to appear (with new date)
-        await reloadUntilVisible(page, page.getByRole('cell', { name: '2023-06-15' }));
+            // Wait for the revised sequence to appear (with new date)
+            await reloadUntilVisible(page, page.getByRole('cell', { name: '2023-06-15' }));
 
-        // Now test all the banners
-        const detailPage = new SequenceDetailPage(page);
+            // Now test all the banners
+            const detailPage = new SequenceDetailPage(page);
 
-        // Test 1: Revoked entry (v1 of revoked sequence) - should show revocation banner + not latest
-        const revokedAccessionVersion = `${toRevokeAccession}.1`;
-        await detailPage.goto(revokedAccessionVersion);
-        await detailPage.expectRevocationBanner();
-        await detailPage.expectNotLatestVersionBanner();
+            // Test 1: Revoked entry (v1 of revoked sequence) - should show revocation banner + not latest
+            const revokedAccessionVersion = `${toRevokeAccession}.1`;
+            await detailPage.goto(revokedAccessionVersion);
+            await detailPage.expectRevocationBanner();
+            await detailPage.expectNotLatestVersionBanner();
 
-        // Test 2: Revocation entry (v2 of revoked sequence) - should show "This is a revocation version."
-        const revocationAccessionVersion = `${toRevokeAccession}.2`;
-        await detailPage.goto(revocationAccessionVersion);
-        await detailPage.expectRevocationVersionBanner();
+            // Test 2: Revocation entry (v2 of revoked sequence) - should show "This is a revocation version."
+            const revocationAccessionVersion = `${toRevokeAccession}.2`;
+            await detailPage.goto(revocationAccessionVersion);
+            await detailPage.expectRevocationVersionBanner();
 
-        // Test 3: Deprecated entry (v1 of revised sequence) - should show not latest version banner
-        const deprecatedAccessionVersion = `${toReviseAccession}.1`;
-        await detailPage.goto(deprecatedAccessionVersion);
-        await detailPage.expectNotLatestVersionBanner();
+            // Test 3: Deprecated entry (v1 of revised sequence) - should show not latest version banner
+            const deprecatedAccessionVersion = `${toReviseAccession}.1`;
+            await detailPage.goto(deprecatedAccessionVersion);
+            await detailPage.expectNotLatestVersionBanner();
 
-        // Test 4: Revised entry (v2 of revised sequence) - should NOT show not latest version banner
-        const revisedAccessionVersion = `${toReviseAccession}.2`;
-        await detailPage.goto(revisedAccessionVersion);
-        await detailPage.expectNoNotLatestVersionBanner();
+            // Test 4: Revised entry (v2 of revised sequence) - should NOT show not latest version banner
+            const revisedAccessionVersion = `${toReviseAccession}.2`;
+            await detailPage.goto(revisedAccessionVersion);
+            await detailPage.expectNoNotLatestVersionBanner();
 
-        // Restore the revoked German sequence
-        await detailPage.goto(revocationAccessionVersion);
-        await search.restoreSequence();
-        await page.getByRole('button', { name: /proceed to Approval/ }).click();
-        await page.getByRole('button', { name: 'Confirm' }).click();
-        await expect(page.getByText('Review pending submissions')).toBeVisible();
+            // Restore the revoked German sequence
+            await detailPage.goto(revocationAccessionVersion);
+            await search.restoreSequence();
+            await page.getByRole('button', { name: /proceed to Approval/ }).click();
+            await page.getByRole('button', { name: 'Confirm' }).click();
+            await expect(page.getByText('Review pending submissions')).toBeVisible();
 
-        const reviewPage3 = new ReviewPage(page);
-        await reviewPage3.waitForZeroProcessing();
-        await reviewPage3.releaseAndGoToReleasedSequences();
-        await search.waitForAccessionVersionInSearch(toRevokeAccession, 3);
+            const reviewPage3 = new ReviewPage(page);
+            await reviewPage3.waitForZeroProcessing();
+            await reviewPage3.releaseAndGoToReleasedSequences();
+            await search.waitForAccessionVersionInSearch(toRevokeAccession, 3);
 
-        // Test 5: Restored entry (v3 of revoked sequence): no revoked banner and no not latest
-        await detailPage.goto(`${toRevokeAccession}.3`);
-        await detailPage.expectNoRevocationBanner();
-        await detailPage.expectNoNotLatestVersionBanner();
+            // Test 5: Restored entry (v3 of revoked sequence): no revoked banner and no not latest
+            await detailPage.goto(`${toRevokeAccession}.3`);
+            await detailPage.expectNoRevocationBanner();
+            await detailPage.expectNoNotLatestVersionBanner();
 
-        // Test 6: v1 of the restored sequence: no revoked banner and has not latest
-        await detailPage.goto(revokedAccessionVersion);
-        await detailPage.expectNoRevocationBanner();
-        await detailPage.expectNotLatestVersionBanner();
-    });
+            // Test 6: v1 of the restored sequence: no revoked banner and has not latest
+            await detailPage.goto(revokedAccessionVersion);
+            await detailPage.expectNoRevocationBanner();
+            await detailPage.expectNotLatestVersionBanner();
+        },
+    );
 
     test('can navigate to versions page and click deprecated version link', async ({
         page,
