@@ -62,11 +62,6 @@ class DetailsStreamingBenchmark {
         println("benchmark: ${ids.size} ids")
 
         repeat(2) { round ->
-            measure("[$round] store.streamMetadataJson only", ids.size) {
-                var bytes = 0L
-                store.streamMetadataJson(organism, ids) { _, json -> bytes += json.length }
-                "${bytes / 1_000_000} MB of JSON text"
-            }
             measure("[$round] store.streamMetadataFieldChunks, all fields, no rendering", ids.size) {
                 var n = 0
                 store.streamMetadataFieldChunks(

@@ -115,7 +115,5 @@ class StoredMetadataReader(dictionaries: ZstdDictionaryCache) : AutoCloseable {
         return true
     }
 
-    fun text(): String = String(bytes, 0, length, Charsets.UTF_8)
-
     override fun close() = decompressor.close()
 }

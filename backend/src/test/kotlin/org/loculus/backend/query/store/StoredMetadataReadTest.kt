@@ -95,9 +95,6 @@ class StoredMetadataReadTest(
         val ids = intArrayOf(1, 2, 3, 4, 5, 11, 12, 13, 14, 15)
         val expectedRows = ids.map { expected[it / 10] }
 
-        val streamed = mutableListOf<List<String?>>()
-        store.streamMetadataFields(ORGANISM, ids, fields) { _, values -> streamed.add(values.toList()) }
-        assertThat(streamed, equalTo(expectedRows))
         assertThat(store.readMetadataFields(ORGANISM, ids, fields).map { it.toList() }, equalTo(expectedRows))
         val chunks = mutableListOf<List<String?>>()
         store.streamMetadataFieldChunks(ORGANISM, ids, fields, { _, values -> values.map { it.toList() } }) {
@@ -109,11 +106,6 @@ class StoredMetadataReadTest(
             store.readMetadataFields(ORGANISM, ids, listOf("country")).map { it.toList() },
             equalTo(ids.map { listOf(expected[it / 10][1]) }),
         )
-
-        val json = mutableListOf<String>()
-        store.streamMetadataJson(ORGANISM, ids) { _, text -> json.add(text) }
-        assertThat(json.size, equalTo(ids.size))
-        json.filterIndexed { i, _ -> ids[i] % 10 >= 3 }.forEach { assertThat(it, not(containsString(":null,"))) }
     }
 
     @Test

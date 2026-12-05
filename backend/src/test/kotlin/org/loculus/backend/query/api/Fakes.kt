@@ -106,15 +106,7 @@ class FakeStore(
 ) : QueryStore {
     val requestedFieldLists = mutableListOf<List<String>>()
 
-    override fun streamMetadataJson(
-        organism: String,
-        ids: IntArray,
-        consumer: (id: Int, metadataJson: String) -> Unit,
-    ) {
-        for (id in ids) metadata[id]?.let { consumer(id, it) }
-    }
-
-    override fun streamMetadataFields(
+    private fun streamMetadataFields(
         organism: String,
         ids: IntArray,
         fields: List<String>,
@@ -171,7 +163,7 @@ class FakeStore(
         }
     }
 
-    override fun streamSequences(
+    private fun streamSequences(
         organism: String,
         kind: SequenceKind,
         sequenceIndices: List<Int>,

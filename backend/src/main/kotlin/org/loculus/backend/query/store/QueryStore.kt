@@ -13,32 +13,15 @@ enum class SequenceKind(val code: Short) {
  */
 interface QueryStore {
     /**
-     * Stream the LAPIS metadata records (query_entries.metadata, as raw JSON text) of [ids], in exactly
-     * the given order. [consumer] is called once per id that exists.
-     */
-    fun streamMetadataJson(organism: String, ids: IntArray, consumer: (id: Int, metadataJson: String) -> Unit)
-
-    /**
-     * Like [streamMetadataJson], but only the given top-level [fields] of each record, as text
-     * (Postgres `->>` semantics: strings unquoted, numbers and booleans in their JSON spelling, null for
-     * missing/JSON null). values[i] belongs to fields[i]. Much cheaper than the full record when only a few
-     * values are needed (FASTA headers, primary keys).
-     */
-    fun streamMetadataFields(
-        organism: String,
-        ids: IntArray,
-        fields: List<String>,
-        consumer: (id: Int, values: Array<String?>) -> Unit,
-    )
-
-    /**
-     * [streamMetadataFields] for a few ids, read at once: one query on one connection, on the calling thread (no
-     * fetch workers). The values of the ids that exist, in the given order.
+     * The texts of the top-level [fields] of the metadata records of [ids] (Postgres `->>` semantics: strings
+     * unquoted, numbers and booleans in their JSON spelling, null for missing/JSON null); values[i] belongs to
+     * fields[i]. For a few ids, read at once: one query on one connection, on the calling thread (no fetch
+     * workers). The values of the ids that exist, in the given order.
      */
     fun readMetadataFields(organism: String, ids: IntArray, fields: List<String>): List<Array<String?>>
 
     /**
-     * Bulk variant of [streamMetadataFields] for large exports: rows are fetched in chunks, and every chunk is
+     * Bulk variant of [readMetadataFields] for large exports: rows are fetched in chunks, and every chunk is
      * passed to [render] (on a background thread; chunks may be rendered concurrently, so [render] must not share
      * mutable state) together with its ids, both in requested order (missing ids skipped). The results are
      * passed to [consumer] in order, on the calling thread.
@@ -52,24 +35,11 @@ interface QueryStore {
     )
 
     /**
-     * Stream decompressed sequences of [ids] (in the given order) for each of [sequenceIndices]
-     * (in the given order per id): consumer(id, sequenceIndex, sequenceBytes). Entries without a
-     * sequence for an index are skipped. sequenceBytes is only valid during the callback.
-     */
-    fun streamSequences(
-        organism: String,
-        kind: SequenceKind,
-        sequenceIndices: List<Int>,
-        ids: IntArray,
-        consumer: (id: Int, sequenceIndex: Int, sequence: ByteArray, length: Int) -> Unit,
-    )
-
-    /**
-     * Sequences plus metadata values, for sequence endpoints that need both (FASTA headers, primary keys of JSON
-     * output). For every id in [ids] (in order) that has a metadata record: if [fields] is not empty,
-     * [SequenceRowConsumer.row] with the texts of [fields] (as in [streamMetadataFields]); then
-     * [SequenceRowConsumer.sequence] for each of its sequences (as in [streamSequences]). With empty [fields], only
-     * sequences are reported (like [streamSequences]).
+     * Sequences plus metadata values (FASTA headers, primary keys of JSON output). For every id in [ids] (in
+     * order) that has a metadata record: if [fields] is not empty, [SequenceRowConsumer.row] with the texts of
+     * [fields] (as in [readMetadataFields]); then [SequenceRowConsumer.sequence] for each of its sequences in
+     * [sequenceIndices] (in that order; entries without a sequence for an index are skipped). With empty
+     * [fields], only sequences are reported.
      */
     fun streamSequenceRows(
         organism: String,

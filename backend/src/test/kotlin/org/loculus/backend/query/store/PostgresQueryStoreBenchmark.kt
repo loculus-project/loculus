@@ -226,3 +226,24 @@ class PostgresQueryStoreBenchmark {
         }
     }
 }
+
+/** sequences only, as the sequence endpoints read them without header fields */
+private fun PostgresQueryStore.streamSequences(
+    organism: String,
+    kind: SequenceKind,
+    sequenceIndices: List<Int>,
+    ids: IntArray,
+    consumer: (id: Int, sequenceIndex: Int, sequence: ByteArray, length: Int) -> Unit,
+) = streamSequenceRows(
+    organism,
+    kind,
+    sequenceIndices,
+    ids,
+    emptyList(),
+    object : SequenceRowConsumer {
+        override fun row(id: Int, values: Array<String?>) {}
+
+        override fun sequence(id: Int, sequenceIndex: Int, sequence: ByteArray, length: Int) =
+            consumer(id, sequenceIndex, sequence, length)
+    },
+)

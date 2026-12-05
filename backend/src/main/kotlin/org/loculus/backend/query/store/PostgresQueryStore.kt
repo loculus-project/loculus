@@ -36,43 +36,6 @@ class PostgresQueryStore(
 
     private val dictionaries = ZstdDictionaryCache { compressionDictService.getDictById(it) }
 
-    override fun streamMetadataJson(
-        organism: String,
-        ids: IntArray,
-        consumer: (id: Int, metadataJson: String) -> Unit,
-    ) {
-        pipelined(
-            ids,
-            metadataChunkSize(organism),
-            fetch = { chunk -> fetchMetadataJson(organism, chunk) },
-            emit = { chunk, byId ->
-                for (id in chunk) {
-                    val json = byId[id] ?: continue
-                    consumer(id, json)
-                }
-            },
-        )
-    }
-
-    override fun streamMetadataFields(
-        organism: String,
-        ids: IntArray,
-        fields: List<String>,
-        consumer: (id: Int, values: Array<String?>) -> Unit,
-    ) {
-        pipelined(
-            ids,
-            metadataChunkSize(organism),
-            fetch = { chunk -> fetchMetadataFields(organism, chunk, fields) },
-            emit = { chunk, byId ->
-                for (id in chunk) {
-                    val values = byId[id] ?: continue
-                    consumer(id, values)
-                }
-            },
-        )
-    }
-
     override fun readMetadataFields(organism: String, ids: IntArray, fields: List<String>): List<Array<String?>> {
         if (ids.isEmpty()) return emptyList()
         val byId = fetchMetadataFields(organism, ids, fields)
@@ -105,26 +68,6 @@ class PostgresQueryStore(
             emit = { _, rendered -> consumer(rendered) },
         )
     }
-
-    override fun streamSequences(
-        organism: String,
-        kind: SequenceKind,
-        sequenceIndices: List<Int>,
-        ids: IntArray,
-        consumer: (id: Int, sequenceIndex: Int, sequence: ByteArray, length: Int) -> Unit,
-    ) = streamSequenceRows(
-        organism,
-        kind,
-        sequenceIndices,
-        ids,
-        emptyList(),
-        object : SequenceRowConsumer {
-            override fun row(id: Int, values: Array<String?>) {}
-
-            override fun sequence(id: Int, sequenceIndex: Int, sequence: ByteArray, length: Int) =
-                consumer(id, sequenceIndex, sequence, length)
-        },
-    )
 
     override fun streamSequenceRows(
         organism: String,
@@ -194,16 +137,6 @@ class PostgresQueryStore(
     // ---------------- fetching ----------------
 
     private class Frames(val frames: Array<ByteArray?>, val dictIds: IntArray)
-
-    private fun fetchMetadataJson(organism: String, chunk: IntArray): Map<Int, String> {
-        val byId = HashMap<Int, String>(chunk.size * 2)
-        StoredMetadataReader(dictionaries).use { reader ->
-            query(organism, chunk, "select id, ${StoredMetadata.SELECT} from query_entries", emptyList()) { rs ->
-                while (rs.next()) if (reader.read(rs, 2)) byId[rs.getInt(1)] = reader.text()
-            }
-        }
-        return byId
-    }
 
     /**
      * The texts of [fields] per id (Postgres `->>` semantics), extracted from the stored records in the fetch worker.
