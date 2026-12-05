@@ -1,18 +1,24 @@
 package org.loculus.backend.query.silo
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import org.loculus.backend.query.QueryEngineProperties
+import org.loculus.backend.query.QuerySchemaRegistry
 import org.loculus.backend.query.api.LapisQueryExecutor
 import org.loculus.backend.query.api.MutationTables
 import org.loculus.backend.query.api.Table
 import org.loculus.backend.query.api.TableShape
 import org.loculus.backend.query.api.textValue
+import org.loculus.backend.query.filter.StringEquals
 import org.loculus.backend.query.index.InMemoryOrganismIndex
 import org.loculus.backend.query.index.IndexRow
 import org.loculus.backend.query.index.SyntheticData
@@ -23,6 +29,8 @@ import org.loculus.backend.query.schema.Alphabet
 import org.loculus.backend.query.schema.FieldType
 import org.loculus.backend.query.schema.MutationCode
 import org.loculus.backend.query.schema.SequenceType
+import org.springframework.mock.web.MockHttpServletRequest
+import org.springframework.mock.web.MockHttpServletResponse
 import org.testcontainers.containers.BindMode
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.containers.wait.strategy.Wait
@@ -100,6 +108,27 @@ class SiloComparisonTest {
         val ordered = request.orderBy.isNotEmpty() || request.endpoint == Endpoint.DETAILS
         assertEquals(cells(expected, ordered), cells(actual, ordered), "rows of ${SiloQuery.render(request, schema)}")
         assert(expected.rows.isNotEmpty() || case.mayBeEmpty) { "no rows: the case tests nothing" }
+    }
+
+    @Test
+    fun `the silo route answers like LAPIS`() {
+        val siloUrl = System.getenv("SILO_URL") ?: silo!!.let { "http://${it.host}:${it.getMappedPort(8081)}" }
+        val registry = mockk<QuerySchemaRegistry>()
+        every { registry.get("synthetic") } returns schema
+        val controller = SiloLapisController(registry, QueryEngineProperties(siloUrlTemplate = siloUrl))
+        val request = MockHttpServletRequest("GET", "/synthetic/silo/sample/aggregated").apply {
+            addParameter("country", "Country3")
+            addParameter("fields", "host")
+            addParameter("orderBy", "host")
+        }
+        val response = MockHttpServletResponse()
+        controller.query("synthetic", "aggregated", request, response)
+
+        val body = ObjectMapper().readTree(response.contentAsByteArray)
+        val expected = index.aggregate(index.evaluate(StringEquals("country", "Country3")), listOf("host"))
+            .sortedBy { it.values[0] as String? ?: "" }
+        assertEquals(expected.map { it.count }, body["data"].map { it["count"].asLong() })
+        assertEquals("application/json", response.contentType)
     }
 
     private fun cells(table: Table, ordered: Boolean): List<List<String?>> {

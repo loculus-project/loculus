@@ -108,6 +108,8 @@ queryEngine:
   runLapisAlongside: true
   # organism keys that get LAPIS/SILO alongside the engine; empty: every enabled organism
   lapisAlongsideOrganisms: []
+  # with SILO alongside: also answer /{organism}/silo/sample/... from SILO directly, without LAPIS (prototype)
+  siloRoute: true
   # cache of rendered query responses: a heap tier and a disk tier on an emptyDir (Spring DataSize, "0" = off)
   responseCache:
     memorySize: "64MB"

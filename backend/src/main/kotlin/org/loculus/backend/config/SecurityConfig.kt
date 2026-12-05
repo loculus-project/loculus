@@ -71,6 +71,7 @@ class SecurityConfig {
     /** LAPIS-compatible query engine (org.loculus.backend.query.api): public reads via GET and POST */
     private val queryEngineEndpoints = arrayOf(
         "/*/sample/**",
+        "/*/silo/sample/**",
     )
 
     private val debugEndpoints = arrayOf(

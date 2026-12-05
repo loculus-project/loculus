@@ -67,6 +67,9 @@ spec:
             - "--loculus.enable-seqsets={{ $.Values.seqSets.enabled }}"
             {{- if $.Values.queryEngine.enabled }}
             - "--loculus.query-engine.enabled=true"
+            {{- if and $.Values.queryEngine.runLapisAlongside $.Values.queryEngine.siloRoute }}
+            - "--loculus.query-engine.silo-url-template=http://loculus-silo-service-%organism%:8081"
+            {{- end }}
             {{- with $.Values.queryEngine.responseCache }}
             - "--loculus.query-engine.cache.memory-size={{ .memorySize }}"
             {{- if $responseCacheOnDisk }}

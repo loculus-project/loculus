@@ -46,6 +46,8 @@ data class QueryEngineProperties(
     val lineageRefreshIntervalMs: Long = 5_000,
     val instanceName: String? = null,
     val metadataDictionaryMinEntries: Int = 5_000,
+    /** SILO's URL per organism (`%organism%` is replaced); set, it serves /{organism}/silo/sample/... */
+    val siloUrlTemplate: String? = null,
 )
 
 @Configuration

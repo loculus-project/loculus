@@ -9,6 +9,7 @@ import org.loculus.backend.query.QuerySchemaRegistry
 import org.loculus.backend.query.request.QueryBadRequestException
 import org.loculus.backend.query.request.QueryNotAcceptableException
 import org.loculus.backend.query.request.QueryNotFoundException
+import org.loculus.backend.query.silo.SiloLapisController
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
@@ -57,7 +58,7 @@ fun errorTitle(status: HttpStatus, detail: String?): String =
     }
 
 /** LAPIS error envelopes for the query engine endpoints only (the backend's global handler stays untouched). */
-@RestControllerAdvice(assignableTypes = [LapisQueryController::class])
+@RestControllerAdvice(assignableTypes = [LapisQueryController::class, SiloLapisController::class])
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @ConditionalOnProperty(prefix = "loculus.query-engine", name = ["enabled"], havingValue = "true")
 class LapisExceptionHandler(private val schemas: QuerySchemaRegistry) {
