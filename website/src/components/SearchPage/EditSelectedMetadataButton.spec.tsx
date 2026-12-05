@@ -77,9 +77,12 @@ describe('EditSelectedMetadataButton', () => {
 
         await user.click(screen.getByRole('button', { name: 'Revise 2 sequences' }));
 
-        await waitFor(() => expect(onRevised).toHaveBeenCalled());
+        expect(await screen.findByText(/Created 2 revised versions/)).toBeInTheDocument();
         expect(patches).toEqual(['accession\tversion\thost\tcountry\nA\t1\tGallus gallus\tUganda\nB\t3\t\tUganda\n']);
-        expect(screen.getByText(/Created 2 revised versions/)).toBeInTheDocument();
+        // The parent clears the selection on onRevised, which unmounts the dialog: only after the result was seen.
+        expect(onRevised).not.toHaveBeenCalled();
+        await user.click(screen.getAllByRole('button', { name: 'Close' }).at(-1)!);
+        expect(onRevised).toHaveBeenCalledOnce();
     });
 
     it('removes a field row', async () => {

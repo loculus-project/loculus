@@ -173,19 +173,23 @@ const EditSelectedMetadataDialog: FC<Props & { onClose: () => void }> = ({
             return;
         }
         setPhase({ kind: 'done', count: result.value.length });
-        onRevised();
     };
 
     if (phase.kind === 'done') {
+        // Clearing the selection unmounts this dialog, so it waits until the user has seen the result.
+        const closeAfterRevision = () => {
+            onClose();
+            onRevised();
+        };
         return (
-            <BaseDialog title={DIALOG_TITLE} isOpen={true} onClose={onClose}>
+            <BaseDialog title={DIALOG_TITLE} isOpen={true} onClose={closeAfterRevision}>
                 <div className='space-y-4'>
                     <p>
                         Created {formatNumberWithDefaultLocale(phase.count)} revised versions. They are processed like
                         any revision and then wait for approval on the review page.
                     </p>
                     <div className='flex justify-end gap-2'>
-                        <Button variant='outline' onClick={onClose}>
+                        <Button variant='outline' onClick={closeAfterRevision}>
                             Close
                         </Button>
                         <Button as='a' variant='primary' href={routes.userSequenceReviewPage(organism, groupId)}>
