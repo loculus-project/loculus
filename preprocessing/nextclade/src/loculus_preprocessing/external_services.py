@@ -4,7 +4,7 @@ import re
 import urllib.parse
 import xml.etree.ElementTree as ET
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from http import HTTPStatus
 
@@ -238,9 +238,23 @@ class TaxonomyService:
 FileName = str
 
 
+class UploadTarget(BaseModel):
+    fileId: str  # noqa: N815
+    url: str
+    headers: dict[str, str] = Field(default_factory=dict)
+
+
+class DerivedFilesRequest(BaseModel):
+    categories: list[str]
+    reference: dict[str, str]
+    submitted: dict[str, str] = Field(default_factory=dict)
+    uploads: list[UploadTarget]
+
+
 class FileProcessingRequest(BaseModel):
     files: list[FileIdAndNameAndReadUrl]
     accessionVersion: str  # noqa: N815
+    derivedFiles: DerivedFilesRequest | None = None  # noqa: N815
 
 
 class Annotation(BaseModel):
@@ -248,8 +262,23 @@ class Annotation(BaseModel):
     message: str
 
 
+class DerivedFile(BaseModel):
+    category: str
+    fileId: str  # noqa: N815
+    name: str
+
+
 class FileProcessingResponse(BaseModel):
     errors: list[Annotation] = Field(default_factory=list)
+    warnings: list[Annotation] = Field(default_factory=list)
+    derivedFiles: list[DerivedFile] = Field(default_factory=list)  # noqa: N815
+
+
+@dataclass
+class FileProcessingResult:
+    errors: list[ProcessingAnnotation]
+    warnings: list[ProcessingAnnotation] = field(default_factory=list)
+    derived_files: dict[FileCategory, list[FileIdAndNameAndReadUrl]] = field(default_factory=dict)
 
 
 class FileProcessingService:
@@ -261,11 +290,36 @@ class FileProcessingService:
         self.raw_reads_processing_service_url = raw_reads_processing_service_url
         self.timeout_seconds = timeout_seconds
 
-    def process_files(  # noqa: PLR0911
+    def process_files(
         self,
         files: dict[FileCategory, list[FileIdAndNameAndReadUrl]],
         accession_version: AccessionVersion,
-    ) -> list[ProcessingAnnotation]:
+        derived_files: DerivedFilesRequest | None = None,
+    ) -> FileProcessingResult:
+        """Validate raw reads; optionally derive files from them (failures there are warnings)."""
+        errors, response = self._call(files, accession_version, derived_files)
+        if response is None:
+            return FileProcessingResult(errors=errors)
+        derived: dict[FileCategory, list[FileIdAndNameAndReadUrl]] = {}
+        for item in response.derivedFiles:
+            derived.setdefault(FileCategory(item.category), []).append(
+                FileIdAndNameAndReadUrl(fileId=item.fileId, name=item.name)
+            )
+        return FileProcessingResult(
+            errors=errors,
+            warnings=[
+                self._annotation(w.fileNames, w.message, internal_error=False)
+                for w in response.warnings
+            ],
+            derived_files=derived,
+        )
+
+    def _call(  # noqa: PLR0911
+        self,
+        files: dict[FileCategory, list[FileIdAndNameAndReadUrl]],
+        accession_version: AccessionVersion,
+        derived_files: DerivedFilesRequest | None,
+    ) -> tuple[list[ProcessingAnnotation], FileProcessingResponse | None]:
         for category, file_list in files.items():
             if not file_list:
                 continue
@@ -274,22 +328,24 @@ class FileProcessingService:
                     f"File category '{category}' is enabled but not supported by preprocessing."
                 )
                 logger.warning(message)
-                return [self._annotation([file.name for file in file_list], message)]
+                return [self._annotation([file.name for file in file_list], message)], None
 
         file_names = [file.name for file_list in files.values() for file in file_list]
 
         if not self.raw_reads_processing_service_url:
             return [
                 self._annotation(file_names, "Raw reads processing service URL is not configured.")
-            ]
+            ], None
 
         payload = FileProcessingRequest(
-            files=files[FileCategory.RAW_READS], accessionVersion=str(accession_version)
+            files=files[FileCategory.RAW_READS],
+            accessionVersion=str(accession_version),
+            derivedFiles=derived_files,
         )
         try:
             response = requests.post(
                 f"{self.raw_reads_processing_service_url}/process-files",
-                json=payload.model_dump(mode="json"),
+                json=payload.model_dump(mode="json", exclude_none=True),
                 timeout=self.timeout_seconds,
             )
             response.raise_for_status()
@@ -302,10 +358,14 @@ class FileProcessingService:
                     detail = response.text
                 return [
                     self._annotation(file_names, f"Raw reads processing service failed: {detail}")
-                ]
-            return [self._annotation(file_names, f"Raw reads processing service failed: {error}")]
+                ], None
+            return [
+                self._annotation(file_names, f"Raw reads processing service failed: {error}")
+            ], None
         except requests.exceptions.RequestException as error:
-            return [self._annotation(file_names, f"Raw reads processing request failed: {error}")]
+            return [
+                self._annotation(file_names, f"Raw reads processing request failed: {error}")
+            ], None
 
         try:
             result = FileProcessingResponse.model_validate(response.json())
@@ -315,12 +375,12 @@ class FileProcessingService:
                     file_names,
                     f"Raw reads processing service returned an invalid response: {error}",
                 )
-            ]
+            ], None
 
         return [
             self._annotation(error.fileNames, error.message, internal_error=False)
             for error in result.errors
-        ]
+        ], result
 
     @staticmethod
     def _annotation(

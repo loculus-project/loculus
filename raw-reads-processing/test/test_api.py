@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from raw_reads_processing import api, process_files
 from raw_reads_processing.config import Config
-from raw_reads_processing.datatypes import Annotation
+from raw_reads_processing.datatypes import Annotation, ValidationResult
 from raw_reads_processing.errors import InvalidSubmission, ProcessingFailure
 
 VALID_PAYLOAD = {
@@ -41,12 +41,14 @@ def client():
 
 
 def test_successful_submission_returns_empty_validation_result(client, monkeypatch):
-    monkeypatch.setattr(api, "validate_raw_reads_submission", lambda **kwargs: None)
+    monkeypatch.setattr(
+        api, "validate_raw_reads_submission", lambda **kwargs: ValidationResult()
+    )
 
     response = client.post("/process-files", json=VALID_PAYLOAD)
 
     assert response.status_code == 200
-    assert response.json() == {"errors": []}
+    assert response.json() == {"errors": [], "warnings": [], "derivedFiles": []}
 
 
 def test_invalid_submission_is_returned_as_validation_result(client, monkeypatch):
@@ -65,7 +67,7 @@ def test_invalid_submission_is_returned_as_validation_result(client, monkeypatch
     response = client.post("/process-files", json=VALID_PAYLOAD)
 
     assert response.status_code == 200
-    assert response.json() == {"errors": [error.model_dump(mode="json")]}
+    assert response.json()["errors"] == [error.model_dump(mode="json")]
 
 
 def test_processing_failure_is_returned_as_internal_server_error(client, monkeypatch):

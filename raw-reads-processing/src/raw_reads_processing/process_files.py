@@ -1,4 +1,5 @@
 import logging
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -7,12 +8,15 @@ import requests
 from raw_reads_processing.bam_preparation import prepare_bam_for_deacon
 from raw_reads_processing.config import Config
 from raw_reads_processing.datatypes import (
+    Annotation,
     FileIdAndNameAndReadUrl,
     FileName,
     RequestWithFiles,
+    ValidationResult,
 )
 from raw_reads_processing.deacon import validate_bam_with_deacon, validate_with_deacon
 from raw_reads_processing.deadline import ProcessingDeadline
+from raw_reads_processing.derived_files import DerivedFilesSettings, derive_files
 from raw_reads_processing.errors import ProcessingFailure
 from raw_reads_processing.file_format_validation import (
     FileFormat,
@@ -48,10 +52,62 @@ def download_file(
     logger.debug(f"Successfully downloaded file '{file.name}' to '{save_path}'")
 
 
+def _derive(
+    config: Config,
+    request_with_files: RequestWithFiles,
+    local_files: dict[FileName, Path],
+    file_format: FileFormat,
+    tmp_dir: str,
+    deadline: ProcessingDeadline,
+) -> ValidationResult:
+    """Derived files never block a submission: any failure becomes a warning."""
+    request = request_with_files.derivedFiles
+    assert request is not None
+    names = sorted(local_files)
+    try:
+        settings = DerivedFilesSettings(
+            threads=config.derived_files_threads,
+            view_depth=config.derived_files_view_depth,
+            consensus_min_depth=config.derived_files_consensus_min_depth,
+            consensus_call_fraction=config.derived_files_consensus_call_fraction,
+            timeout_seconds=deadline.remaining(config.derived_files_timeout_seconds),
+        )
+        if file_format == FileFormat.BAM:
+            reads = [Path(tmp_dir) / "reads_from_bam.fastq.gz"]
+            subprocess.run(
+                ["samtools", "fastq", "-0", str(reads[0]), str(local_files[names[0]])],
+                check=True,
+                capture_output=True,
+                timeout=settings.timeout_seconds,
+            )
+        else:
+            reads = [local_files[name] for name in names]
+        derived = derive_files(
+            request_with_files.accessionVersion, reads, request, settings, Path(tmp_dir)
+        )
+        return ValidationResult(derivedFiles=derived)
+    except Exception as e:
+        logger.exception(
+            "Deriving files failed for %s", request_with_files.accessionVersion
+        )
+        detail = e.stderr if isinstance(e, subprocess.CalledProcessError) else e
+        return ValidationResult(
+            warnings=[
+                Annotation(
+                    fileNames=names,
+                    message=(
+                        "Could not derive alignment/coverage files from the raw reads "
+                        f"({type(e).__name__}: {str(detail)[-300:]}). The reads themselves are fine."
+                    ),
+                )
+            ]
+        )
+
+
 def validate_raw_reads_submission(
     config: Config,
     request_with_files: RequestWithFiles,
-) -> None:
+) -> ValidationResult:
     deadline = ProcessingDeadline(config.processing_timeout_seconds)
     files = request_with_files.files
     logger.debug(
@@ -99,6 +155,16 @@ def validate_raw_reads_submission(
                     deadline.remaining(config.deacon_filter_timeout_seconds),
                 )
             deadline.remaining()
+            if request_with_files.derivedFiles is not None:
+                return _derive(
+                    config,
+                    request_with_files,
+                    local_files,
+                    file_format,
+                    tmp_dir,
+                    deadline,
+                )
     except ProcessingFailure:
         deadline.remaining()
         raise
+    return ValidationResult()

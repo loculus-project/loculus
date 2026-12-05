@@ -12,3 +12,8 @@ deacon_a: 2
 short_reads_threshold: 90 # (31 + 15 - 1) x 2 = 90bp
 deacon_a_short_reads: 1 # k-mer threshold used instead of deacon_a when reads are short
 deacon_r: 0.05
+derived_files_timeout_seconds: 300
+derived_files_threads: 4
+derived_files_view_depth: 200
+derived_files_consensus_min_depth: 10
+derived_files_consensus_call_fraction: 0.75

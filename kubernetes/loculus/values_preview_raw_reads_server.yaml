@@ -21,7 +21,26 @@ defaultOrganisms:
           displayName: Annotations
         - name: rawReads
           displayName: Raw reads
-  west-nile: *fileSharingOrganismDefaults
+  west-nile:
+    schema:
+      submissionDataTypes:
+        files:
+          enabled: true
+          categories:
+            - name: rawReads
+              displayName: Raw reads
+      files:
+        - name: annotations
+          displayName: Annotations
+        - name: rawReads
+          displayName: Raw reads
+        # Derived from the raw reads by raw-reads-processing (experiment)
+        - name: alignment
+          displayName: Reads mapped to reference (BAM, downsampled)
+        - name: coverage
+          displayName: Read coverage
+        - name: readConsensus
+          displayName: Read-based consensus and diff
   not-aligned-organism: *fileSharingOrganismDefaults
   cchf: *fileSharingOrganismDefaults
   cchf-multi-ref: *fileSharingOrganismDefaults
