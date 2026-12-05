@@ -53,13 +53,14 @@ test.describe('Preview demo data', { tag: '@seed' }, () => {
         return !(await state.hasSubmissionId(EBOLA, groupId, submissionId));
     }
 
-    test.beforeEach(async ({ page }) => {
+    // The request fixture is per test, so the backend client is rebuilt for each one.
+    test.beforeEach(async ({ page, request, baseURL }) => {
         await new AuthPage(page).tryLoginOrRegister(SEED_USER);
+        state = await SeedState.create(request, baseURL!);
     });
 
-    test('group', async ({ page, request, baseURL }) => {
+    test('group', async ({ page }) => {
         groupId = await new GroupPage(page).getOrCreateGroup(SEED_GROUP);
-        state = await SeedState.create(request, baseURL!);
     });
 
     test('released and restricted-use sequences', async ({ page }) => {
