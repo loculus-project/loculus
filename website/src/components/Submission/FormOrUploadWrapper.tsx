@@ -276,6 +276,10 @@ export const FormOrUploadWrapper: FC<FormOrUploadWrapperProps> = ({
                         columnMapping={columnMapping}
                         maxSequencesPerEntry={submissionDataTypes.maxSequencesPerEntry ?? Number.POSITIVE_INFINITY}
                         action={action}
+                        onMetadataReplaced={(file, mapping) => {
+                            setMetadataFile(file);
+                            setColumnMapping(mapping);
+                        }}
                     />
                 )}
             </>
