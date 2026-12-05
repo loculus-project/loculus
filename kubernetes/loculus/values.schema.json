@@ -2200,6 +2200,18 @@
         "taxonomy-service": { "$ref": "#/definitions/resourceSpec" },
         "raw-reads-processing": { "$ref": "#/definitions/resourceSpec" },
         "ingest-init": { "$ref": "#/definitions/resourceSpec" },
+        "init-containers": {
+          "$ref": "#/definitions/resourceSpec",
+          "description": "Resources for the config-processor, keycloak-theme-prep and ena-submission-flyway init containers. Unset: built-in defaults in the templates."
+        },
+        "database": {
+          "$ref": "#/definitions/resourceSpec",
+          "description": "Resources for the development main database (runDevelopmentMainDatabase). Unset: built-in default in the template."
+        },
+        "autoapprove": {
+          "$ref": "#/definitions/resourceSpec",
+          "description": "Resources for the autoapprove deployment. Unset: uses the ingest resources."
+        },
         "organismSpecific": {
           "type": "object",
           "patternProperties": {
