@@ -474,6 +474,7 @@ const InnerReviewPage: FC<ReviewPageProps> = ({
                 accessToken={accessToken}
                 inputFields={inputFields}
                 issueGroup={bulkEdit.issueGroup}
+                unprocessedCount={unprocessedCount}
             />
         </div>
     );

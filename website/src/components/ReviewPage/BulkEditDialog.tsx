@@ -31,6 +31,8 @@ type BulkEditDialogProps = {
     inputFields: InputField[];
     /** When set, the edit is offered for the entries of this issue group, prefilled from it. */
     issueGroup: IssueGroup | undefined;
+    /** Entries still being processed cannot be edited and are left out of the preview. */
+    unprocessedCount: number;
 };
 
 type Phase =
@@ -55,12 +57,18 @@ const BulkEditDialogContent: FC<BulkEditDialogProps> = ({
     accessToken,
     inputFields,
     issueGroup,
+    unprocessedCount,
 }) => {
     const editableFields = useMemo(() => inputFields.filter((field) => field.noEdit !== true), [inputFields]);
-    const prefilledField = issueGroup?.fields.find((name) => editableFields.some((field) => field.name === name));
+    const prefilledField = issueGroup?.fields
+        .filter((name) => editableFields.some((field) => field.name === name))
+        // A date annotation can name a derived field too; prefer the one the message mentions
+        .sort(
+            (a, b) => Number(issueGroup.exampleMessage.includes(b)) - Number(issueGroup.exampleMessage.includes(a)),
+        )[0];
     const prefilledValue = issueGroup?.valueCounts[0]?.value;
 
-    const [field, setField] = useState((prefilledField ?? editableFields.length > 0) ? editableFields[0].name : '');
+    const [field, setField] = useState(prefilledField ?? (editableFields.length > 0 ? editableFields[0].name : ''));
     const [kind, setKind] = useState<BulkEditOperation['kind']>('replace');
     const [find, setFind] = useState(prefilledValue ?? '');
     const [replaceWith, setReplaceWith] = useState('');
@@ -281,6 +289,12 @@ const BulkEditDialogContent: FC<BulkEditDialogProps> = ({
                                 done.
                             </div>
                         </>
+                    )}
+                    {unprocessedCount > 0 && (
+                        <div className='text-yellow-700'>
+                            {unprocessedCount} sequence{unprocessedCount === 1 ? ' is' : 's are'} still being processed
+                            and not included. Run the edit again once processing is done.
+                        </div>
                     )}
                     <div className='flex justify-end gap-2'>
                         <Button className='border rounded-md px-3 py-1' onClick={() => setPhase({ name: 'form' })}>
