@@ -84,7 +84,7 @@ const config = {
             use: { ...devices['Desktop Chrome'] },
             dependencies: [readonlySetupName],
             grep: /@seed/,
-            testMatch: /.*\.spec\.ts$/,
+            testMatch: /.*\.(spec|seed)\.ts$/,
             testIgnore: /.*\/cli\/.*\.spec\.ts$/,
         },
 
