@@ -92,6 +92,7 @@ const EditSelectedMetadataDialog: FC<Props & { onClose: () => void }> = ({
     const [phase, setPhase] = useState<Phase>({ kind: 'editing' });
     const [errors, setErrors] = useState<string[]>([]);
     const [templateLoading, setTemplateLoading] = useState(false);
+    const [templateFields, setTemplateFields] = useState<Set<string>>(new Set());
 
     const editable = phase.kind === 'editing';
     const usedFields = new Set(rows.map((row) => row.field));
@@ -119,10 +120,11 @@ const EditSelectedMetadataDialog: FC<Props & { onClose: () => void }> = ({
     const downloadTemplate = async () => {
         setErrors([]);
         setTemplateLoading(true);
-        const current = await loadCurrent(fieldNames);
+        const columns = fieldNames.filter((name) => templateFields.has(name));
+        const current = await loadCurrent(columns);
         setTemplateLoading(false);
         if (current !== undefined) {
-            const tsv = buildPatchTemplateTsv(current, fieldNames);
+            const tsv = buildPatchTemplateTsv(current, columns);
             downloadBlob(new Blob([tsv], { type: 'text/tab-separated-values' }), `${organism}_metadata_patch.tsv`);
         }
     };
@@ -230,6 +232,14 @@ const EditSelectedMetadataDialog: FC<Props & { onClose: () => void }> = ({
                             disabled={!editable}
                             className={`pb-1 -mb-px border-b-2 ${mode === value ? 'border-primary-600 font-semibold' : 'border-transparent text-gray-600'}`}
                             onClick={() => {
+                                if (value === 'upload' && templateFields.size === 0) {
+                                    // Carry over the fields already picked on the first tab.
+                                    setTemplateFields(
+                                        new Set(
+                                            rows.filter((row) => row.clear || row.value !== '').map((row) => row.field),
+                                        ),
+                                    );
+                                }
                                 setMode(value);
                                 setErrors([]);
                             }}
@@ -313,18 +323,27 @@ const EditSelectedMetadataDialog: FC<Props & { onClose: () => void }> = ({
                 ) : (
                     <div className='space-y-2 text-sm'>
                         <p className='text-gray-600'>
-                            For different values per sequence: download the template, which holds the current values of
-                            the selected sequences, change the cells you want to revise, and upload it. Cells that keep
-                            their current value change nothing, and columns you delete stay as they are. An empty cell
-                            also leaves the field unchanged; write <code>{PATCH_CLEAR_VALUE}</code> to empty it.
+                            For different values per sequence: pick the columns, download the template, which holds the
+                            current values of the selected sequences, change the cells you want to revise, and upload
+                            it. Cells that keep their current value change nothing, and columns you delete stay as they
+                            are. An empty cell also leaves the field unchanged; write <code>{PATCH_CLEAR_VALUE}</code>{' '}
+                            to empty it.
                         </p>
+                        <TemplateColumnPicker
+                            fields={fields}
+                            selected={templateFields}
+                            disabled={!editable}
+                            onChange={setTemplateFields}
+                        />
                         <div className='flex items-center gap-4'>
                             <Button
                                 variant='outline'
-                                disabled={!editable || templateLoading}
+                                disabled={!editable || templateLoading || templateFields.size === 0}
                                 onClick={() => void downloadTemplate()}
                             >
-                                {templateLoading ? 'Preparing…' : 'Download template'}
+                                {templateLoading
+                                    ? 'Preparing…'
+                                    : `Download template (${formatNumberWithDefaultLocale(templateFields.size)} columns)`}
                             </Button>
                             <input
                                 type='file'
@@ -396,6 +415,73 @@ const EditSelectedMetadataDialog: FC<Props & { onClose: () => void }> = ({
                 </div>
             </div>
         </BaseDialog>
+    );
+};
+
+const TemplateColumnPicker: FC<{
+    fields: InputField[];
+    selected: Set<string>;
+    disabled: boolean;
+    onChange: (selected: Set<string>) => void;
+}> = ({ fields, selected, disabled, onChange }) => {
+    const [filter, setFilter] = useState('');
+    const needle = filter.trim().toLowerCase();
+    const shown = fields.filter(
+        (field) =>
+            needle === '' ||
+            field.name.toLowerCase().includes(needle) ||
+            (field.displayName ?? '').toLowerCase().includes(needle),
+    );
+    const toggle = (name: string, checked: boolean) => {
+        const next = new Set(selected);
+        if (checked) {
+            next.add(name);
+        } else {
+            next.delete(name);
+        }
+        onChange(next);
+    };
+    return (
+        <div className='border rounded p-2 space-y-1'>
+            <div className='flex items-center gap-2'>
+                <span className='font-medium'>Template columns</span>
+                <input
+                    aria-label='Filter template columns'
+                    className='border rounded px-2 py-0.5 flex-1'
+                    placeholder='Filter fields'
+                    value={filter}
+                    disabled={disabled}
+                    onChange={(e) => setFilter(e.target.value)}
+                />
+                <Button
+                    className='text-primary-700 hover:underline disabled:opacity-50'
+                    disabled={disabled}
+                    onClick={() => onChange(new Set([...selected, ...shown.map((field) => field.name)]))}
+                >
+                    {needle === '' ? 'All' : 'All shown'}
+                </Button>
+                <Button
+                    className='text-primary-700 hover:underline disabled:opacity-50'
+                    disabled={disabled}
+                    onClick={() => onChange(new Set())}
+                >
+                    None
+                </Button>
+            </div>
+            <div className='max-h-32 overflow-y-auto grid grid-cols-2 md:grid-cols-3 gap-x-4'>
+                {shown.map((field) => (
+                    <label key={field.name} className='flex items-center gap-1 truncate' title={field.name}>
+                        <input
+                            type='checkbox'
+                            checked={selected.has(field.name)}
+                            disabled={disabled}
+                            onChange={(e) => toggle(field.name, e.target.checked)}
+                        />
+                        {field.displayName ?? field.name}
+                    </label>
+                ))}
+            </div>
+        </div>
     );
 };
 

@@ -6,6 +6,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { EditSelectedMetadataButton } from './EditSelectedMetadataButton';
 import { testServer } from '../../../vitest.setup';
 import type { InputField } from '../../types/config';
+import { downloadBlob } from '../../utils/downloadBlob';
+
+vi.mock('../../utils/downloadBlob', () => ({ downloadBlob: vi.fn() }));
 
 const backendUrl = 'http://backend.dummy';
 const organism = 'testOrganism';
@@ -133,5 +136,41 @@ describe('EditSelectedMetadataButton', () => {
             'Line 2: Z is not among the selected sequences.',
         );
         expect(screen.queryByRole('button', { name: /Revise/ })).not.toBeInTheDocument();
+    });
+
+    it('builds the template from the picked columns, starting with the fields of the first tab', async () => {
+        const { requestedFields } = mockBackend();
+        renderButton();
+        const user = userEvent.setup();
+
+        await user.click(screen.getByRole('button', { name: 'Edit metadata of selected (2)' }));
+        await user.selectOptions(screen.getByLabelText('Field 1'), 'country');
+        await user.type(screen.getByLabelText('New value 1'), 'Uganda');
+        await user.click(screen.getByRole('tab', { name: 'Upload a patch file' }));
+
+        expect(screen.getByRole('checkbox', { name: 'Country' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Host' })).not.toBeChecked();
+        await user.type(screen.getByLabelText('Filter template columns'), 'note');
+        expect(screen.queryByRole('checkbox', { name: 'Host' })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('checkbox', { name: 'note' }));
+        await user.click(screen.getByRole('button', { name: 'Download template (2 columns)' }));
+
+        await waitFor(() => expect(downloadBlob).toHaveBeenCalledOnce());
+        expect(requestedFields).toEqual(['country,note']);
+        const blob = vi.mocked(downloadBlob).mock.calls[0][0];
+        expect(await blob.text()).toBe('accession\tversion\tcountry\tnote\nA\t1\tKenya\t\nB\t3\tKenya\tx\n');
+    });
+
+    it('cannot download a template without columns', async () => {
+        mockBackend();
+        renderButton();
+        const user = userEvent.setup();
+
+        await user.click(screen.getByRole('button', { name: 'Edit metadata of selected (2)' }));
+        await user.click(screen.getByRole('tab', { name: 'Upload a patch file' }));
+
+        expect(screen.getByRole('button', { name: 'Download template (0 columns)' })).toBeDisabled();
+        await user.click(screen.getByRole('button', { name: 'All' }));
+        expect(screen.getByRole('button', { name: 'Download template (3 columns)' })).toBeEnabled();
     });
 });
