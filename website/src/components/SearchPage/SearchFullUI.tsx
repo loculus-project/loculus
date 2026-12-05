@@ -10,6 +10,7 @@ import {
 import { DownloadUrlGenerator } from './DownloadDialog/DownloadUrlGenerator.ts';
 import { LinkOutMenu } from './DownloadDialog/LinkOutMenu.tsx';
 import { FieldFilterSet, SequenceEntrySelection, type SequenceFilter } from './DownloadDialog/SequenceFilters.tsx';
+import { EditSelectedMetadataButton } from './EditSelectedMetadataButton.tsx';
 import { RecentSequencesBanner } from './RecentSequencesBanner.tsx';
 import { SearchForm } from './SearchForm';
 import { SeqPreviewModal } from './SeqPreviewModal';
@@ -426,6 +427,20 @@ const InnerSearchFullUI = ({
                                         buttonText={`Revoke selected (${formatNumberWithDefaultLocale(selectedSeqs.size)})`}
                                         className='ml-2 bg-red-400'
                                         onRevokeSuccess={clearSelectedSeqs}
+                                    />
+                                )}
+                            {isReleasedPage &&
+                                accessToken !== undefined &&
+                                groupId !== undefined &&
+                                sequencesSelected && (
+                                    <EditSelectedMetadataButton
+                                        backendUrl={clientConfig.backendUrl}
+                                        accessToken={accessToken}
+                                        organism={organism}
+                                        groupId={groupId}
+                                        inputFields={schema.inputFields}
+                                        selectedAccessionVersions={[...selectedSeqs]}
+                                        onRevised={clearSelectedSeqs}
                                     />
                                 )}
                             {linkOuts !== undefined && linkOuts.length > 0 && (
