@@ -285,6 +285,11 @@ function getAccessionInputField(): InputField {
     };
 }
 
+/** The input fields with the type of the metadata field of the same name, for the submission preflight. */
+export function getPreflightFields(organism: string, action: 'submit' | 'revise') {
+    return getOrderedTemplateInputFields(organism, action).map(({ isTemplateField: _, ...field }) => field);
+}
+
 export function getSubmissionIdInputFields(schema: Schema): InputField[] {
     const idField = schema.inputFields.find((f) => f.name === SUBMISSION_ID_INPUT_FIELD);
     if (!idField) throw new Error(`Missing required '${SUBMISSION_ID_INPUT_FIELD}' input field in schema`);

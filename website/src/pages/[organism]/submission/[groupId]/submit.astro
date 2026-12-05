@@ -8,6 +8,7 @@ import {
     getFileSharingConfig,
     getAuthorsFields,
     getGroupedInputFields,
+    getPreflightFields,
     getRuntimeConfig,
     getSchema,
     getWebsiteConfig,
@@ -47,6 +48,7 @@ Astro.response.headers.append('Expires', '0');
                 accessToken={getAccessToken(Astro.locals.session)!}
                 instanceName={instanceName}
                 metadataTemplateFields={groupedInputFields}
+                preflightFields={getPreflightFields(cleanedOrganism.key, 'submit')}
                 authorsFields={getAuthorsFields(cleanedOrganism.key)}
                 organism={organism}
                 clientConfig={clientConfig}
