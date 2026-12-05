@@ -39,6 +39,7 @@ function renderReviewPage() {
             group={testGroup}
             organism={testOrganism}
             metadataSchema={[]}
+            inputFields={[]}
             accessToken={testAccessToken}
             clientConfig={testConfig.public}
             referenceGenomesInfo={SINGLE_SEG_SINGLE_REF_REFERENCEGENOMES}
@@ -329,6 +330,42 @@ describe('ReviewPage', () => {
 
         await waitFor(() => {
             expect(getByText((text) => text.includes('2 of 4 sequences processed'))).toBeDefined();
+        });
+    });
+
+    test('groups errors of many entries and filters the list to one group', async () => {
+        const hostError = (value: string) => ({
+            unprocessedFields: [{ name: 'host', type: 'Metadata' as const }],
+            processedFields: [{ name: 'host', type: 'Metadata' as const }],
+            message: `Metadata field host:'${value}' - not in list of accepted options.`,
+        });
+        const withHostError = (index: number, value: string): SequenceEntryStatus => ({
+            ...erroneousTestData,
+            accession: `hostErr${index}`,
+            submissionId: `hostErr${index}`,
+            reviewData: { metadata: {}, errors: [hostError(value)], warnings: [], files: null, revision: null },
+        });
+        const issueEntries = [withHostError(1, 'humna'), withHostError(2, 'humna'), withHostError(3, 'Human ')];
+        mockRequest.backend.getSequences(
+            200,
+            generateGetSequencesResponse([...issueEntries, awaitingApprovalTestData]),
+        );
+        testServer.use(
+            http.get(`${testConfig.public.backendUrl}/${testOrganism}/review-data`, () =>
+                HttpResponse.json({ ...generateGetSequencesResponse([]), sequenceEntries: issueEntries }),
+            ),
+        );
+
+        const page = renderReviewPage();
+
+        const group = await page.findByTestId('issue-group');
+        expect(group.textContent).toContain('3 sequences');
+        expect(group.textContent).toContain('humna (2)');
+
+        await userEvent.click(within(group).getByText('Show only these'));
+        await waitFor(() => {
+            expect(page.getByTestId('issue-filter-banner').textContent).toContain('Showing 3 sequences');
+            expect(page.queryByText(awaitingApprovalTestData.submissionId)).toBeNull();
         });
     });
 });

@@ -1,8 +1,11 @@
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
-import { type ChangeEvent, type FC, useState } from 'react';
+import { type ChangeEvent, type FC, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 
+import { BulkEditDialog } from './BulkEditDialog.tsx';
+import { IssueSummaryPanel, useEntriesWithIssues } from './IssueSummaryPanel.tsx';
 import { ReviewCard } from './ReviewCard.tsx';
+import type { IssueGroup } from './groupProcessingIssues.ts';
 import { useSubmissionOperations } from '../../hooks/useSubmissionOperations.ts';
 import { routes } from '../../routes/routes.ts';
 import {
@@ -19,7 +22,7 @@ import {
     type SequenceEntryStatus,
     warningsProcessingResult,
 } from '../../types/backend.ts';
-import type { FileCategory, Metadata } from '../../types/config.ts';
+import type { FileCategory, InputField, Metadata } from '../../types/config.ts';
 import { type ReferenceGenomesInfo } from '../../types/referencesGenomes.ts';
 import { type ClientConfig } from '../../types/runtimeConfig.ts';
 import { getAccessionVersionString } from '../../utils/extractAccessionVersion.ts';
@@ -43,6 +46,7 @@ type ReviewPageProps = {
     group: Group;
     accessToken: string;
     metadataSchema: Metadata[];
+    inputFields: InputField[];
     outputFileCategories?: FileCategory[];
     referenceGenomesInfo: ReferenceGenomesInfo;
 };
@@ -82,9 +86,23 @@ const InnerReviewPage: FC<ReviewPageProps> = ({
     group,
     accessToken,
     metadataSchema,
+    inputFields,
     outputFileCategories,
     referenceGenomesInfo,
 }) => {
+    const [activeIssueGroup, setActiveIssueGroup] = useState<IssueGroup | undefined>(undefined);
+    const [bulkEdit, setBulkEdit] = useState<{ isOpen: boolean; issueGroup: IssueGroup | undefined }>({
+        isOpen: false,
+        issueGroup: undefined,
+    });
+    const metadataDisplayNames = useMemo(
+        () =>
+            new Map([
+                ...metadataSchema.map(({ name, displayName }): [string, string] => [name, displayName ?? name]),
+                ...inputFields.map(({ name, displayName }): [string, string] => [name, displayName ?? name]),
+            ]),
+        [metadataSchema, inputFields],
+    );
     const [pageQuery, setPageQuery] = useState<PageQuery>({ pageOneIndexed: 1, size: pageSizeOptions[2] });
 
     const hooks = useSubmissionOperations(organism, group, clientConfig, accessToken, toast.error, pageQuery);
@@ -128,6 +146,23 @@ const InnerReviewPage: FC<ReviewPageProps> = ({
 
     const sequencesData = hooks.getSequences.data;
 
+    const issueCount =
+        (sequencesData?.processingResultCounts[errorsProcessingResult] ?? 0) +
+        (sequencesData?.processingResultCounts[warningsProcessingResult] ?? 0);
+    const entriesWithIssues = useEntriesWithIssues(
+        clientConfig,
+        organism,
+        group.groupId,
+        accessToken,
+        issueCount,
+        JSON.stringify([sequencesData?.statusCounts, sequencesData?.processingResultCounts]),
+    );
+    const activeIssueEntries = useMemo(() => {
+        if (activeIssueGroup === undefined) return undefined;
+        const keys = new Set(activeIssueGroup.entries.map((entry) => `${entry.accession}.${entry.version}`));
+        return (entriesWithIssues.data ?? []).filter((entry) => keys.has(getAccessionVersionString(entry)));
+    }, [activeIssueGroup, entriesWithIssues.data]);
+
     if (hooks.getSequences.isError) {
         return <div>Error: {hooks.getSequences.error.message}</div>;
     }
@@ -146,11 +181,12 @@ const InnerReviewPage: FC<ReviewPageProps> = ({
     const noIssuesCount = sequencesData.processingResultCounts[noIssuesProcessingResult];
     const validCount = warningCount + noIssuesCount;
 
-    const selectedCount: number =
-        (showUnprocessed ? unprocessedCount : 0) +
-        (showNoIssues ? noIssuesCount : 0) +
-        (showWarnings ? warningCount : 0) +
-        (showErrors ? errorCount : 0);
+    const selectedCount: number = activeIssueEntries
+        ? activeIssueEntries.length
+        : (showUnprocessed ? unprocessedCount : 0) +
+          (showNoIssues ? noIssuesCount : 0) +
+          (showWarnings ? warningCount : 0) +
+          (showErrors ? errorCount : 0);
 
     // If we narrowed the selection and the selected page doesn't exist anymore, go to the last existing page instead
     const lastPage = Math.max(1, Math.ceil(selectedCount / pageQuery.size));
@@ -171,7 +207,12 @@ const InnerReviewPage: FC<ReviewPageProps> = ({
         );
     }
 
-    const sequences: SequenceEntryStatus[] = sequencesData.sequenceEntries;
+    const sequences: SequenceEntryStatus[] = activeIssueEntries
+        ? activeIssueEntries.slice(
+              (pageQuery.pageOneIndexed - 1) * pageQuery.size,
+              pageQuery.pageOneIndexed * pageQuery.size,
+          )
+        : sequencesData.sequenceEntries;
 
     const controlPanel = (
         <div className='flex flex-col' data-testid='review-page-control-panel'>
@@ -243,6 +284,14 @@ const InnerReviewPage: FC<ReviewPageProps> = ({
 
     const bulkActionButtons = (
         <div className='flex justify-end items-center gap-3 mt-auto '>
+            {processedCount > 0 && (
+                <Button
+                    className='border rounded-md p-1 bg-primary-600 text-white px-2'
+                    onClick={() => setBulkEdit({ isOpen: true, issueGroup: undefined })}
+                >
+                    Edit many…
+                </Button>
+            )}
             {processedCount > 0 && (
                 <Menu as='div' className=' inline-block text-left'>
                     <MenuButton className='border rounded-md p-1 bg-primary-600 text-white px-2'>
@@ -389,8 +438,44 @@ const InnerReviewPage: FC<ReviewPageProps> = ({
                     }}
                 ></div>
             </div>
+            <IssueSummaryPanel
+                entries={entriesWithIssues.data}
+                isLoading={entriesWithIssues.isFetching}
+                expectedCount={issueCount}
+                metadataDisplayNames={metadataDisplayNames}
+                activeGroupKey={activeIssueGroup?.key}
+                onShowGroup={(issueGroup) => {
+                    setActiveIssueGroup(issueGroup);
+                    setPageQuery({ ...pageQuery, pageOneIndexed: 1 });
+                }}
+                onFixGroup={(issueGroup) => setBulkEdit({ isOpen: true, issueGroup })}
+            />
+            {activeIssueGroup !== undefined && (
+                <div
+                    className='text-sm text-gray-700 bg-primary-50 px-3 py-2 rounded'
+                    data-testid='issue-filter-banner'
+                >
+                    Showing {selectedCount} sequence{selectedCount === 1 ? '' : 's'} with:{' '}
+                    {activeIssueGroup.exampleMessage}{' '}
+                    <Button className='text-primary-600 hover:underline' onClick={() => setActiveIssueGroup(undefined)}>
+                        Show all
+                    </Button>
+                </div>
+            )}
             {reviewCards}
             {pagination}
+            <BulkEditDialog
+                isOpen={bulkEdit.isOpen}
+                onClose={() => setBulkEdit({ isOpen: false, issueGroup: undefined })}
+                onEdited={() => void hooks.getSequences.refetch()}
+                clientConfig={clientConfig}
+                organism={organism}
+                groupId={group.groupId}
+                accessToken={accessToken}
+                inputFields={inputFields}
+                issueGroup={bulkEdit.issueGroup}
+                unprocessedCount={unprocessedCount}
+            />
         </div>
     );
 };
