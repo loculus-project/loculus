@@ -298,6 +298,8 @@ export const websiteConfig = z.object({
     enableLoginNavigationItem: z.boolean(),
     enableSubmissionNavigationItem: z.boolean(),
     enableSubmissionPages: z.boolean(),
+    /** Offers generated example entries on the submit page; for dev and preview instances only. */
+    enableExampleSubmission: z.boolean().optional(),
     enableDataUseTerms: z.boolean(),
     fileSharing: fileSharingConfig.optional(),
     readOnlyMode: z.boolean().default(false),

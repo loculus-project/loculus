@@ -2,6 +2,7 @@ import { err, ok, type Result } from 'neverthrow';
 import { useEffect, useState, type Dispatch, type FC, type SetStateAction } from 'react';
 
 import type { UploadAction } from './DataUploadForm';
+import type { ExampleReference } from './ExampleData/generateExampleData';
 import type { ColumnMapping } from './FileUpload/ColumnMapping';
 import { SequenceEntryUpload } from './FileUpload/SequenceEntryUploadComponent';
 import { RawFile, type ProcessedFile } from './FileUpload/fileProcessing';
@@ -53,6 +54,7 @@ type FormOrUploadWrapperProps = {
     action: UploadAction;
     metadataTemplateFields: Map<string, InputField[]>;
     preflightFields?: PreflightField[];
+    exampleReferences?: ExampleReference[];
     submissionDataTypes: SubmissionDataTypes;
     onError: (message: string) => void;
     fileSharingConfig: FileSharingConfig;
@@ -74,6 +76,7 @@ export const FormOrUploadWrapper: FC<FormOrUploadWrapperProps> = ({
     action,
     metadataTemplateFields,
     preflightFields,
+    exampleReferences,
     submissionDataTypes,
     onError,
     fileSharingConfig,
@@ -267,6 +270,11 @@ export const FormOrUploadWrapper: FC<FormOrUploadWrapperProps> = ({
                     setColumnMapping={setColumnMapping}
                     metadataTemplateFields={metadataTemplateFields}
                     submissionDataTypes={submissionDataTypes}
+                    exampleData={
+                        exampleReferences !== undefined && preflightFields !== undefined
+                            ? { fields: preflightFields, references: exampleReferences }
+                            : undefined
+                    }
                 />
                 {preflightFields !== undefined && (
                     <PreflightPanel

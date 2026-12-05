@@ -2,6 +2,7 @@ import { type FC } from 'react';
 import { toast } from 'react-toastify';
 
 import { DataUploadForm } from './DataUploadForm.tsx';
+import type { ExampleReference } from './ExampleData/generateExampleData.ts';
 import type { InputMode } from './FormOrUploadWrapper.tsx';
 import type { PreflightField } from './Preflight/preflight.ts';
 import { routes } from '../../routes/routes.ts';
@@ -19,6 +20,7 @@ type SubmissionFormProps = {
     inputMode: InputMode;
     metadataTemplateFields: Map<string, InputField[]>;
     preflightFields?: PreflightField[];
+    exampleReferences?: ExampleReference[];
     authorsFields: string[];
     submissionDataTypes: SubmissionDataTypes;
     dataUseTermsEnabled: boolean;
@@ -34,6 +36,7 @@ export const SubmissionForm: FC<SubmissionFormProps> = ({
     inputMode,
     metadataTemplateFields,
     preflightFields,
+    exampleReferences,
     authorsFields,
     submissionDataTypes,
     dataUseTermsEnabled,
@@ -47,6 +50,7 @@ export const SubmissionForm: FC<SubmissionFormProps> = ({
                 organism={organism}
                 metadataTemplateFields={metadataTemplateFields}
                 preflightFields={preflightFields}
+                exampleReferences={exampleReferences}
                 authorsFields={authorsFields}
                 clientConfig={clientConfig}
                 action='submit'

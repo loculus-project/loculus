@@ -55,3 +55,6 @@ resources:
       cpu: "50m"
     limits:
       memory: "1Gi"
+website:
+  websiteConfig:
+    enableExampleSubmission: true
