@@ -27,6 +27,7 @@ import { type FieldValues, type Schema, type SequenceFlaggingConfig } from '../.
 import { type OrderBy } from '../../types/lapis.ts';
 import type { ReferenceGenomesInfo } from '../../types/referencesGenomes.ts';
 import type { ClientConfig } from '../../types/runtimeConfig.ts';
+import { parseAccessionVersionFromString } from '../../utils/extractAccessionVersion.ts';
 import { formatNumberWithDefaultLocale } from '../../utils/formatNumber.tsx';
 import {
     getColumnVisibilitiesFromQuery,
@@ -35,6 +36,7 @@ import {
 } from '../../utils/search.ts';
 import { getSegmentAndGeneInfo } from '../../utils/sequenceTypeHelpers.ts';
 import { EditDataUseTermsModal } from '../DataUseTerms/EditDataUseTermsModal.tsx';
+import { RevokeButton } from '../SequenceDetailsPage/RevokeButton.tsx';
 import { ActiveFilters } from '../common/ActiveFilters.tsx';
 import ErrorBox from '../common/ErrorBox.tsx';
 import ErrorContactMessage from '../common/ErrorContactMessage.tsx';
@@ -70,6 +72,10 @@ const buildSequenceCountText = (totalSequences: number | undefined, oldCount: nu
 
     return `Search returned ${formattedCount} sequence${pluralSuffix}`;
 };
+
+const selectedAccessions = (selectedAccessionVersions: Set<string>) => [
+    ...new Set([...selectedAccessionVersions].map((it) => parseAccessionVersionFromString(it).accession)),
+];
 
 /* eslint-disable @typescript-eslint/no-unsafe-member-access -- TODO(#3451) this component is a mess a needs to be refactored */
 const InnerSearchFullUI = ({
@@ -407,6 +413,21 @@ const InnerSearchFullUI = ({
                                     fetchAccessions={fetchAccessions}
                                 />
                             )}
+                            {isReleasedPage &&
+                                accessToken !== undefined &&
+                                groupId !== undefined &&
+                                sequencesSelected && (
+                                    <RevokeButton
+                                        organism={organism}
+                                        clientConfig={clientConfig}
+                                        accessToken={accessToken}
+                                        groupId={groupId}
+                                        accessions={selectedAccessions(selectedSeqs)}
+                                        buttonText={`Revoke selected (${formatNumberWithDefaultLocale(selectedSeqs.size)})`}
+                                        className='ml-2 bg-red-400'
+                                        onRevokeSuccess={clearSelectedSeqs}
+                                    />
+                                )}
                             {linkOuts !== undefined && linkOuts.length > 0 && (
                                 <LinkOutMenu
                                     downloadUrlGenerator={downloadUrlGenerator}

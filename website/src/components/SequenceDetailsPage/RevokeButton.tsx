@@ -15,9 +15,11 @@ type RevokeSequenceEntryProps = {
     organism: string;
     accessToken: string;
     clientConfig: ClientConfig;
-    accession: string;
+    accessions: string[];
     groupId: number;
     onRevokeSuccess?: () => void;
+    buttonText?: string;
+    className?: string;
 };
 
 const REVOCATION_TOAST_ID = 'revocation-toast';
@@ -26,10 +28,14 @@ const InnerRevokeButton: FC<RevokeSequenceEntryProps> = ({
     organism,
     accessToken,
     clientConfig,
-    accession,
+    accessions,
     groupId,
     onRevokeSuccess,
+    buttonText,
+    className = 'bg-red-400',
 }) => {
+    const count = accessions.length;
+    const noun = count === 1 ? 'sequence' : `${count} sequences`;
     const hooks = backendClientHooks(clientConfig);
 
     const useApproveProcessedData = hooks.useApproveProcessedData(
@@ -40,7 +46,7 @@ const InnerRevokeButton: FC<RevokeSequenceEntryProps> = ({
         {
             onSuccess: () => {
                 toast.update(REVOCATION_TOAST_ID, {
-                    render: 'Sequence revoked successfully. This may take several minutes to become visible on the website.',
+                    render: `${count === 1 ? 'Sequence' : `${count} sequences`} revoked successfully. This may take several minutes to become visible on the website.`,
                     type: 'success',
                     isLoading: false,
                     autoClose: 4000,
@@ -83,26 +89,30 @@ const InnerRevokeButton: FC<RevokeSequenceEntryProps> = ({
     );
 
     const handleRevokeSequenceEntry = (inputValue: string) => {
-        toast.loading('Revoking sequence...', {
+        toast.loading(`Revoking ${noun}...`, {
             toastId: REVOCATION_TOAST_ID,
             position: 'top-center',
         });
-        useRevokeSequenceEntries.mutate({ accessions: [accession], versionComment: inputValue });
+        useRevokeSequenceEntries.mutate({ accessions, versionComment: inputValue });
     };
 
     return (
         <Button
             size='sm'
             variant='unstyled'
-            className='bg-red-400'
+            className={className}
+            disabled={count === 0}
             onClick={() =>
                 displayRevocationDialog({
-                    dialogText: 'Are you sure you want to revoke this sequence?',
+                    dialogText:
+                        count === 1
+                            ? 'Are you sure you want to revoke this sequence?'
+                            : `Are you sure you want to revoke these ${count} sequences? The same reason applies to all of them.`,
                     onConfirmation: handleRevokeSequenceEntry,
                 })
             }
         >
-            Revoke this sequence
+            {buttonText ?? 'Revoke this sequence'}
         </Button>
     );
 };
