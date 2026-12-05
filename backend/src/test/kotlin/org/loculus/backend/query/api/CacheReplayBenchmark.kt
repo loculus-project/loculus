@@ -36,6 +36,7 @@ import kotlin.random.Random
  * hit ratio per request kind. In-process (MockMvc): no network, no website cache in front.
  *
  *   QUERY_CACHE_BENCHMARK=1 TEST_MAX_HEAP=4g [CACHE_BENCHMARK_ENTRIES=200000] [CACHE_BENCHMARK_REQUESTS=4000] \
+ *   [CACHE_BENCHMARK_THREADS=1,8,32] \
  *   [CACHE_BENCHMARK_OUT=results.tsv] ./gradlew test --tests '*CacheReplayBenchmark'
  */
 @EnabledIfEnvironmentVariable(named = "QUERY_CACHE_BENCHMARK", matches = "1")
@@ -52,6 +53,9 @@ class CacheReplayBenchmark(
 ) {
     private val entries = System.getenv("CACHE_BENCHMARK_ENTRIES")?.toInt() ?: 200_000
     private val requestCount = System.getenv("CACHE_BENCHMARK_REQUESTS")?.toInt() ?: 4_000
+
+    /** concurrent clients per run, e.g. "1,8,32" */
+    private val threads = (System.getenv("CACHE_BENCHMARK_THREADS") ?: "1").split(',').map { it.trim().toInt() }
     private val data = SyntheticData()
     private val mapper = ObjectMapper()
 
@@ -159,21 +163,44 @@ class CacheReplayBenchmark(
 
     private class Stats(val ms: MutableList<Double> = mutableListOf(), var hits: Int = 0, var bytes: Long = 0)
 
-    private fun replay(name: String, mvc: MockMvc, requests: List<Request>, out: StringBuilder) {
+    private class Result(val kind: String, val ms: Double, val hit: Boolean, val bytes: Int)
+
+    private fun perform(mvc: MockMvc, request: Request): Result {
+        val t = System.nanoTime()
+        val first = mvc.perform(get(request.uri).header("Accept-Encoding", "gzip")).andReturn()
+        val result = if (first.request.isAsyncStarted) mvc.perform(asyncDispatch(first)).andReturn() else first
+        val ms = (System.nanoTime() - t) / 1e6
+        check(result.response.status == 200) { "${request.uri}: ${result.response.status}" }
+        val hit = result.response.getHeaders("Server-Timing").any { it.contains("cache;desc") }
+        return Result(request.kind, ms, hit, result.response.contentAsByteArray.size)
+    }
+
+    /** [threads] clients issue [requests] concurrently (each takes the next one), as fast as answered */
+    private fun replay(name: String, mvc: MockMvc, requests: List<Request>, threads: Int, out: StringBuilder) {
         // warm up the JIT and Postgres caches on another sample of the same mix
-        mix(seed = 2, count = 300).forEach { mvc.perform(get(it.uri).header("Accept-Encoding", "gzip")).andReturn() }
-        val stats = LinkedHashMap<String, Stats>()
+        mix(seed = 2, count = 300).forEach { perform(mvc, it) }
+        val next = java.util.concurrent.atomic.AtomicInteger()
+        val results = java.util.concurrent.ConcurrentLinkedQueue<Result>()
         val started = System.nanoTime()
-        for (request in requests) {
-            val t = System.nanoTime()
-            val first = mvc.perform(get(request.uri).header("Accept-Encoding", "gzip")).andReturn()
-            val result = if (first.request.isAsyncStarted) mvc.perform(asyncDispatch(first)).andReturn() else first
-            val ms = (System.nanoTime() - t) / 1e6
-            check(result.response.status == 200) { "${request.uri}: ${result.response.status}" }
-            val s = stats.getOrPut(request.kind) { Stats() }
-            s.ms.add(ms)
-            s.bytes += result.response.contentAsByteArray.size
-            if (result.response.getHeaders("Server-Timing").any { it.contains("cache;desc") }) s.hits++
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(threads)
+        repeat(threads) {
+            pool.submit {
+                while (true) {
+                    val i = next.getAndIncrement()
+                    if (i >= requests.size) break
+                    results.add(perform(mvc, requests[i]))
+                }
+            }
+        }
+        pool.shutdown()
+        check(pool.awaitTermination(1, java.util.concurrent.TimeUnit.HOURS))
+        check(results.size == requests.size) { "${results.size} of ${requests.size} requests answered" }
+        val stats = LinkedHashMap<String, Stats>()
+        for (r in results.sortedBy { it.kind }) {
+            val st = stats.getOrPut(r.kind) { Stats() }
+            st.ms.add(r.ms)
+            st.bytes += r.bytes
+            if (r.hit) st.hits++
         }
         val totalMs = (System.nanoTime() - started) / 1e6
         fun pct(values: List<Double>, q: Double) = values.sorted()[((values.size - 1) * q).toInt()]
@@ -197,8 +224,9 @@ class CacheReplayBenchmark(
             println("bench $line")
             out.append(line).append('\n')
         }
-        println("bench $name total %.0f ms".format(totalMs))
+        println("bench $name total %.0f ms, %.0f requests/s".format(totalMs, requests.size / totalMs * 1000))
         out.append("$name\ttotal wall ms\t${requests.size}\t\t\t\t%.0f\t\n".format(totalMs))
+        out.append("$name\trequests per s\t${requests.size}\t\t\t\t%.0f\t\n".format(requests.size / totalMs * 1000))
     }
 
     @Test
@@ -208,14 +236,16 @@ class CacheReplayBenchmark(
         println("bench loaded $entries entries in %.0f ms".format((System.nanoTime() - loadStart) / 1e6))
         val requests = mix(seed = 1)
         val out = StringBuilder("config\tkind\trequests\thit_pct\tp50_ms\tp95_ms\tmean_ms\tmean_kB\n")
-        replay("no cache", mockMvc(index, null), requests, out)
-        for (mb in listOf(64L, 500L)) {
-            val cache = ResponseCache(
-                ResponseCacheProperties(memorySize = DataSize.ofMegabytes(mb)),
-                SimpleMeterRegistry(),
-                scheduleSweeps = false,
-            )
-            cache.use { replay("cache ${mb}MB", mockMvc(index, it), requests, out) }
+        for (threads in this.threads) {
+            replay("no cache, $threads threads", mockMvc(index, null), requests, threads, out)
+            for (mb in listOf(64L, 500L)) {
+                val cache = ResponseCache(
+                    ResponseCacheProperties(memorySize = DataSize.ofMegabytes(mb)),
+                    SimpleMeterRegistry(),
+                    scheduleSweeps = false,
+                )
+                cache.use { replay("cache ${mb}MB, $threads threads", mockMvc(index, it), requests, threads, out) }
+            }
         }
         System.getenv("CACHE_BENCHMARK_OUT")?.let { File(it).writeText(out.toString()) }
     }
