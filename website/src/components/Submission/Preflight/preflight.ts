@@ -305,7 +305,8 @@ function checkValue(
             }
             return;
         case 'float':
-            if (value.toLowerCase() === 'nan' || Number.isNaN(Number(value))) {
+            // Python's float() in preprocessing also accepts nan and inf
+            if (Number.isNaN(Number(value)) && !/^[+-]?(nan|inf|infinity)$/i.test(value)) {
                 issues.push({
                     entry,
                     severity: 'error',
