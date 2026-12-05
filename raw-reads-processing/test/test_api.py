@@ -48,7 +48,12 @@ def test_successful_submission_returns_empty_validation_result(client, monkeypat
     response = client.post("/process-files", json=VALID_PAYLOAD)
 
     assert response.status_code == 200
-    assert response.json() == {"errors": [], "warnings": [], "derivedFiles": []}
+    assert response.json() == {
+        "errors": [],
+        "warnings": [],
+        "derivedFiles": [],
+        "metrics": {},
+    }
 
 
 def test_invalid_submission_is_returned_as_validation_result(client, monkeypatch):

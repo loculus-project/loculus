@@ -81,11 +81,18 @@ def _derive(
                 timeout=settings.timeout_seconds,
             )
         else:
-            reads = [local_files[name] for name in names]
-        derived = derive_files(
+            # Downloads are named by file ID; fastp and xopen tell gzip from the .gz suffix.
+            named = Path(tmp_dir) / "reads"
+            named.mkdir()
+            reads = []
+            for name in names:
+                link = named / Path(name).name
+                link.symlink_to(local_files[name])
+                reads.append(link)
+        derived, metrics = derive_files(
             request_with_files.accessionVersion, reads, request, settings, Path(tmp_dir)
         )
-        return ValidationResult(derivedFiles=derived)
+        return ValidationResult(derivedFiles=derived, metrics=metrics)
     except Exception as e:
         logger.exception(
             "Deriving files failed for %s", request_with_files.accessionVersion

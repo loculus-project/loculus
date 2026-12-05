@@ -81,6 +81,8 @@ class ValidationResult(BaseModel):
     errors: list[Annotation] = Field(default_factory=list)
     warnings: list[Annotation] = Field(default_factory=list)
     derivedFiles: list[DerivedFile] = Field(default_factory=list)
+    # Scalar QC metrics of the reads (derived_files.METRICS), None where not computable
+    metrics: dict[str, int | float | None] = Field(default_factory=dict)
 
 
 @dataclass

@@ -272,6 +272,7 @@ class FileProcessingResponse(BaseModel):
     errors: list[Annotation] = Field(default_factory=list)
     warnings: list[Annotation] = Field(default_factory=list)
     derivedFiles: list[DerivedFile] = Field(default_factory=list)  # noqa: N815
+    metrics: dict[str, int | float | None] = Field(default_factory=dict)
 
 
 @dataclass
@@ -279,6 +280,7 @@ class FileProcessingResult:
     errors: list[ProcessingAnnotation]
     warnings: list[ProcessingAnnotation] = field(default_factory=list)
     derived_files: dict[FileCategory, list[FileIdAndNameAndReadUrl]] = field(default_factory=dict)
+    metrics: dict[str, int | float | None] = field(default_factory=dict)
 
 
 class FileProcessingService:
@@ -312,6 +314,7 @@ class FileProcessingService:
                 for w in response.warnings
             ],
             derived_files=derived,
+            metrics=response.metrics,
         )
 
     def _call(  # noqa: PLR0911

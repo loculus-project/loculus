@@ -14,6 +14,7 @@ failure into a warning.
 
 import gzip
 import html
+import json
 import logging
 import math
 import random
@@ -50,6 +51,18 @@ FILES_PER_CATEGORY: dict[DerivedCategory, tuple[str, ...]] = {
 }
 
 LONG_READ_MEAN_LENGTH = 500
+COVERED_MIN_DEPTH = 10
+
+# Scalar metrics returned to preprocessing, which maps them to metadata fields (input `rawReads.<key>`)
+METRICS = (
+    "readsCount",
+    "readsQ30Pct",
+    "readsMappedPct",
+    "readsMeanDepth",
+    "readsCovered10xPct",
+    "readsConsensusDisagreements",
+    "readsNsResolved",
+)
 WINDOW = 500
 ACGT = frozenset("ACGT")
 
@@ -88,6 +101,46 @@ def _mean_read_length(path: Path, max_reads: int = 2000) -> float:
                 if len(lengths) >= max_reads:
                     break
     return sum(lengths) / len(lengths) if lengths else 0.0
+
+
+def _count_reads(paths: list[Path]) -> int:
+    n = 0
+    for path in paths:
+        with xopen(path, "rb") as f:
+            n += sum(1 for _ in f)
+    return n // 4
+
+
+def _pct(part: float, whole: float) -> float | None:
+    return round(100 * part / whole, 2) if whole else None
+
+
+def coverage_metrics(depth: dict[str, list[int]]) -> dict[str, float | None]:
+    values = [d for seg in depth.values() for d in seg]
+    return {
+        "readsMeanDepth": round(sum(values) / len(values), 1) if values else None,
+        "readsCovered10xPct": _pct(
+            sum(d >= COVERED_MIN_DEPTH for d in values), len(values)
+        ),
+    }
+
+
+def diff_metrics(diff_tsv: str) -> dict[str, int]:
+    """Disagreements (SNPs and indels not flagged as likely artefacts) and submitted Ns the reads resolve."""
+    disagreements = resolved = 0
+    for line in diff_tsv.splitlines()[1:]:
+        _seg, _pos, kind, sub, cons, note = line.split("\t")
+        if kind in {"snp", "ins", "del"} and not note:
+            disagreements += 1
+        elif kind == "ambiguous" and sub == "N" and cons in ACGT:
+            resolved += 1
+        elif kind == "unaligned":
+            # "<length>bp/<count>N": a run of Ns in the submitted sequence filled by the reads
+            sub_len, sub_n = (int(x) for x in sub.removesuffix("N").split("bp/"))
+            cons_len, cons_n = (int(x) for x in cons.removesuffix("N").split("bp/"))
+            if sub_len and sub_n == sub_len:
+                resolved += min(sub_n, cons_len - cons_n)
+    return {"readsConsensusDisagreements": disagreements, "readsNsResolved": resolved}
 
 
 def _write_fasta(path: Path, sequences: dict[str, str]) -> None:
@@ -333,8 +386,8 @@ def derive_files(
     request: DerivedFilesRequest,
     settings: DerivedFilesSettings,
     work_dir: Path,
-) -> list[DerivedFile]:
-    """Map reads, compute the requested categories' files and upload them."""
+) -> tuple[list[DerivedFile], dict[str, int | float | None]]:
+    """Map reads, compute the requested categories' files and upload them; also return metrics."""
     categories = [DerivedCategory(c) for c in request.categories]
     names = [n for c in categories for n in FILES_PER_CATEGORY[c]]
     if len(request.uploads) < len(names):
@@ -347,9 +400,11 @@ def derive_files(
     ref = work / "reference.fasta"
     _write_fasta(ref, request.reference)
 
+    metrics: dict[str, int | float | None] = dict.fromkeys(METRICS)
     long_reads = _mean_read_length(reads[0]) >= LONG_READ_MEAN_LENGTH
     if long_reads:
         mapped_input, preset = [str(r) for r in reads], "map-ont"
+        metrics["readsCount"] = _count_reads(reads)
     else:
         trimmed = [work / f"trimmed_{i}.fastq.gz" for i in range(len(reads))]
         cmd = [
@@ -357,7 +412,7 @@ def derive_files(
             "-w",
             threads,
             "-j",
-            "/dev/null",
+            str(work / "fastp.json"),
             "-h",
             "/dev/null",
             "-i",
@@ -375,6 +430,11 @@ def derive_files(
             ]
         _run(cmd, t)
         mapped_input, preset = [str(p) for p in trimmed], "sr"
+        before = json.loads((work / "fastp.json").read_text(encoding="utf-8"))[
+            "summary"
+        ]["before_filtering"]
+        metrics["readsCount"] = before["total_reads"]
+        metrics["readsQ30Pct"] = round(100 * before["q30_rate"], 2)
 
     full_bam = work / "full.bam"
     _run(
@@ -390,6 +450,11 @@ def derive_files(
     if not any(any(d) for d in depth.values()):
         msg = "no reads mapped to the reference"
         raise ValueError(msg)
+    metrics |= coverage_metrics(depth)
+    mapped = int(
+        _run(["samtools", "view", "-c", "-F", "0x904", str(full_bam)], t).stdout
+    )
+    metrics["readsMappedPct"] = _pct(mapped, metrics["readsCount"] or 0)
 
     acc = accession_version
     out: dict[str, Path] = {}
@@ -466,10 +531,9 @@ def derive_files(
         _write_fasta(fasta, {f"{acc}|{k}": v for k, v in consensus.items()})
         diff = work / f"{acc}.read_consensus_diff.tsv"
         submitted = {k: v.upper() for k, v in request.submitted.items() if v}
-        diff.write_text(
-            diff_consensus(submitted, consensus, work, t, long_reads=long_reads),
-            encoding="utf-8",
-        )
+        diff_tsv = diff_consensus(submitted, consensus, work, t, long_reads=long_reads)
+        diff.write_text(diff_tsv, encoding="utf-8")
+        metrics |= diff_metrics(diff_tsv)
         out |= {"read_consensus.fasta": fasta, "read_consensus_diff.tsv": diff}
 
     derived = []
@@ -490,4 +554,5 @@ def derive_files(
             path.stat().st_size,
             acc,
         )
-    return derived
+    logger.info("Read metrics for %s: %s", acc, metrics)
+    return derived, metrics

@@ -167,6 +167,7 @@ def test_process_files_sends_derived_request_and_maps_derived_files(mock_post: M
                 {"category": "alignment", "fileId": "f1", "name": "a.1.reads.bam"},
                 {"category": "alignment", "fileId": "f2", "name": "a.1.reads.bam.bai"},
             ],
+            "metrics": {"readsMeanDepth": 812.4, "readsConsensusDisagreements": 0},
         },
     )
     service = FileProcessingService(raw_reads_processing_service_url=SERVICE_URL)
@@ -187,3 +188,4 @@ def test_process_files_sends_derived_request_and_maps_derived_files(mock_post: M
             FileIdAndNameAndReadUrl(fileId="f2", name="a.1.reads.bam.bai"),
         ]
     }
+    assert result.metrics == {"readsMeanDepth": 812.4, "readsConsensusDisagreements": 0}

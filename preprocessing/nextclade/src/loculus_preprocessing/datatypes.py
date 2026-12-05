@@ -159,6 +159,8 @@ class UnprocessedAfterNextclade:
     sequenceNameToFastaId: dict[SequenceName, FastaId]  # noqa: N815
     errors: list[ProcessingAnnotation]
     warnings: list[ProcessingAnnotation]
+    # QC metrics of the raw reads, from the raw-reads processing service
+    rawReadsMetrics: dict[str, int | float | None] = field(default_factory=dict)  # noqa: N815
 
 
 @dataclass

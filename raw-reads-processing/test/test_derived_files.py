@@ -16,6 +16,7 @@ from raw_reads_processing.derived_files import (
     _is_tandem,
     coverage_svg,
     derive_files,
+    diff_metrics,
 )
 
 COMPLEMENT = str.maketrans("ACGT", "TGCA")
@@ -74,7 +75,11 @@ def test_derive_files_maps_reads_and_uploads_every_file(
     rng = random.Random(0)
     reference = "".join(rng.choice("ACGT") for _ in range(5000))
     submitted = (
-        reference[:2000] + ("G" if reference[2000] != "G" else "C") + reference[2001:]
+        reference[:2000]
+        + ("G" if reference[2000] != "G" else "C")
+        + reference[2001:3000]
+        + "N" * 10
+        + reference[3010:]
     )
     reads = _simulate_pairs(reference, 3000, tmp_path)
 
@@ -104,7 +109,7 @@ def test_derive_files_maps_reads_and_uploads_every_file(
         timeout_seconds=120,
     )
 
-    result = derive_files("PP_TEST.1", reads, request, settings, tmp_path)
+    result, metrics = derive_files("PP_TEST.1", reads, request, settings, tmp_path)
 
     assert [(f.category, f.name) for f in result] == [
         ("alignment", "PP_TEST.1.reads.bam"),
@@ -128,6 +133,31 @@ def test_derive_files_maps_reads_and_uploads_every_file(
     full_depth = gzip.decompress(uploaded["F2"]).decode().splitlines()
     assert full_depth[0] == "segment\tposition\tdepth"
     assert len(full_depth) == 5001
+
+    assert metrics["readsCount"] == 6000
+    assert metrics["readsQ30Pct"] == 100
+    assert metrics["readsMappedPct"] > 95
+    assert metrics["readsMeanDepth"] > 100
+    assert metrics["readsCovered10xPct"] > 95
+    assert metrics["readsConsensusDisagreements"] == 1
+    assert metrics["readsNsResolved"] == 10
+
+
+def test_diff_metrics():
+    diff = (
+        "segment\tsubmitted_pos\tkind\tsubmitted\tconsensus\tnote\n"
+        "main\t5\tsnp\tA\tG\t\n"
+        "main\t9\tdel\tT\t-\tlikely_artefact:homopolymer\n"
+        "main\t20\tins\t-\tAC\t\n"
+        "main\t30\tambiguous\tN\tC\t\n"
+        "main\t31\tambiguous\tA\tN\t\n"
+        "main\t100\tunaligned\t50bp/50N\t50bp/2N\t\n"
+        "main\t200\tunaligned\t10bp/3N\t10bp/0N\t\n"
+    )
+    assert diff_metrics(diff) == {
+        "readsConsensusDisagreements": 2,
+        "readsNsResolved": 49,
+    }
 
 
 def test_derive_files_without_mapped_reads_raises(tmp_path, mapping_tools):

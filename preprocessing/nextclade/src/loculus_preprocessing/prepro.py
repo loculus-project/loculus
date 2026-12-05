@@ -23,6 +23,7 @@ from .config import (
     LENGTH_PREFIX,
     NEXTCLADE_PREFIX,
     PROCESSED_PREFIX,
+    RAW_READS_PREFIX,
     AlignmentRequirement,
     Config,
     ProcessingSpec,
@@ -247,6 +248,10 @@ def add_input_metadata(
     if input_path.startswith(NEXTCLADE_PREFIX):
         nextclade_path = input_path[len(NEXTCLADE_PREFIX) :]
         return add_nextclade_metadata(spec, unprocessed, nextclade_path, config=config)
+    if input_path.startswith(RAW_READS_PREFIX):
+        value = unprocessed.rawReadsMetrics.get(input_path.removeprefix(RAW_READS_PREFIX))
+        # As a string like submitted metadata, so that a 0 is kept (identity drops falsy input)
+        return InputData(datum=None if value is None else str(value))
     if input_path not in unprocessed.metadata:
         return InputData(datum=None)
     return InputData(datum=unprocessed.metadata[input_path])
@@ -686,6 +691,7 @@ def process_single(
         file_errors, file_warnings = file_result.errors, file_result.warnings
         if file_result.derived_files:
             files = {**unprocessed.files, **file_result.derived_files}
+        unprocessed.rawReadsMetrics = file_result.metrics
 
     iupac_errors = errors_if_non_iupac(unprocessed.unalignedNucleotideSequences)
 

@@ -38,6 +38,7 @@ CLI_TYPES = [str, int, float, bool]
 PROCESSED_PREFIX = "processed."
 FILES_PREFIX = "files."
 NEXTCLADE_PREFIX = "nextclade."
+RAW_READS_PREFIX = "rawReads."  # QC metrics returned by the raw-reads processing service
 ASSIGNED_REFERENCE_PREFIX = "ASSIGNED_REFERENCE"
 LENGTH: Final = "length"
 LENGTH_PREFIX = f"{LENGTH}_"
