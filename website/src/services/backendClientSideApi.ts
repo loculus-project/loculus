@@ -76,21 +76,24 @@ async function toError(response: Response): Promise<{ ok: false; error: GetSubmi
     };
 }
 
-export type SubmittedFieldValue = {
+export type SubmittedValues = {
     accession: string;
     version: number;
-    value: string | null;
+    values: Record<string, string | null>;
 };
 
-/** The submitted (pre-processing) value of one metadata field for exactly the given accession versions. */
-export async function getSubmittedFieldValues(
+/** The submitted (pre-processing) values of `fields` (all fields if undefined) for exactly the given accession versions. */
+export async function getSubmittedValues(
     backendUrl: string,
     organism: string,
     accessToken: string,
-    field: string,
+    fields: string[] | undefined,
     accessionVersions: string[],
-): Promise<BackendCallResult<SubmittedFieldValue[]>> {
-    const params = new URLSearchParams({ fields: field, accessionVersionsFilter: accessionVersions.join(',') });
+): Promise<BackendCallResult<SubmittedValues[]>> {
+    const params = new URLSearchParams({ accessionVersionsFilter: accessionVersions.join(',') });
+    if (fields !== undefined) {
+        params.set('fields', fields.join(','));
+    }
     const response = await fetch(`${backendUrl}/${organism}/get-submitted-metadata?${params.toString()}`, {
         headers: createAuthorizationHeader(accessToken),
     });
@@ -104,11 +107,7 @@ export async function getSubmittedFieldValues(
             version: number;
             submittedMetadata: Record<string, string | null> | null;
         };
-        return {
-            accession: entry.accession,
-            version: entry.version,
-            value: entry.submittedMetadata?.[field] ?? null,
-        };
+        return { accession: entry.accession, version: entry.version, values: entry.submittedMetadata ?? {} };
     });
     return { ok: true, value };
 }

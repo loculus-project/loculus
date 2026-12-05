@@ -1,15 +1,23 @@
 import { type FC, useMemo, useState } from 'react';
 
 import { MAX_SUBMITTED_DATA_DOWNLOAD_ENTRIES } from './DownloadDialog/DownloadSubmittedDataButton';
-import { buildPatchTsv, type PatchPreviewRow, previewPatch } from './bulkMetadataPatch';
+import {
+    buildPatchTemplateTsv,
+    buildPatchTsv,
+    type EntryPatch,
+    PATCH_CLEAR_VALUE,
+    previewFieldEdits,
+    previewUploadedPatch,
+} from './bulkMetadataPatch';
 import { routes } from '../../routes/routes';
-import { getSubmittedFieldValues, reviseMetadata } from '../../services/backendClientSideApi';
+import { getSubmittedValues, reviseMetadata } from '../../services/backendClientSideApi';
 import type { InputField } from '../../types/config';
+import { downloadBlob } from '../../utils/downloadBlob';
 import { formatNumberWithDefaultLocale } from '../../utils/formatNumber';
 import { BaseDialog } from '../common/BaseDialog';
 import { Button } from '../common/Button';
 
-const NOT_PATCHABLE = new Set(['id', 'submissionId', 'accession', 'fastaIds', 'versionComment']);
+const NOT_PATCHABLE = new Set(['id', 'submissionId', 'accession', 'version', 'fastaIds', 'versionComment']);
 
 type Props = {
     backendUrl: string;
@@ -21,12 +29,20 @@ type Props = {
     onRevised: () => void;
 };
 
+type Mode = 'fields' | 'upload';
+
+type FieldRow = { key: number; field: string; value: string; clear: boolean };
+
+type Preview = { entries: EntryPatch[]; emptiedCells: number };
+
 type Phase =
     | { kind: 'editing' }
     | { kind: 'loading' }
-    | { kind: 'preview'; rows: PatchPreviewRow[] }
-    | { kind: 'submitting'; rows: PatchPreviewRow[] }
+    | { kind: 'preview'; preview: Preview }
+    | { kind: 'submitting'; preview: Preview }
     | { kind: 'done'; count: number };
+
+const DIALOG_TITLE = 'Edit metadata of the selected sequences';
 
 export const EditSelectedMetadataButton: FC<Props> = (props) => {
     const [isOpen, setIsOpen] = useState(false);
@@ -67,55 +83,102 @@ const EditSelectedMetadataDialog: FC<Props & { onClose: () => void }> = ({
         () => inputFields.filter((field) => field.noEdit !== true && !NOT_PATCHABLE.has(field.name)),
         [inputFields],
     );
-    const [field, setField] = useState(fields[0]?.name ?? '');
-    const [clear, setClear] = useState(false);
-    const [newValue, setNewValue] = useState('');
+    const fieldNames = useMemo(() => fields.map((field) => field.name), [fields]);
+    const [mode, setMode] = useState<Mode>('fields');
+    const [rows, setRows] = useState<FieldRow[]>([{ key: 0, field: fields[0]?.name ?? '', value: '', clear: false }]);
+    const [nextKey, setNextKey] = useState(1);
+    const [file, setFile] = useState<File | null>(null);
     const [versionComment, setVersionComment] = useState('');
     const [phase, setPhase] = useState<Phase>({ kind: 'editing' });
-    const [error, setError] = useState<string | null>(null);
+    const [errors, setErrors] = useState<string[]>([]);
+    const [templateLoading, setTemplateLoading] = useState(false);
 
-    const effectiveValue = clear ? '' : newValue;
-    const options = fields.find((it) => it.name === field)?.options;
+    const editable = phase.kind === 'editing';
+    const usedFields = new Set(rows.map((row) => row.field));
+    const rowsComplete = rows.every((row) => row.field !== '' && (row.clear || row.value !== ''));
+    const canPreview = mode === 'fields' ? rowsComplete : file !== null;
+
+    const updateRow = (key: number, change: Partial<FieldRow>) =>
+        setRows((current) => current.map((row) => (row.key === key ? { ...row, ...change } : row)));
+
+    const addRow = () => {
+        const field = fields.find((it) => !usedFields.has(it.name))?.name ?? '';
+        setRows((current) => [...current, { key: nextKey, field, value: '', clear: false }]);
+        setNextKey(nextKey + 1);
+    };
+
+    const loadCurrent = async (wanted: string[] | undefined) => {
+        const result = await getSubmittedValues(backendUrl, organism, accessToken, wanted, selectedAccessionVersions);
+        if (!result.ok) {
+            setErrors([`Could not load the current values: ${result.error.detail}`]);
+            return undefined;
+        }
+        return result.value;
+    };
+
+    const downloadTemplate = async () => {
+        setErrors([]);
+        setTemplateLoading(true);
+        const current = await loadCurrent(fieldNames);
+        setTemplateLoading(false);
+        if (current !== undefined) {
+            const tsv = buildPatchTemplateTsv(current, fieldNames);
+            downloadBlob(new Blob([tsv], { type: 'text/tab-separated-values' }), `${organism}_metadata_patch.tsv`);
+        }
+    };
 
     const loadPreview = async () => {
-        setError(null);
+        setErrors([]);
         setPhase({ kind: 'loading' });
-        const result = await getSubmittedFieldValues(
-            backendUrl,
-            organism,
-            accessToken,
-            field,
-            selectedAccessionVersions,
-        );
-        if (!result.ok) {
-            setError(`Could not load the current values: ${result.error.detail}`);
+        if (mode === 'fields') {
+            const current = await loadCurrent(rows.map((row) => row.field));
+            if (current === undefined) {
+                setPhase({ kind: 'editing' });
+                return;
+            }
+            const edits = rows.map((row) => ({ field: row.field, value: row.clear ? '' : row.value }));
+            setPhase({ kind: 'preview', preview: { entries: previewFieldEdits(current, edits), emptiedCells: 0 } });
+            return;
+        }
+        if (file === null) {
             setPhase({ kind: 'editing' });
             return;
         }
-        setPhase({ kind: 'preview', rows: previewPatch(result.value, effectiveValue) });
+        const [text, current] = await Promise.all([file.text(), loadCurrent(undefined)]);
+        if (current === undefined) {
+            setPhase({ kind: 'editing' });
+            return;
+        }
+        const result = previewUploadedPatch(text, current, fieldNames);
+        if (!result.ok) {
+            setErrors(result.errors);
+            setPhase({ kind: 'editing' });
+            return;
+        }
+        setPhase({ kind: 'preview', preview: result.value });
     };
 
-    const submit = async (rows: PatchPreviewRow[]) => {
-        setError(null);
-        setPhase({ kind: 'submitting', rows });
+    const submit = async (preview: Preview) => {
+        setErrors([]);
+        setPhase({ kind: 'submitting', preview });
         const result = await reviseMetadata(
             backendUrl,
             organism,
             accessToken,
-            buildPatchTsv(field, rows, versionComment.trim()),
+            buildPatchTsv(preview.entries, versionComment.trim()),
         );
         if (!result.ok) {
-            setError(`The revision failed, nothing was changed: ${result.error.detail}`);
-            setPhase({ kind: 'preview', rows });
+            setErrors([`The revision failed, nothing was changed: ${result.error.detail}`]);
+            setPhase({ kind: 'preview', preview });
             return;
         }
         setPhase({ kind: 'done', count: result.value.length });
         onRevised();
     };
 
-    return (
-        <BaseDialog title='Edit metadata of the selected sequences' isOpen={true} onClose={onClose}>
-            {phase.kind === 'done' ? (
+    if (phase.kind === 'done') {
+        return (
+            <BaseDialog title={DIALOG_TITLE} isOpen={true} onClose={onClose}>
                 <div className='space-y-4'>
                     <p>
                         Created {formatNumberWithDefaultLocale(phase.count)} revised versions. They are processed like
@@ -130,157 +193,273 @@ const EditSelectedMetadataDialog: FC<Props & { onClose: () => void }> = ({
                         </Button>
                     </div>
                 </div>
-            ) : (
-                <div className='space-y-4'>
-                    <p className='text-sm text-gray-700'>
-                        Creates one new version of each of the{' '}
-                        {formatNumberWithDefaultLocale(selectedAccessionVersions.length)} selected sequences. Only the
-                        chosen field changes; sequences, files and all other metadata are copied from the selected
-                        version.
-                    </p>
-                    <div className='grid grid-cols-[10rem_1fr] gap-2 items-center'>
-                        <label htmlFor='patch-field'>Field</label>
-                        <select
-                            id='patch-field'
-                            className='border rounded px-2 py-1'
-                            value={field}
-                            disabled={phase.kind !== 'editing'}
-                            onChange={(e) => {
-                                setField(e.target.value);
-                                setNewValue('');
+            </BaseDialog>
+        );
+    }
+
+    const changedCount =
+        phase.kind === 'preview' || phase.kind === 'submitting'
+            ? phase.preview.entries.filter((entry) => entry.changes.length > 0).length
+            : 0;
+
+    return (
+        <BaseDialog title={DIALOG_TITLE} isOpen={true} onClose={onClose}>
+            <div className='space-y-4'>
+                <p className='text-sm text-gray-700'>
+                    Creates a new version of each of the{' '}
+                    {formatNumberWithDefaultLocale(selectedAccessionVersions.length)} selected sequences that changes.
+                    Only the edited fields change; sequences, files and all other metadata are copied from the selected
+                    version.
+                </p>
+
+                <div className='flex gap-4 border-b' role='tablist'>
+                    {(
+                        [
+                            ['fields', 'Same values for all'],
+                            ['upload', 'Upload a patch file'],
+                        ] as const
+                    ).map(([value, label]) => (
+                        <Button
+                            key={value}
+                            role='tab'
+                            aria-selected={mode === value}
+                            disabled={!editable}
+                            className={`pb-1 -mb-px border-b-2 ${mode === value ? 'border-primary-600 font-semibold' : 'border-transparent text-gray-600'}`}
+                            onClick={() => {
+                                setMode(value);
+                                setErrors([]);
                             }}
                         >
-                            {fields.map((it) => (
-                                <option key={it.name} value={it.name}>
-                                    {it.displayName ?? it.name}
-                                </option>
-                            ))}
-                        </select>
-                        <label htmlFor='patch-value'>New value</label>
-                        <div className='flex items-center gap-4'>
-                            <input
-                                id='patch-value'
-                                className='border rounded px-2 py-1 flex-1'
-                                list={options !== undefined ? 'patch-value-options' : undefined}
-                                value={newValue}
-                                disabled={clear || phase.kind !== 'editing'}
-                                onChange={(e) => setNewValue(e.target.value)}
-                            />
-                            {options !== undefined && (
-                                <datalist id='patch-value-options'>
-                                    {options.map((option) => (
-                                        <option key={option.name} value={option.name} />
-                                    ))}
-                                </datalist>
-                            )}
-                            <label className='flex items-center gap-1 text-sm'>
-                                <input
-                                    type='checkbox'
-                                    checked={clear}
-                                    disabled={phase.kind !== 'editing'}
-                                    onChange={(e) => setClear(e.target.checked)}
-                                />
-                                Clear the field
-                            </label>
-                        </div>
-                        <label htmlFor='patch-comment'>Version comment</label>
-                        <input
-                            id='patch-comment'
-                            className='border rounded px-2 py-1'
-                            placeholder='Optional: why these sequences are revised'
-                            value={versionComment}
-                            disabled={phase.kind !== 'editing'}
-                            onChange={(e) => setVersionComment(e.target.value)}
-                        />
-                    </div>
-
-                    {(phase.kind === 'preview' || phase.kind === 'submitting') && <PreviewTable rows={phase.rows} />}
-
-                    {error !== null && <p className='text-red-600 text-sm'>{error}</p>}
-
-                    <div className='flex justify-end gap-2'>
-                        {phase.kind === 'editing' || phase.kind === 'loading' ? (
-                            <>
-                                <Button variant='outline' onClick={onClose}>
-                                    Cancel
-                                </Button>
-                                <Button
-                                    variant='primary'
-                                    disabled={phase.kind === 'loading' || field === '' || (!clear && newValue === '')}
-                                    onClick={() => void loadPreview()}
-                                >
-                                    {phase.kind === 'loading' ? 'Loading…' : 'Preview changes'}
-                                </Button>
-                            </>
-                        ) : (
-                            <>
-                                <Button
-                                    variant='outline'
-                                    disabled={phase.kind === 'submitting'}
-                                    onClick={() => setPhase({ kind: 'editing' })}
-                                >
-                                    Back
-                                </Button>
-                                <Button
-                                    variant='primary'
-                                    disabled={phase.kind === 'submitting' || !phase.rows.some((row) => row.changes)}
-                                    onClick={() => void submit(phase.rows)}
-                                >
-                                    {phase.kind === 'submitting'
-                                        ? 'Revising…'
-                                        : `Revise ${formatNumberWithDefaultLocale(phase.rows.filter((row) => row.changes).length)} sequences`}
-                                </Button>
-                            </>
-                        )}
-                    </div>
+                            {label}
+                        </Button>
+                    ))}
                 </div>
-            )}
+
+                {mode === 'fields' ? (
+                    <div className='space-y-2'>
+                        <p className='text-sm text-gray-600'>
+                            Each field gets the same value on every selected sequence.
+                        </p>
+                        {rows.map((row, index) => {
+                            const options = fields.find((it) => it.name === row.field)?.options;
+                            const listId = `patch-value-options-${row.key}`;
+                            return (
+                                <div key={row.key} className='flex items-center gap-2' data-testid='patch-field-row'>
+                                    <select
+                                        aria-label={`Field ${index + 1}`}
+                                        className='border rounded px-2 py-1 w-56'
+                                        value={row.field}
+                                        disabled={!editable}
+                                        onChange={(e) => updateRow(row.key, { field: e.target.value, value: '' })}
+                                    >
+                                        {fields
+                                            .filter((it) => it.name === row.field || !usedFields.has(it.name))
+                                            .map((it) => (
+                                                <option key={it.name} value={it.name}>
+                                                    {it.displayName ?? it.name}
+                                                </option>
+                                            ))}
+                                    </select>
+                                    <input
+                                        aria-label={`New value ${index + 1}`}
+                                        className='border rounded px-2 py-1 flex-1'
+                                        placeholder={row.clear ? '(empty)' : 'New value'}
+                                        list={options !== undefined ? listId : undefined}
+                                        value={row.clear ? '' : row.value}
+                                        disabled={row.clear || !editable}
+                                        onChange={(e) => updateRow(row.key, { value: e.target.value })}
+                                    />
+                                    {options !== undefined && (
+                                        <datalist id={listId}>
+                                            {options.map((option) => (
+                                                <option key={option.name} value={option.name} />
+                                            ))}
+                                        </datalist>
+                                    )}
+                                    <label className='flex items-center gap-1 text-sm whitespace-nowrap'>
+                                        <input
+                                            type='checkbox'
+                                            checked={row.clear}
+                                            disabled={!editable}
+                                            onChange={(e) => updateRow(row.key, { clear: e.target.checked })}
+                                        />
+                                        Clear
+                                    </label>
+                                    <Button
+                                        className='text-gray-500 hover:text-red-600 px-1 disabled:opacity-30'
+                                        aria-label={`Remove field ${index + 1}`}
+                                        title='Remove this field'
+                                        disabled={!editable || rows.length === 1}
+                                        onClick={() => setRows((current) => current.filter((it) => it.key !== row.key))}
+                                    >
+                                        ×
+                                    </Button>
+                                </div>
+                            );
+                        })}
+                        <Button
+                            variant='outline'
+                            className='text-sm'
+                            disabled={!editable || usedFields.size >= fields.length}
+                            onClick={addRow}
+                        >
+                            + Add field
+                        </Button>
+                    </div>
+                ) : (
+                    <div className='space-y-2 text-sm'>
+                        <p className='text-gray-600'>
+                            For different values per sequence: download the template, which holds the current values of
+                            the selected sequences, change the cells you want to revise, and upload it. Cells that keep
+                            their current value change nothing, and columns you delete stay as they are. An empty cell
+                            also leaves the field unchanged; write <code>{PATCH_CLEAR_VALUE}</code> to empty it.
+                        </p>
+                        <div className='flex items-center gap-4'>
+                            <Button
+                                variant='outline'
+                                disabled={!editable || templateLoading}
+                                onClick={() => void downloadTemplate()}
+                            >
+                                {templateLoading ? 'Preparing…' : 'Download template'}
+                            </Button>
+                            <input
+                                type='file'
+                                aria-label='Patch file'
+                                accept='.tsv,.txt,text/tab-separated-values'
+                                disabled={!editable}
+                                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                            />
+                        </div>
+                    </div>
+                )}
+
+                <div className='grid grid-cols-[10rem_1fr] gap-2 items-center'>
+                    <label htmlFor='patch-comment'>Version comment</label>
+                    <input
+                        id='patch-comment'
+                        className='border rounded px-2 py-1'
+                        placeholder='Optional: why these sequences are revised'
+                        value={versionComment}
+                        disabled={!editable}
+                        onChange={(e) => setVersionComment(e.target.value)}
+                    />
+                </div>
+
+                {(phase.kind === 'preview' || phase.kind === 'submitting') && <PreviewTable preview={phase.preview} />}
+
+                {errors.length > 0 && (
+                    <ul className='text-red-600 text-sm list-disc pl-5' data-testid='patch-errors'>
+                        {errors.map((error) => (
+                            <li key={error}>{error}</li>
+                        ))}
+                    </ul>
+                )}
+
+                <div className='flex justify-end gap-2'>
+                    {phase.kind === 'editing' || phase.kind === 'loading' ? (
+                        <>
+                            <Button variant='outline' onClick={onClose}>
+                                Cancel
+                            </Button>
+                            <Button
+                                variant='primary'
+                                disabled={phase.kind === 'loading' || !canPreview}
+                                onClick={() => void loadPreview()}
+                            >
+                                {phase.kind === 'loading' ? 'Loading…' : 'Preview changes'}
+                            </Button>
+                        </>
+                    ) : (
+                        <>
+                            <Button
+                                variant='outline'
+                                disabled={phase.kind === 'submitting'}
+                                onClick={() => setPhase({ kind: 'editing' })}
+                            >
+                                Back
+                            </Button>
+                            <Button
+                                variant='primary'
+                                disabled={phase.kind === 'submitting' || changedCount === 0}
+                                onClick={() => void submit(phase.preview)}
+                            >
+                                {phase.kind === 'submitting'
+                                    ? 'Revising…'
+                                    : `Revise ${formatNumberWithDefaultLocale(changedCount)} sequences`}
+                            </Button>
+                        </>
+                    )}
+                </div>
+            </div>
         </BaseDialog>
     );
 };
 
 const PREVIEW_ROW_LIMIT = 200;
 
-const PreviewTable: FC<{ rows: PatchPreviewRow[] }> = ({ rows }) => {
-    const unchanged = rows.filter((row) => !row.changes).length;
+const PreviewTable: FC<{ preview: Preview }> = ({ preview }) => {
+    const { entries, emptiedCells } = preview;
+    const changed = entries.filter((entry) => entry.changes.length > 0);
+    const unchanged = entries.filter((entry) => entry.changes.length === 0);
+    const valueCount = changed.reduce((sum, entry) => sum + entry.changes.length, 0);
+    const shown = [...changed, ...unchanged].slice(0, PREVIEW_ROW_LIMIT);
     return (
         <div>
             <p className='text-sm mb-1'>
-                {formatNumberWithDefaultLocale(rows.length - unchanged)} sequences change
-                {unchanged > 0 &&
-                    `, ${formatNumberWithDefaultLocale(unchanged)} already have this value and are skipped`}
+                {formatNumberWithDefaultLocale(changed.length)} sequences change (
+                {formatNumberWithDefaultLocale(valueCount)} values)
+                {unchanged.length > 0 &&
+                    `; ${formatNumberWithDefaultLocale(unchanged.length)} stay as they are and are skipped`}
                 .
             </p>
+            {emptiedCells > 0 && (
+                <p className='text-sm text-amber-700 mb-1'>
+                    {formatNumberWithDefaultLocale(emptiedCells)} empty cells in the file leave a current value
+                    unchanged. Write <code>{PATCH_CLEAR_VALUE}</code> to empty a field.
+                </p>
+            )}
             <div className='max-h-80 overflow-y-auto border rounded'>
                 <table className='w-full text-sm'>
                     <thead className='bg-gray-50 sticky top-0'>
                         <tr>
                             <th className='text-left px-2 py-1'>Sequence</th>
+                            <th className='text-left px-2 py-1'>Field</th>
                             <th className='text-left px-2 py-1'>Current</th>
                             <th className='text-left px-2 py-1'>New</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {rows.slice(0, PREVIEW_ROW_LIMIT).map((row) => (
-                            <tr
-                                key={`${row.accession}.${row.version}`}
-                                className={row.changes ? '' : 'text-gray-400'}
-                                data-testid='patch-preview-row'
-                            >
-                                <td className='px-2 py-1'>
-                                    {row.accession}.{row.version}
-                                </td>
-                                <td className='px-2 py-1 line-through decoration-red-400'>
-                                    {row.changes ? (row.value ?? '') : ''}
-                                </td>
-                                <td className='px-2 py-1'>{row.changes ? row.newValue || '(empty)' : 'unchanged'}</td>
-                            </tr>
-                        ))}
+                        {shown.flatMap((entry) => {
+                            const id = `${entry.accession}.${entry.version}`;
+                            if (entry.changes.length === 0) {
+                                return [
+                                    <tr key={id} className='text-gray-400 border-t' data-testid='patch-preview-row'>
+                                        <td className='px-2 py-1'>{id}</td>
+                                        <td className='px-2 py-1' colSpan={3}>
+                                            unchanged
+                                        </td>
+                                    </tr>,
+                                ];
+                            }
+                            return entry.changes.map((change, index) => (
+                                <tr
+                                    key={`${id}-${change.field}`}
+                                    className={index === 0 ? 'border-t' : ''}
+                                    data-testid='patch-preview-row'
+                                >
+                                    <td className='px-2 py-1 align-top'>{index === 0 ? id : ''}</td>
+                                    <td className='px-2 py-1 text-gray-600'>{change.field}</td>
+                                    <td className='px-2 py-1 line-through decoration-red-400'>{change.current}</td>
+                                    <td className='px-2 py-1'>{change.next === '' ? '(empty)' : change.next}</td>
+                                </tr>
+                            ));
+                        })}
                     </tbody>
                 </table>
-                {rows.length > PREVIEW_ROW_LIMIT && (
+                {entries.length > PREVIEW_ROW_LIMIT && (
                     <p className='text-xs text-gray-500 p-2'>
-                        Showing the first {PREVIEW_ROW_LIMIT} of {formatNumberWithDefaultLocale(rows.length)}.
+                        Showing the first {PREVIEW_ROW_LIMIT} of {formatNumberWithDefaultLocale(entries.length)}{' '}
+                        sequences.
                     </p>
                 )}
             </div>
