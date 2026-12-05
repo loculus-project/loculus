@@ -168,6 +168,8 @@ fields:
 {{- $patchedSchema := deepCopy . }}
 {{- $metadata := .metadata | default (list) }}
 {{- $toAdd := . | dig "metadataAdd" list | default (list) }}
+{{- /* A second list, so a values overlay can add fields without repeating metadataAdd (Helm replaces lists) */}}
+{{- $toAdd = concat $toAdd (. | dig "metadataAddExtra" list | default (list)) }}
 {{- $metadataMap := dict -}}
 {{- range $metadata }}
   {{- $key := .name }}
@@ -305,6 +307,9 @@ organisms:
           type: string
           header: "Files"
           noInput: true
+          {{- /* The value is JSON with file IDs and URLs: shown as links on the details page only */}}
+          notSearchable: true
+          hideInSearchResultsTable: true
           substringSearch: true
           customDisplay:
             type: fileList

@@ -2,6 +2,7 @@ import logging
 import time
 from collections import defaultdict
 from collections.abc import Sequence
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
@@ -22,12 +23,14 @@ from .config import (
     LENGTH_PREFIX,
     NEXTCLADE_PREFIX,
     PROCESSED_PREFIX,
+    RAW_READS_PREFIX,
     AlignmentRequirement,
     Config,
     ProcessingSpec,
     SequenceName,
 )
 from .datatypes import (
+    DERIVED_FILE_COUNTS,
     AccessionVersion,
     AminoAcidInsertion,
     AminoAcidSequence,
@@ -56,7 +59,7 @@ from .datatypes import (
     _internal_error_message,
 )
 from .embl import create_flatfile
-from .external_services import ExternalServices
+from .external_services import DerivedFilesRequest, ExternalServices, UploadTarget
 from .nextclade import (
     assign_segment_using_header,
     download_nextclade_dataset,
@@ -245,6 +248,10 @@ def add_input_metadata(
     if input_path.startswith(NEXTCLADE_PREFIX):
         nextclade_path = input_path[len(NEXTCLADE_PREFIX) :]
         return add_nextclade_metadata(spec, unprocessed, nextclade_path, config=config)
+    if input_path.startswith(RAW_READS_PREFIX):
+        value = unprocessed.rawReadsMetrics.get(input_path.removeprefix(RAW_READS_PREFIX))
+        # As a string like submitted metadata, so that a 0 is kept (identity drops falsy input)
+        return InputData(datum=None if value is None else str(value))
     if input_path not in unprocessed.metadata:
         return InputData(datum=None)
     return InputData(datum=unprocessed.metadata[input_path])
@@ -635,6 +642,35 @@ def unpack_annotations(
     return annotations, errors
 
 
+def derived_files_request(
+    unprocessed: UnprocessedAfterNextclade, config: Config
+) -> DerivedFilesRequest | None:
+    """Ask the raw-reads service to derive files, with one upload URL per file it will write."""
+    if not (
+        config.derived_file_categories
+        and config._reference_sequences
+        and unprocessed.files
+        and unprocessed.files.get(FileCategory.RAW_READS)
+    ):
+        return None
+    categories = [FileCategory(c) for c in config.derived_file_categories]
+    try:
+        uploads = request_upload(
+            unprocessed.context.group_id,
+            sum(DERIVED_FILE_COUNTS[c] for c in categories),
+            config,
+        )
+    except Exception:
+        logger.exception("Could not request upload URLs for derived files")
+        return None
+    return DerivedFilesRequest(
+        categories=[c.value for c in categories],
+        reference=config._reference_sequences,
+        submitted={k: v for k, v in unprocessed.unalignedNucleotideSequences.items() if v},
+        uploads=[UploadTarget(fileId=u.fileId, url=u.url, headers=u.headers) for u in uploads],
+    )
+
+
 def process_single(
     unprocessed: UnprocessedAfterNextclade,
     config: Config,
@@ -644,10 +680,18 @@ def process_single(
 
     # process files first as S3 read URLs have a limited lifetime
     file_errors = []
+    file_warnings = []
+    files = unprocessed.files
     if unprocessed.files and any(unprocessed.files.values()):
-        file_errors = config._file_processing_service.process_files(
-            unprocessed.files, accession_version=accession_version
+        file_result = config._file_processing_service.process_files(
+            unprocessed.files,
+            accession_version=accession_version,
+            derived_files=derived_files_request(unprocessed, config),
         )
+        file_errors, file_warnings = file_result.errors, file_result.warnings
+        if file_result.derived_files:
+            files = {**unprocessed.files, **file_result.derived_files}
+        unprocessed.rawReadsMetrics = file_result.metrics
 
     iupac_errors = errors_if_non_iupac(unprocessed.unalignedNucleotideSequences)
 
@@ -673,7 +717,7 @@ def process_single(
         processingAttemptId=unprocessed.context.processing_attempt_id,
         data=ProcessedData(
             metadata=output_metadata,
-            files=unprocessed.files,
+            files=files,
             unalignedNucleotideSequences=unprocessed.unalignedNucleotideSequences,
             alignedNucleotideSequences=unprocessed.alignedNucleotideSequences,
             nucleotideInsertions=unprocessed.nucleotideInsertions,
@@ -692,7 +736,9 @@ def process_single(
                 + annotation_errors
             )
         ),
-        warnings=list(set(unprocessed.warnings + alignment_warnings + metadata_warnings)),
+        warnings=list(
+            set(unprocessed.warnings + alignment_warnings + metadata_warnings + file_warnings)
+        ),
     )
 
     return SubmissionData(
@@ -712,7 +758,7 @@ def process_single_unaligned(
     if unprocessed.files and any(unprocessed.files.values()):
         file_errors = config._file_processing_service.process_files(
             unprocessed.files, accession_version=unprocessed.context.accession_version
-        )
+        ).errors
 
     segment_assignment = assign_segment_using_header(
         input_unaligned_sequences=unprocessed.unalignedNucleotideSequences,
@@ -833,10 +879,25 @@ def upload_flatfiles(processed: Sequence[SubmissionData], config: Config) -> Non
             )
 
 
+def load_reference_sequences(dataset_dir: str, config: Config) -> dict[str, str]:
+    """Reference sequence of each Nextclade dataset, keyed by sequence name."""
+    references = {}
+    for dataset in config.nextclade_sequence_and_datasets:
+        path = Path(dataset_dir) / dataset.name / "reference.fasta"
+        with path.open(encoding="utf-8") as f:
+            references[dataset.name] = "".join(
+                line.strip() for line in f if not line.startswith(">")
+            )
+    logger.info("Loaded reference sequences for derived files: %s", list(references))
+    return references
+
+
 def run(config: Config) -> None:  # noqa: C901
     with TemporaryDirectory(delete=not config.keep_tmp_dir) as dataset_dir:
         if config.alignment_requirement != AlignmentRequirement.NONE:
             download_nextclade_dataset(dataset_dir, config)
+            if config.derived_file_categories:
+                config._reference_sequences = load_reference_sequences(dataset_dir, config)
         if (
             config.segment_classification_method == SegmentClassificationMethod.MINIMIZER
             or config.require_nextclade_sort_match
