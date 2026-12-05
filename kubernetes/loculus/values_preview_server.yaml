@@ -127,7 +127,7 @@ resources:
       memory: "3Gi"
   silo:
     requests:
-      memory: "200Mi"
+      memory: "150Mi"
       cpu: "10m"
     limits:
       memory: "10Gi"
@@ -139,7 +139,7 @@ resources:
       memory: "5Gi"
   silo-importer:
     requests:
-      memory: "10Mi"
+      memory: "50Mi"
       cpu: "5m"
     limits:
       memory: "10Gi"
@@ -179,14 +179,14 @@ resources:
       memory: "2Gi"
   autoapprove:
     requests:
-      memory: "100Mi"
+      memory: "50Mi"
       cpu: "10m"
     limits:
       cpu: "400m"
       memory: "10Gi"
   taxonomy-service:
     requests:
-      memory: "200Mi"
+      memory: "70Mi"
       cpu: "10m"
     limits:
       memory: "1Gi"
