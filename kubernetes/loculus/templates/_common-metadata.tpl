@@ -305,6 +305,9 @@ organisms:
           type: string
           header: "Files"
           noInput: true
+          {{- /* The value is JSON with file IDs and URLs: shown as links on the details page only */}}
+          notSearchable: true
+          hideInSearchResultsTable: true
           substringSearch: true
           customDisplay:
             type: fileList
