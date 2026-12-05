@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 
 import { DataUploadForm } from './DataUploadForm.tsx';
 import type { InputMode } from './FormOrUploadWrapper.tsx';
+import type { PreflightField } from './Preflight/preflight.ts';
 import { routes } from '../../routes/routes.ts';
 import { type Group } from '../../types/backend.ts';
 import type { FileSharingConfig, InputField } from '../../types/config.ts';
@@ -17,6 +18,7 @@ type SubmissionFormProps = {
     group: Group;
     inputMode: InputMode;
     metadataTemplateFields: Map<string, InputField[]>;
+    preflightFields?: PreflightField[];
     authorsFields: string[];
     submissionDataTypes: SubmissionDataTypes;
     dataUseTermsEnabled: boolean;
@@ -31,6 +33,7 @@ export const SubmissionForm: FC<SubmissionFormProps> = ({
     group,
     inputMode,
     metadataTemplateFields,
+    preflightFields,
     authorsFields,
     submissionDataTypes,
     dataUseTermsEnabled,
@@ -43,6 +46,7 @@ export const SubmissionForm: FC<SubmissionFormProps> = ({
                 instanceName={instanceName}
                 organism={organism}
                 metadataTemplateFields={metadataTemplateFields}
+                preflightFields={preflightFields}
                 authorsFields={authorsFields}
                 clientConfig={clientConfig}
                 action='submit'

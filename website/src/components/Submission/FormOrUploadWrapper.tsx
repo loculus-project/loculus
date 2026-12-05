@@ -5,6 +5,8 @@ import type { UploadAction } from './DataUploadForm';
 import type { ColumnMapping } from './FileUpload/ColumnMapping';
 import { SequenceEntryUpload } from './FileUpload/SequenceEntryUploadComponent';
 import { RawFile, type ProcessedFile } from './FileUpload/fileProcessing';
+import { PreflightPanel } from './Preflight/PreflightPanel';
+import type { PreflightField } from './Preflight/preflight';
 import type { FileSharingConfig, InputField, SubmissionDataTypes } from '../../types/config';
 import { EditableSequences } from '../Edit/EditableSequences';
 import { EditableMetadata, MetadataForm } from '../Edit/MetadataForm';
@@ -50,6 +52,7 @@ type FormOrUploadWrapperProps = {
     organism: string;
     action: UploadAction;
     metadataTemplateFields: Map<string, InputField[]>;
+    preflightFields?: PreflightField[];
     submissionDataTypes: SubmissionDataTypes;
     onError: (message: string) => void;
     fileSharingConfig: FileSharingConfig;
@@ -70,6 +73,7 @@ export const FormOrUploadWrapper: FC<FormOrUploadWrapperProps> = ({
     organism,
     action,
     metadataTemplateFields,
+    preflightFields,
     submissionDataTypes,
     onError,
     fileSharingConfig,
@@ -251,18 +255,30 @@ export const FormOrUploadWrapper: FC<FormOrUploadWrapperProps> = ({
 
     if (inputMode === 'bulk') {
         return (
-            <SequenceEntryUpload
-                organism={organism}
-                action={action}
-                metadataFile={metadataFile}
-                setMetadataFile={setMetadataFile}
-                sequenceFile={sequenceFile}
-                setSequenceFile={setSequenceFile}
-                columnMapping={columnMapping}
-                setColumnMapping={setColumnMapping}
-                metadataTemplateFields={metadataTemplateFields}
-                submissionDataTypes={submissionDataTypes}
-            />
+            <>
+                <SequenceEntryUpload
+                    organism={organism}
+                    action={action}
+                    metadataFile={metadataFile}
+                    setMetadataFile={setMetadataFile}
+                    sequenceFile={sequenceFile}
+                    setSequenceFile={setSequenceFile}
+                    columnMapping={columnMapping}
+                    setColumnMapping={setColumnMapping}
+                    metadataTemplateFields={metadataTemplateFields}
+                    submissionDataTypes={submissionDataTypes}
+                />
+                {preflightFields !== undefined && (
+                    <PreflightPanel
+                        fields={preflightFields}
+                        metadataFile={metadataFile}
+                        sequenceFile={enableConsensusSequences ? sequenceFile : undefined}
+                        columnMapping={columnMapping}
+                        maxSequencesPerEntry={submissionDataTypes.maxSequencesPerEntry ?? Number.POSITIVE_INFINITY}
+                        action={action}
+                    />
+                )}
+            </>
         );
     } else {
         return (

@@ -126,6 +126,8 @@ export const inputField = z.object({
     desired: z.boolean().optional(),
     options: z.array(inputFieldOption).optional(),
     header: z.string().optional(),
+    /** The format preprocessing expects for this input, derived from its preprocessing function in the Helm chart. */
+    inputType: z.enum(['date', 'int', 'float', 'boolean']).optional(),
 });
 
 export type InputFieldOption = z.infer<typeof inputFieldOption>;

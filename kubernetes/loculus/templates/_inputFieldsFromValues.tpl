@@ -2,7 +2,7 @@
 {{- $data := . }}
 {{- $metadata := $data.metadata }}
 {{- $extraFields := $data.extraInputFields }}
-{{- $TO_KEEP := list "name" "displayName" "definition" "guidance" "example" "required" "requiredWhen" "noEdit" "desired" "options" "header"}}
+{{- $TO_KEEP := list "name" "displayName" "definition" "guidance" "example" "required" "requiredWhen" "noEdit" "desired" "options" "header" "inputType"}}
 
 {{- /* Determine default id field based on maxSequencesPerEntry */}}
 {{- $maxSeq := 1 }}
@@ -60,9 +60,20 @@
 {{- end }}
 
 {{- /* Add filtered metadata fields to the dict */}}
+{{- $dateFunctions := list "parse_date_into_range" "parse_and_assert_past_date" "check_date" }}
 {{- range $field := $metadata }}
   {{- if not (hasKey $field "noInput") }}
-    {{- $_ := set $fieldsDict (printf "%03d" $index) $field }}
+    {{- /* inputType: the format preprocessing expects for this input, for checks in the browser before upload */}}
+    {{- $inputField := omit $field "inputType" }}
+    {{- $preprocessing := $field.preprocessing | default dict }}
+    {{- $function := get $preprocessing "function" | default "identity" }}
+    {{- $inputs := get $preprocessing "inputs" | default dict }}
+    {{- if and (has $function $dateFunctions) (eq (get $inputs "date" | default "") $field.name) }}
+      {{- $_ := set $inputField "inputType" "date" }}
+    {{- else if and (eq $function "identity") (has ($field.type | default "string") (list "int" "float" "boolean")) }}
+      {{- $_ := set $inputField "inputType" $field.type }}
+    {{- end }}
+    {{- $_ := set $fieldsDict (printf "%03d" $index) $inputField }}
     {{- $index = add $index 1 }}
   {{- end }}
 {{- end }}

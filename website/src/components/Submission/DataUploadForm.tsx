@@ -13,6 +13,7 @@ import { extractAuthorLists } from './authorNames.ts';
 import { getClientLogger } from '../../clientLogger.ts';
 import { FolderUploadComponent } from './FileUpload/FolderUploadComponent.tsx';
 import { deriveFileMapping, validateFileUploadStates, type FileUploadState } from './FileUpload/fileUpload.ts';
+import type { PreflightField } from './Preflight/preflight.ts';
 import DataUseTermsSelector from '../../components/DataUseTerms/DataUseTermsSelector';
 import { SubmissionRouteUtils } from '../../routes/SubmissionRoute.ts';
 import { routes } from '../../routes/routes.ts';
@@ -55,6 +56,8 @@ type DataUploadFormProps = {
     inputMode: InputMode;
     group: Group;
     metadataTemplateFields: Map<string, InputField[]>;
+    /** Fields for the preflight check of picked files; no check without them. */
+    preflightFields?: PreflightField[];
     /** Names of metadata fields of type 'authors', whose name splitting the user is asked to confirm on submit */
     authorsFields: string[];
     onSuccess: () => void;
@@ -77,6 +80,7 @@ const InnerDataUploadForm = ({
     onError,
     group,
     metadataTemplateFields,
+    preflightFields,
     authorsFields,
     submissionDataTypes,
     dataUseTermsEnabled,
@@ -210,6 +214,7 @@ const InnerDataUploadForm = ({
                     organism={organism}
                     action={action}
                     metadataTemplateFields={metadataTemplateFields}
+                    preflightFields={preflightFields}
                     submissionDataTypes={submissionDataTypes}
                     onError={onError}
                     fileSharingConfig={fileSharingConfig}
