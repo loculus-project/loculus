@@ -578,17 +578,6 @@ class LapisQueryController(
          * (the standard form of a safe query with a body) answers conditionals like GET. Only the website's own
          * JavaScript sends If-None-Match on a POST; no HTTP cache stores POST responses.
          */
-        fun entityTag(
-            organism: String,
-            sequenceName: String?,
-            request: QueryRequest,
-            contentEncoding: String?,
-            dataVersion: String,
-            contentToken: String,
-        ): String? = requestHash(organism, sequenceName, request, contentEncoding)?.let {
-            entityTag(dataVersion, contentToken, it)
-        }
-
         fun entityTag(dataVersion: String, contentToken: String, requestHash: String) =
             "W/\"$dataVersion-$contentToken-$requestHash\""
 
