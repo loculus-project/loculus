@@ -4,6 +4,12 @@ on:
     paths:
       - "ena-submission/**"
       - ".github/workflows/ena-submission-workflow-tests.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "ena-submission/**"
+      - ".github/workflows/ena-submission-workflow-tests.yml"
   workflow_dispatch:
 jobs:
   Tests:
