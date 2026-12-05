@@ -31,6 +31,7 @@ export class SeqSetPage {
     async createSeqSet(input: SeqSetFormInput) {
         await this.openCreateDialog();
         await this.fillSeqSetForm(input);
+        await this.expectRecordsValid();
         await this.submitSeqSetForm();
     }
 
@@ -54,8 +55,24 @@ export class SeqSetPage {
         }
     }
 
+    getSaveButton() {
+        return this.page.getByRole('button', { name: 'Save' });
+    }
+
     async submitSeqSetForm() {
-        await this.page.getByRole('button', { name: 'Save' }).click();
+        await this.getSaveButton().click();
+    }
+
+    /**
+     * The form validates the accessions 1 s after the last change. A successful validation changes nothing visible,
+     * so the form exposes the result in a data attribute instead.
+     */
+    async expectRecordsValid() {
+        await expect(this.page.getByTestId('seqset-record-validation')).toHaveAttribute(
+            'data-validation-state',
+            'valid',
+            { timeout: 15_000 },
+        );
     }
 
     async expectAccessionMatchesUrl() {
