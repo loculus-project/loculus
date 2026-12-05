@@ -36,7 +36,7 @@ const THIRD_REVISION_SEQUENCE = (() => {
     return withSnp.slice(0, DELETION_START) + withSnp.slice(DELETION_START + 3);
 })();
 
-test.describe('Sequence version banners', () => {
+test.describe('Sequence version banners', { tag: '@seed' }, () => {
     test('shows correct banners for revoked, revocation, deprecated, and revised entries', async ({
         page,
         groupId,

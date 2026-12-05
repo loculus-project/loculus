@@ -24,6 +24,7 @@ const SEARCH_INDEXING_TIMEOUT = 60000;
 
 sequenceTest(
     'revising sequence data works: segment can be deleted; segment can be edited',
+    { tag: '@seed' },
     async ({ page, releasedSequence }) => {
         void releasedSequence;
         sequenceTest.setTimeout(200_000);

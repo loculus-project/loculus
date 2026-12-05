@@ -78,6 +78,16 @@ const config = {
             testIgnore: /.*\/cli\/.*\.spec\.ts$/,
         },
 
+        // Seeds a preview with example data: runs only tests tagged @seed (see kubernetes/loculus/templates/preview-seed-job.yaml)
+        {
+            name: 'seed',
+            use: { ...devices['Desktop Chrome'] },
+            dependencies: [readonlySetupName],
+            grep: /@seed/,
+            testMatch: /.*\.spec\.ts$/,
+            testIgnore: /.*\/cli\/.*\.spec\.ts$/,
+        },
+
         // CLI tests - still need browser for user setup
         {
             name: 'cli-tests',
@@ -89,7 +99,11 @@ const config = {
 
 const testSuite = process.env.TEST_SUITE || 'all';
 
-if (testSuite === 'cli') {
+if (testSuite === 'seed') {
+    config.projects = config.projects.filter(
+        (p) => p.name === 'seed' || p.name === readonlySetupName,
+    );
+} else if (testSuite === 'cli') {
     // Run only CLI tests
     config.projects = config.projects.filter((p) => p.name === 'cli-tests');
 } else if (browser) {
@@ -107,6 +121,8 @@ if (testSuite === 'cli') {
                 p.name === 'cli-tests',
         );
     }
+} else {
+    config.projects = config.projects.filter((p) => p.name !== 'seed');
 }
 
 export default defineConfig(config);

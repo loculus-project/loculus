@@ -38,6 +38,7 @@ disableIngest: false
 disableEnaSubmission: true
 disableTaxonomyService: false
 disableRawReadsProcessingService: true
+seedPreviewWithTestData: false
 readOnlyMode: false
 backendExtraJvmOpts: []
 website:
@@ -2867,6 +2868,9 @@ images:
     repository: "ghcr.io/loculus-project/mirror/alpine"
     tag: "3.24"
     pullPolicy: IfNotPresent
+  integrationTests:
+    repository: "ghcr.io/loculus-project/integration-tests"
+    pullPolicy: Always
 silo:
   apiThreadsForHttpConnections: 16
 secrets:
