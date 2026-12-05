@@ -6,6 +6,7 @@ import { Button } from '../common/Button';
 
 const PREVIEW_ROWS = 10;
 const SHOWN_SUGGESTIONS = 5;
+const SHOWN_OPTIONS = 12;
 
 type BulkEditFormProps = {
     fields: InputField[];
@@ -71,7 +72,13 @@ export const BulkEditForm: FC<BulkEditFormProps> = ({
             </label>
             {selectedField?.options !== undefined && (
                 <div className='text-xs text-gray-500'>
-                    Accepted values: {selectedField.options.map((option) => option.name).join(', ')}
+                    Accepted values:{' '}
+                    {selectedField.options
+                        .slice(0, SHOWN_OPTIONS)
+                        .map((option) => option.name)
+                        .join(', ')}
+                    {selectedField.options.length > SHOWN_OPTIONS &&
+                        `, and ${selectedField.options.length - SHOWN_OPTIONS} more (type to search them)`}
                 </div>
             )}
             <div className='flex gap-4'>
