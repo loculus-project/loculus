@@ -145,6 +145,22 @@ const getSequencesEndpoint = makeEndpoint({
     errors: [notAuthorizedError, { status: 404, schema: problemDetail }],
 });
 
+const getReviewDataEndpoint = makeEndpoint({
+    method: 'get',
+    path: withOrganismPathSegment('/review-data'),
+    alias: 'getReviewData',
+    parameters: [
+        authorizationHeader,
+        { name: 'groupIdsFilter', type: 'Query', schema: z.string().optional() },
+        { name: 'statusesFilter', type: 'Query', schema: z.string().optional() },
+        { name: 'processingResultFilter', type: 'Query', schema: z.string().optional() },
+        { name: 'page', type: 'Query', schema: z.number() }, // 0-indexed
+        { name: 'size', type: 'Query', schema: z.number() }, // at most 100
+    ],
+    response: getSequencesResponse,
+    errors: [notAuthorizedError, { status: 400, schema: problemDetail }, { status: 404, schema: problemDetail }],
+});
+
 const approveProcessedDataEndpoint = makeEndpoint({
     method: 'post',
     path: withOrganismPathSegment('/approve-processed-data'),
@@ -259,6 +275,7 @@ export const backendApi = makeApi([
     revokeSequencesEndpoint,
     submitReviewedSequenceEndpoint,
     getSequencesEndpoint,
+    getReviewDataEndpoint,
     approveProcessedDataEndpoint,
     deleteSequencesEndpoint,
     extractUnprocessedDataEndpoint,
