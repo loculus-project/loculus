@@ -11,9 +11,11 @@ import {
 } from './SubmissionConfirmationWizard.tsx';
 import { extractAuthorLists } from './authorNames.ts';
 import { getClientLogger } from '../../clientLogger.ts';
+import type { ExampleReference } from './ExampleData/generateExampleData.ts';
 import { FolderUploadComponent } from './FileUpload/FolderUploadComponent.tsx';
 import { deriveFileMapping, validateFileUploadStates, type FileUploadState } from './FileUpload/fileUpload.ts';
 import type { PreflightField } from './Preflight/preflight.ts';
+import { extraFilesUploadDocsUrl } from './extraFilesUploadDocsUrl.ts';
 import DataUseTermsSelector from '../../components/DataUseTerms/DataUseTermsSelector';
 import { SubmissionRouteUtils } from '../../routes/SubmissionRoute.ts';
 import { routes } from '../../routes/routes.ts';
@@ -43,7 +45,6 @@ import {
     type FileLinkage,
     type SubmissionFileMapping,
 } from './FileUpload/fileMapping.ts';
-import { extraFilesUploadDocsUrl } from './extraFilesUploadDocsUrl.ts';
 
 export type UploadAction = 'submit' | 'revise';
 
@@ -58,6 +59,7 @@ type DataUploadFormProps = {
     metadataTemplateFields: Map<string, InputField[]>;
     /** Fields for the preflight check of picked files; no check without them. */
     preflightFields?: PreflightField[];
+    exampleReferences?: ExampleReference[];
     /** Names of metadata fields of type 'authors', whose name splitting the user is asked to confirm on submit */
     authorsFields: string[];
     onSuccess: () => void;
@@ -81,6 +83,7 @@ const InnerDataUploadForm = ({
     group,
     metadataTemplateFields,
     preflightFields,
+    exampleReferences,
     authorsFields,
     submissionDataTypes,
     dataUseTermsEnabled,
@@ -215,6 +218,7 @@ const InnerDataUploadForm = ({
                     action={action}
                     metadataTemplateFields={metadataTemplateFields}
                     preflightFields={preflightFields}
+                    exampleReferences={exampleReferences}
                     submissionDataTypes={submissionDataTypes}
                     onError={onError}
                     fileSharingConfig={fileSharingConfig}

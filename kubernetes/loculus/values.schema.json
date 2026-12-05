@@ -1562,6 +1562,12 @@
               "type": "boolean",
               "default": true,
               "description": "Whether to completely disable submission related pages. Setting this to false is useful when hosting Loculus for analysis-only purposes."
+            },
+            "enableExampleSubmission": {
+              "groups": ["website"],
+              "type": "boolean",
+              "default": false,
+              "description": "Show a button on the submit page that fills the upload with generated example entries (valid values and optionally planted mistakes). For dev and preview instances only."
             }
           }
         },

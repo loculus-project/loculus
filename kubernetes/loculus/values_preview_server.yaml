@@ -179,3 +179,6 @@ defaultOrganisms:
   cchf: *fileSharingOrganismDefaults
   cchf-multi-ref: *fileSharingOrganismDefaults
   enteroviruses: *fileSharingOrganismDefaults
+website:
+  websiteConfig:
+    enableExampleSubmission: true

@@ -9,6 +9,7 @@ import { ColumnMappingModal } from './ColumnMappingModal';
 import { FileUploadComponent } from './FileUploadComponent';
 import { FASTA_FILE_KIND, METADATA_FILE_KIND, RawFile, type ProcessedFile } from './fileProcessing';
 import type { InputField, SubmissionDataTypes } from '../../../types/config';
+import { ExampleDataLoader, type ExampleDataConfig } from '../ExampleData/ExampleDataLoader';
 import { dataUploadDocsUrl } from '../dataUploadDocsUrl';
 
 type SequenceEntryUploadProps = {
@@ -22,6 +23,8 @@ type SequenceEntryUploadProps = {
     setColumnMapping: Dispatch<SetStateAction<ColumnMapping | null>>;
     metadataTemplateFields: Map<string, InputField[]>;
     submissionDataTypes: SubmissionDataTypes;
+    /** Set on dev and preview instances only: offers generated example entries for this organism. */
+    exampleData?: ExampleDataConfig;
 };
 
 /**
@@ -38,6 +41,7 @@ export const SequenceEntryUpload: FC<SequenceEntryUploadProps> = ({
     setColumnMapping,
     metadataTemplateFields,
     submissionDataTypes,
+    exampleData,
 }) => {
     const enableConsensusSequences = submissionDataTypes.consensusSequences;
     const isMultiSegmented = submissionDataTypes.maxSequencesPerEntry !== 1;
@@ -110,7 +114,19 @@ export const SequenceEntryUpload: FC<SequenceEntryUploadProps> = ({
                     .
                 </p>
 
-                {(organism.startsWith('not-aligned-organism') || organism.startsWith('dummy-organism')) &&
+                {exampleData !== undefined && action === 'submit' && (
+                    <ExampleDataLoader
+                        {...exampleData}
+                        enableConsensusSequences={enableConsensusSequences}
+                        onLoad={(files) => {
+                            setMetadataFile(files.metadataFile);
+                            setSequenceFile(files.sequenceFile);
+                            setColumnMapping(null);
+                        }}
+                    />
+                )}
+                {exampleData === undefined &&
+                    (organism.startsWith('not-aligned-organism') || organism.startsWith('dummy-organism')) &&
                     action === 'submit' && (
                         <DevExampleData
                             setExampleEntries={setExampleEntries}

@@ -4,66 +4,7 @@ import {
     processedStatus,
     type SequenceEntryToEdit,
 } from '../../types/backend.ts';
-
-export type BulkEditOperation =
-    | { kind: 'set'; field: string; value: string }
-    | {
-          kind: 'replace';
-          field: string;
-          find: string;
-          replaceWith: string;
-          wholeValue: boolean;
-          caseSensitive: boolean;
-      };
-
-function escapeRegExp(text: string) {
-    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** Returns the new value of the field, or the old one when the operation does not apply. */
-export function applyBulkEdit(current: string | null | undefined, operation: BulkEditOperation): string {
-    const value = current ?? '';
-    if (operation.kind === 'set') {
-        return operation.value;
-    }
-    if (operation.find === '') {
-        return value;
-    }
-    if (operation.wholeValue) {
-        const matches = operation.caseSensitive
-            ? value.trim() === operation.find.trim()
-            : value.trim().toLowerCase() === operation.find.trim().toLowerCase();
-        return matches ? operation.replaceWith : value;
-    }
-    const pattern = new RegExp(escapeRegExp(operation.find), operation.caseSensitive ? 'g' : 'gi');
-    return value.replace(pattern, () => operation.replaceWith);
-}
-
-export type BulkEditChange = AccessionVersion & { before: string; after: string };
-
-/** Computes which entries would change, from their submitted values of the edited field. */
-export function planBulkEdit(
-    submittedValues: (AccessionVersion & { value: string | null | undefined })[],
-    operation: BulkEditOperation,
-): BulkEditChange[] {
-    return submittedValues.flatMap(({ accession, version, value }) => {
-        const before = value ?? '';
-        const after = applyBulkEdit(before, operation);
-        return after === before ? [] : [{ accession, version, before, after }];
-    });
-}
-
-/** Distinct before -> after pairs with counts, for a compact preview. */
-export function summarizeChanges(changes: BulkEditChange[]): { before: string; after: string; count: number }[] {
-    const counts = new Map<string, { before: string; after: string; count: number }>();
-    for (const { before, after } of changes) {
-        const key = JSON.stringify([before, after]);
-        const existing = counts.get(key);
-        if (existing) existing.count++;
-        else counts.set(key, { before, after, count: 1 });
-    }
-    return [...counts.values()].sort((a, b) => b.count - a.count);
-}
+import { applyBulkEdit, type BulkEditOperation } from '../BulkEdit/bulkEditOperation.ts';
 
 export type BulkEditFailure = AccessionVersion & { message: string };
 

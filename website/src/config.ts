@@ -3,6 +3,7 @@ import path from 'path';
 
 import type { z, ZodError } from 'zod';
 
+import type { ExampleReference } from './components/Submission/ExampleData/generateExampleData.ts';
 import { ACCESSION_FIELD, FASTA_IDS_FIELD, FILES_HEADER_PREFIX, SUBMISSION_ID_INPUT_FIELD } from './settings.ts';
 import {
     type FileSharingConfig,
@@ -291,6 +292,17 @@ export function getPreflightFields(organism: string, action: 'submit' | 'revise'
     // Configs rendered by a chart that sets inputType don't need the output type as a guess
     const hasInputTypes = fields.some((field) => field.inputType !== undefined);
     return hasInputTypes ? fields.map(({ metadataType: _, ...field }) => field) : fields;
+}
+
+/**
+ * The first reference sequence of each segment, for generating example entries on the submit page.
+ * Undefined unless the instance enables example submissions (dev and preview instances).
+ */
+export function getExampleReferences(organism: string): ExampleReference[] | undefined {
+    if (getWebsiteConfig().enableExampleSubmission !== true) return undefined;
+    return (getConfig(organism).referenceGenomes ?? []).flatMap(({ name, references }) =>
+        references.length > 0 ? [{ segment: name, sequence: references[0].sequence }] : [],
+    );
 }
 
 export function getSubmissionIdInputFields(schema: Schema): InputField[] {
