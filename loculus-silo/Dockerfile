@@ -19,7 +19,7 @@ RUN curl -sL "https://github.com/GenSpectrum/LAPIS-SILO/releases/download/v${SIL
     | tar -xz -C /tmp && mv /tmp/silo-linux-${TARGETARCH} /tmp/silo && chmod +x /tmp/silo
 
 # --- Python runtime stage ---
-FROM python:3.11.18-slim
+FROM python:3.15.1-slim
 
 ENV PYTHONUNBUFFERED=1
 WORKDIR /app
