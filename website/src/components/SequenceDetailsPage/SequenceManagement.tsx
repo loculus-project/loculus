@@ -92,7 +92,7 @@ export const SequenceManagement: FC<Props> = ({
                                 <RevokeButton
                                     organism={organism}
                                     clientConfig={clientConfig}
-                                    accession={accession}
+                                    accessions={[accession]}
                                     accessToken={accessToken}
                                     groupId={groupId}
                                     onRevokeSuccess={onRevokeSuccess}

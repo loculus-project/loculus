@@ -322,6 +322,16 @@ class SubmissionControllerClient(private val mockMvc: MockMvc, private val objec
             .withAuth(jwt),
     )
 
+    fun reviseMetadata(
+        metadataPatch: String,
+        organism: String = DEFAULT_ORGANISM,
+        jwt: String? = jwtForDefaultUser,
+    ): ResultActions = mockMvc.perform(
+        multipart(addOrganismToPath("/revise-metadata", organism = organism))
+            .file(SubmitFiles.metadataFileWith(content = metadataPatch))
+            .withAuth(jwt),
+    )
+
     fun getSubmittedMetadata(
         organism: String = DEFAULT_ORGANISM,
         jwt: String? = jwtForDefaultUser,
