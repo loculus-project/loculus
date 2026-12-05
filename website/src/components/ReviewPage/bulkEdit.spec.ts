@@ -1,14 +1,8 @@
 import { describe, expect, test, vi } from 'vitest';
 
-import {
-    applyBulkEdit,
-    type BulkEditOperation,
-    parseSubmittedMetadataNdjson,
-    planBulkEdit,
-    runBulkEdit,
-    summarizeChanges,
-} from './bulkEdit.ts';
+import { parseSubmittedMetadataNdjson, runBulkEdit } from './bulkEdit.ts';
 import { processedStatus, receivedStatus, type SequenceEntryToEdit } from '../../types/backend.ts';
+import type { BulkEditOperation } from '../BulkEdit/bulkEditOperation.ts';
 
 const replaceHuman: BulkEditOperation = {
     kind: 'replace',
@@ -18,46 +12,6 @@ const replaceHuman: BulkEditOperation = {
     wholeValue: true,
     caseSensitive: false,
 };
-
-describe('applyBulkEdit', () => {
-    test('whole-value replace ignores case and surrounding whitespace', () => {
-        expect(applyBulkEdit('Human ', replaceHuman)).toBe('Homo sapiens');
-        expect(applyBulkEdit('human-like', replaceHuman)).toBe('human-like');
-        expect(applyBulkEdit(undefined, replaceHuman)).toBe('');
-    });
-
-    test('substring replace replaces every occurrence, literally', () => {
-        const operation: BulkEditOperation = { ...replaceHuman, find: '.', replaceWith: '-', wholeValue: false };
-        expect(applyBulkEdit('2024.01.02', operation)).toBe('2024-01-02');
-    });
-
-    test('replacement text is not interpreted as a pattern', () => {
-        const operation: BulkEditOperation = { ...replaceHuman, replaceWith: '$&$&' };
-        expect(applyBulkEdit('human', operation)).toBe('$&$&');
-    });
-
-    test('set replaces any value, including empty ones', () => {
-        expect(applyBulkEdit(null, { kind: 'set', field: 'host', value: 'Homo sapiens' })).toBe('Homo sapiens');
-    });
-});
-
-describe('planBulkEdit and summarizeChanges', () => {
-    test('only lists entries that change', () => {
-        const changes = planBulkEdit(
-            [
-                { accession: 'a1', version: 1, value: 'human' },
-                { accession: 'a2', version: 1, value: 'Human' },
-                { accession: 'a3', version: 2, value: 'Homo sapiens' },
-            ],
-            replaceHuman,
-        );
-        expect(changes.map((c) => c.accession)).toEqual(['a1', 'a2']);
-        expect(summarizeChanges(changes)).toEqual([
-            { before: 'human', after: 'Homo sapiens', count: 1 },
-            { before: 'Human', after: 'Homo sapiens', count: 1 },
-        ]);
-    });
-});
 
 function dataToEdit(accession: string, host: string, status: SequenceEntryToEdit['status'] = processedStatus) {
     return {
