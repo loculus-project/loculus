@@ -156,6 +156,21 @@ Submit revised data for new accession versions as multipart/form-data. The follo
 If any of above is not fulfilled, this will return an error and roll back the whole transaction.
 """
 
+const val REVISE_METADATA_DESCRIPTION = """
+Revise released sequence entries by changing only some metadata fields, as multipart/form-data.
+The new version copies the base version's submitted data (sequences, files, submission id and every field
+not in the patch) and overlays the patch. 'versionComment' is not copied: give it in the patch if wanted.
+The same rules as for '/revise' apply, and the latest version must not be a revocation.
+If any rule is not fulfilled, this returns an error and creates no version.
+"""
+
+const val METADATA_PATCH_FILE_DESCRIPTION = """
+A TSV file with one row per accession to revise. Required column: 'accession'. Optional column: 'version', the
+version to start from (default: the latest version). Every other column is a metadata field to change.
+An empty cell leaves that field unchanged for that row; the value '<clear>' sets it to empty.
+The columns 'id', 'submissionId', 'fastaIds' and 'files.*' are not allowed.
+"""
+
 const val SUBMIT_EXTERNAL_METADATA_DESCRIPTION = """
 Update metadata of an existing accession with data from an external source with data as a stream of NDJSON.
 The following rules apply:
