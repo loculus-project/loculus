@@ -435,7 +435,7 @@ queryEngine:
   enabled: true
   runLapisAlongside: true
   # SC2 only, for a same-data LAPIS/SILO baseline at scale (lapis-qe-fixes-preview.loculus.org/sars-cov-2/)
-  lapisAlongsideOrganisms: ["sars-cov-2"]
+  lapisAlongsideOrganisms: ["sars-cov-2", "west-nile"]
   # production-sized: the memory tier comes out of the backend heap (24Gi limit x MaxRAMPercentage=80 = 19.2 GiB)
   responseCache:
     memorySize: "500MB"

@@ -21,25 +21,6 @@ class DbWork {
 
 /** [QueryStore] that counts what a request read into [work]; the response cache charges it to the entry */
 class CountingQueryStore(private val delegate: QueryStore, private val work: DbWork) : QueryStore {
-    override fun streamMetadataJson(
-        organism: String,
-        ids: IntArray,
-        consumer: (id: Int, metadataJson: String) -> Unit,
-    ) = delegate.streamMetadataJson(organism, ids) { id, json ->
-        work.add(1, json.length.toLong())
-        consumer(id, json)
-    }
-
-    override fun streamMetadataFields(
-        organism: String,
-        ids: IntArray,
-        fields: List<String>,
-        consumer: (id: Int, values: Array<String?>) -> Unit,
-    ) = delegate.streamMetadataFields(organism, ids, fields) { id, values ->
-        work.add(1, textLength(values))
-        consumer(id, values)
-    }
-
     override fun readMetadataFields(organism: String, ids: IntArray, fields: List<String>): List<Array<String?>> =
         delegate.readMetadataFields(organism, ids, fields).also { rows ->
             work.add(rows.size.toLong(), rows.sumOf(::textLength))
@@ -61,17 +42,6 @@ class CountingQueryStore(private val delegate: QueryStore, private val work: DbW
         },
         consumer = consumer,
     )
-
-    override fun streamSequences(
-        organism: String,
-        kind: SequenceKind,
-        sequenceIndices: List<Int>,
-        ids: IntArray,
-        consumer: (id: Int, sequenceIndex: Int, sequence: ByteArray, length: Int) -> Unit,
-    ) = delegate.streamSequences(organism, kind, sequenceIndices, ids) { id, index, sequence, length ->
-        work.add(1, length.toLong())
-        consumer(id, index, sequence, length)
-    }
 
     override fun streamSequenceRows(
         organism: String,

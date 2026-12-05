@@ -586,11 +586,6 @@ class ResponseCache(
         ownExecutor?.shutdown()
     }
 
-    /** blocks until disk writes queued so far are done (tests, shutdown) */
-    fun awaitDiskWrites() {
-        CompletableFuture.runAsync({}, diskExecutor).get(30, TimeUnit.SECONDS)
-    }
-
     companion object {
         /** bytes charged per entry for key, headers and bookkeeping objects */
         const val OVERHEAD = 512L

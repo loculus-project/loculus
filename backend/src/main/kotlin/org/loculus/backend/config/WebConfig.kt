@@ -22,7 +22,9 @@ class WebConfig(private val backendConfig: BackendConfig) : WebMvcConfigurer {
 
     override fun addInterceptors(registry: InterceptorRegistry) {
         // query engine (LAPIS-compatible) POSTs are reads
-        registry.addInterceptor(ReadOnlyModeInterceptor(backendConfig)).excludePathPatterns("/*/sample/**")
+        registry.addInterceptor(
+            ReadOnlyModeInterceptor(backendConfig),
+        ).excludePathPatterns("/*/sample/**", "/*/silo/sample/**")
         registry.addInterceptor(OrganismMdcInterceptor())
     }
 
