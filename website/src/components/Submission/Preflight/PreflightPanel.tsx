@@ -119,7 +119,11 @@ export const PreflightPanel: FC<PreflightPanelProps> = ({
                             entryNoun={nounFor(group.entries[0])}
                             entryLabel={(entry) => (entry.kind === 'row' ? `${entry.id} (row ${entry.row})` : entry.id)}
                             isExpanded={expanded === group.key}
-                            toggleExpanded={() => setExpanded(expanded === group.key ? undefined : group.key)}
+                            toggleExpanded={
+                                group.entries.every((entry) => entry.kind === 'file')
+                                    ? undefined
+                                    : () => setExpanded(expanded === group.key ? undefined : group.key)
+                            }
                         />
                     ))}
                 </ul>

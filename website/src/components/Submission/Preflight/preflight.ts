@@ -506,6 +506,13 @@ function checkSequences(
         ? `Each FASTA ID listed in the '${FASTA_IDS_FIELD}' column must be the ID in a FASTA header (the text after '>' up to the first space).`
         : `Without a '${FASTA_IDS_FIELD}' column, the FASTA ID (the text after '>' up to the first space) must equal the ID in the metadata.`;
     const segmentedHint = segmentedFastaHint(fastaOnly, metadata, maxSequencesPerEntry);
+    const matchHint =
+        segmentedHint ??
+        affixHint(
+            fastaOnly,
+            missingFromFasta.map(([id]) => id),
+        ) ??
+        fastaIdHint;
 
     for (const [id, entry] of missingFromFasta) {
         issues.push({
@@ -513,7 +520,7 @@ function checkSequences(
             severity: 'error',
             fields: [metadata.hasFastaIdsColumn ? FASTA_IDS_FIELD : SUBMISSION_ID_INPUT_FIELD],
             message: `Metadata file contains FASTA ID '${id}' that is not present in the sequence file.`,
-            hint: segmentedHint ?? fastaIdHint,
+            hint: matchHint,
         });
     }
     for (const id of fastaOnly) {
@@ -522,7 +529,7 @@ function checkSequences(
             severity: 'error',
             fields: ['sequence file'],
             message: `Sequence file contains FASTA ID '${id}' that is not present in the metadata file.`,
-            hint: segmentedHint ?? fastaIdHint,
+            hint: matchHint,
         });
     }
     return fastaIds.length;
@@ -531,11 +538,39 @@ function checkSequences(
 /** For multi-segment organisms: FASTA IDs like `sample1_L` without a fastaIds column are the most common mismatch. */
 function segmentedFastaHint(fastaOnly: string[], metadata: ParsedMetadata, maxSequencesPerEntry: number) {
     if (maxSequencesPerEntry <= 1 || metadata.hasFastaIdsColumn || fastaOnly.length === 0) return undefined;
-    const ids = new Set(metadata.rows.map((r) => r.entry.id));
-    const prefixed = fastaOnly.filter((fastaId) => [...ids].some((id) => fastaId.startsWith(id) && fastaId !== id));
-    if (prefixed.length === 0) return undefined;
+    const ids = metadata.rows.map((r) => r.entry.id);
+    const example = ids
+        .map((id) => fastaOnly.filter((fastaId) => fastaId.startsWith(id) && fastaId !== id))
+        .find((segments) => segments.length > 0);
+    if (example === undefined) return undefined;
     return (
         `This organism has several segments per entry. Add a '${FASTA_IDS_FIELD}' column that lists, separated by spaces, ` +
-        `the FASTA IDs of each entry's segments, e.g. '${prefixed.slice(0, 2).join(' ')}'.`
+        `the FASTA IDs of each entry's segments, e.g. '${example.join(' ')}'.`
     );
+}
+
+/** FASTA IDs that are the metadata IDs with the same text before or after them, e.g. `WNV/sample_01` for `sample_01`. */
+function affixHint(fastaOnly: string[], missingIds: string[]) {
+    if (fastaOnly.length === 0 || missingIds.length === 0) return undefined;
+    const missing = new Set(missingIds);
+    const affixes = new Map<string, number>();
+    for (const fastaId of fastaOnly) {
+        for (let start = 0; start <= fastaId.length; start++) {
+            for (let end = fastaId.length; end > start; end--) {
+                if (missing.has(fastaId.slice(start, end)) && (start > 0 || end < fastaId.length)) {
+                    const key = `${fastaId.slice(0, start)}\u0000${fastaId.slice(end)}`;
+                    affixes.set(key, (affixes.get(key) ?? 0) + 1);
+                    start = fastaId.length;
+                    break;
+                }
+            }
+        }
+    }
+    const best = [...affixes.entries()].sort((a, b) => b[1] - a[1]).at(0);
+    if (best === undefined || best[1] < Math.ceil(fastaOnly.length / 2)) return undefined;
+    const [prefix, suffix] = best[0].split('\u0000');
+    const parts = [prefix !== '' ? `start with '${prefix}'` : '', suffix !== '' ? `end with '${suffix}'` : '']
+        .filter(Boolean)
+        .join(' and ');
+    return `${best[1]} FASTA IDs are metadata IDs that ${parts}. Remove that from the FASTA headers, or use the full FASTA IDs as IDs in the metadata.`;
 }

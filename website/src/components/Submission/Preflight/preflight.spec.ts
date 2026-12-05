@@ -107,6 +107,11 @@ describe('runPreflight', () => {
         expect(instrument.valueCounts).toEqual([{ value: 'MiSeq', count: 26, suggestion: 'Illumina MiSeq' }]);
         expect(instrument.hint).toContain('Illumina NovaSeq 6000');
 
+        const fastaOnly = result.groups.find((group) => group.template.startsWith('Sequence file contains FASTA ID'))!;
+        expect(fastaOnly.hint).toBe(
+            "26 FASTA IDs are metadata IDs that start with 'hCoV/'. Remove that from the FASTA headers, or use the full FASTA IDs as IDs in the metadata.",
+        );
+
         const date = result.groups.find((group) => group.fields[0] === 'sampleCollectionDate')!;
         expect(date.valueCounts).toEqual([{ value: '02/02/2024', count: 26 }]);
 

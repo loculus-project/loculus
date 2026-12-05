@@ -10,7 +10,8 @@ type IssueGroupRowProps<E> = {
     entryNoun: string;
     entryLabel: (entry: E) => string;
     isExpanded: boolean;
-    toggleExpanded: () => void;
+    /** Omit to hide the IDs toggle, e.g. for a problem of a whole file. */
+    toggleExpanded?: () => void;
     isActive?: boolean;
     onShow?: () => void;
     onFix?: () => void;
@@ -68,9 +69,11 @@ export const IssueGroupRow = <E,>({
                     )}
                 </div>
                 <div className='flex gap-2 shrink-0 text-sm'>
-                    <Button className='text-primary-600 hover:underline' onClick={toggleExpanded}>
-                        {isExpanded ? 'Hide IDs' : 'IDs'}
-                    </Button>
+                    {toggleExpanded && (
+                        <Button className='text-primary-600 hover:underline' onClick={toggleExpanded}>
+                            {isExpanded ? 'Hide IDs' : 'IDs'}
+                        </Button>
+                    )}
                     {onShow && (
                         <Button className='text-primary-600 hover:underline' onClick={onShow}>
                             {isActive ? 'Show all' : 'Show only these'}
