@@ -1,6 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { closeAll } from 'react-confirm-alert';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { GroupForm } from './GroupForm';
 
@@ -30,6 +31,11 @@ const noOpSubmit = () => {
     throw new Error('Not implemented');
 };
 
+const WIZARD_NAME = 'Confirm group details';
+
+// Rejects so the form doesn't try to navigate away after submitting.
+const submitWithoutNavigating = (): Promise<string> => Promise.reject(new Error('not submitted'));
+
 const mockGetGroupsWithNoGroups = (_groupName: string) => Promise.resolve([]);
 
 const mockGetGroupsWithGroup = (_groupName: string) => Promise.resolve([MOCK_GROUP]);
@@ -37,6 +43,11 @@ const mockGetGroupsWithGroup = (_groupName: string) => Promise.resolve([MOCK_GRO
 describe('GroupForm', () => {
     beforeEach(() => {
         mockLogError.mockReset();
+    });
+
+    afterEach(() => {
+        // The confirmation wizard is rendered by react-confirm-alert outside the tested component tree
+        closeAll();
     });
 
     test('test empty form', () => {
@@ -170,5 +181,106 @@ describe('GroupForm', () => {
         expect(getGroups).toHaveBeenCalledWith(MOCK_GROUP.groupName);
         expect(onSubmit).not.toHaveBeenCalled();
         expect(mockLogError).toHaveBeenCalledWith('Failed to query existing groups: lookup failed');
+    });
+
+    test('submits directly when the name is unused and ENA deposition is disabled', async () => {
+        const onSubmit = vi.fn(submitWithoutNavigating);
+        render(
+            <GroupForm
+                title=''
+                buttonText='Submit'
+                onSubmit={onSubmit}
+                defaultGroupData={MOCK_GROUP}
+                getGroups={mockGetGroupsWithNoGroups}
+            />,
+        );
+
+        await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
+
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+        expect(screen.queryByRole('dialog', { name: WIZARD_NAME })).not.toBeInTheDocument();
+    });
+
+    test('shows the INSDC preview when ENA deposition is enabled and submits on confirmation', async () => {
+        const onSubmit = vi.fn(submitWithoutNavigating);
+        render(
+            <GroupForm
+                title=''
+                buttonText='Submit'
+                onSubmit={onSubmit}
+                defaultGroupData={MOCK_GROUP}
+                getGroups={mockGetGroupsWithNoGroups}
+                enableEnaDeposition
+            />,
+        );
+
+        await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
+
+        const dialog = await screen.findByRole('dialog', { name: WIZARD_NAME });
+        expect(within(dialog).getByText(/how your group appears in insdc/i)).toBeVisible();
+        expect(
+            within(dialog).getByText('<organism>: Genome sequencing by Group Name, institution, City, Zimbabwe'),
+        ).toBeVisible();
+        expect(within(dialog).getByText('institution, City, state, Zimbabwe')).toBeVisible();
+        expect(within(dialog).queryByText(/changes don't update records already in insdc/i)).not.toBeInTheDocument();
+        expect(onSubmit).not.toHaveBeenCalled();
+
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Submit' }));
+
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ groupName: MOCK_GROUP.groupName }));
+    });
+
+    test('mentions that existing INSDC records are not updated when editing', async () => {
+        render(
+            <GroupForm
+                title=''
+                buttonText='Update'
+                onSubmit={submitWithoutNavigating}
+                defaultGroupData={MOCK_GROUP}
+                editingGroupId={MOCK_GROUP.groupId}
+                getGroups={mockGetGroupsWithGroup}
+                enableEnaDeposition
+            />,
+        );
+
+        await userEvent.click(screen.getByRole('button', { name: 'Update' }));
+
+        const dialog = await screen.findByRole('dialog', { name: WIZARD_NAME });
+        // the group being edited doesn't count as a duplicate, so the INSDC preview is the only step
+        expect(within(dialog).queryByText(/group name already in use/i)).not.toBeInTheDocument();
+        expect(within(dialog).getByText(/changes don't update records already in insdc/i)).toBeVisible();
+    });
+
+    test('shows the duplicate name step before the INSDC preview, and cancelling does not submit', async () => {
+        const onSubmit = vi.fn(submitWithoutNavigating);
+        render(
+            <GroupForm
+                title=''
+                buttonText='Submit'
+                onSubmit={onSubmit}
+                defaultGroupData={MOCK_GROUP}
+                getGroups={mockGetGroupsWithGroup}
+                enableEnaDeposition
+            />,
+        );
+
+        await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
+
+        const dialog = await screen.findByRole('dialog', { name: WIZARD_NAME });
+        expect(within(dialog).getByText('Step 1 of 2')).toBeVisible();
+        expect(within(dialog).getByText(/group name already in use/i)).toBeVisible();
+
+        await userEvent.click(
+            within(dialog).getByRole('button', { name: `Use the name "${MOCK_GROUP.groupName}" anyway` }),
+        );
+        expect(within(dialog).getByText('Step 2 of 2')).toBeVisible();
+        expect(within(dialog).getByText(/how your group appears in insdc/i)).toBeVisible();
+
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Back' }));
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Choose another name' }));
+
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: WIZARD_NAME })).not.toBeInTheDocument());
+        expect(onSubmit).not.toHaveBeenCalled();
     });
 });
