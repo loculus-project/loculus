@@ -142,7 +142,7 @@ class CitationEndpointsTest(
     @MethodSource("sequenceCitationVersionCases")
     fun `WHEN getting sequence citations`(case: SequenceCitationVersionCase) {
         val citations = case.citationsMap.map { (accession, citingSourceDOI) ->
-            val seqSetRecords = """[{ "accession": "$accession", "type": "loculus" }]"""
+            val seqSetRecords = """[{ "accession": "$accession" }]"""
             val result = client.createSeqSet(seqSetRecords = seqSetRecords).andExpect(status().isOk).andReturn()
             val seqSetId = JsonPath.read<String>(result.response.contentAsString, "$.seqSetId")
             val seqSetVersion = JsonPath.read<Int>(result.response.contentAsString, "$.seqSetVersion").toLong()

@@ -177,7 +177,6 @@ class SeqSetCitationsDatabaseService(
             this[SeqSetRecordsTable.seqSetVersion] = seqSetVersion
             this[SeqSetRecordsTable.accession] = recordAccession.accession
             this[SeqSetRecordsTable.version] = recordAccession.version
-            this[SeqSetRecordsTable.type] = record.type
             this[SeqSetRecordsTable.isFocal] = record.isFocal
         }
     }
