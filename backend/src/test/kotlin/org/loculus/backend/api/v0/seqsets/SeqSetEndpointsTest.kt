@@ -171,7 +171,7 @@ class SeqSetEndpointsTest(@Autowired private val client: SeqSetCitationsControll
             .andReturn()
         val seqSetId = JsonPath.read<String>(result.response.contentAsString, "$.seqSetId")
 
-        val updatedRecords = """[{ "accession": "$MOCK_SEQ_ACCESSION-other.2", "type": "loculus" }]"""
+        val updatedRecords = """[{ "accession": "$MOCK_SEQ_ACCESSION-other.2", "isFocal": false }]"""
         client.updateSeqSet(seqSetId, seqSetRecords = updatedRecords)
             .andExpect(status().isOk)
             .andExpect(jsonPath("\$.seqSetVersion").value(2))
@@ -273,7 +273,7 @@ class SeqSetEndpointsTest(@Autowired private val client: SeqSetCitationsControll
 
     @Test
     fun `GIVEN same accession in two seqSets WHEN updating one of them THEN both keep their records`() {
-        val sharedRecords = """[{ "accession": "ACC_SHARED.1", "type": "loculus", "isFocal": true }]"""
+        val sharedRecords = """[{ "accession": "ACC_SHARED.1", "isFocal": true }]"""
 
         val firstResult = client.createSeqSet(seqSetRecords = sharedRecords)
             .andExpect(status().isOk)
@@ -286,8 +286,8 @@ class SeqSetEndpointsTest(@Autowired private val client: SeqSetCitationsControll
         val secondSeqSetId = JsonPath.read<String>(secondResult.response.contentAsString, "$.seqSetId")
 
         val updatedRecords = """[
-            { "accession": "ACC_SHARED.1", "type": "loculus", "isFocal": true },
-            { "accession": "ACC_OTHER.1", "type": "loculus", "isFocal": false }
+            { "accession": "ACC_SHARED.1", "isFocal": true },
+            { "accession": "ACC_OTHER.1", "isFocal": false }
         ]"""
         client.updateSeqSet(firstSeqSetId, seqSetRecords = updatedRecords)
             .andExpect(status().isOk)
