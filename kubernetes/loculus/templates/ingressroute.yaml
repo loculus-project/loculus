@@ -200,6 +200,7 @@ metadata:
   name: loculus-keycloak-admin-ingress
   annotations:
     traefik.ingress.kubernetes.io/router.middlewares: "{{ join "," (append $middlewareListForKeycloak (printf "%s-keycloak-admin-allowlist@kubernetescrd" $.Release.Namespace)) }}"
+    traefik.ingress.kubernetes.io/router.observability.accesslogs: {{ $.Values.traefikAccessLogs.keycloak | quote }}
 spec:
   rules:
     - host: "{{ $keycloakHost }}"
