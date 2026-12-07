@@ -45,6 +45,12 @@ spec:
             httpGet:
               path: "/readiness"
               port: "http"
+          lifecycle:
+            preStop:
+              # Keep serving while Traefik notices this pod was removed from the Service's endpoints,
+              # so in-flight requests during rolling restarts don't get a 502.
+              exec:
+                command: ["sleep", "10"]
           ports:
             - name: http
               containerPort: 8079

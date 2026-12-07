@@ -54,6 +54,12 @@ spec:
               port: 3000
             periodSeconds: 5
             timeoutSeconds: 3
+          lifecycle:
+            preStop:
+              # Keep serving while Traefik notices this pod was removed from the Service's endpoints,
+              # so in-flight requests during rolling restarts don't get a 502.
+              exec:
+                command: ["sleep", "10"]
       imagePullSecrets:
         - name: custom-website-sealed-secret
       volumes:
