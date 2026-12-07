@@ -171,7 +171,7 @@ class SeqSetCitationsDatabaseService(
     }
 
     private fun insertSeqSetRecords(seqSetId: String, seqSetVersion: Long, seqSetRecords: List<SubmittedSeqSetRecord>) {
-        SeqSetRecordsTable.batchInsert(seqSetRecords) { record ->
+        SeqSetRecordsTable.batchInsert(seqSetRecords, shouldReturnGeneratedValues = false) { record ->
             val recordAccession = AccessionWithOptionalVersion.parse(record.accession)
             this[SeqSetRecordsTable.seqSetId] = seqSetId
             this[SeqSetRecordsTable.seqSetVersion] = seqSetVersion
@@ -397,6 +397,7 @@ class SeqSetCitationsDatabaseService(
         SeqSetToCitationSourceTable.batchInsert(
             joinEntries,
             ignore = true,
+            shouldReturnGeneratedValues = false,
         ) { (citationSourceId, seqSetId, seqSetVersion) ->
             this[SeqSetToCitationSourceTable.citationSourceId] = citationSourceId
             this[SeqSetToCitationSourceTable.seqSetId] = seqSetId
@@ -566,7 +567,11 @@ class SeqSetCitationsDatabaseService(
             }
             .single()[SeqSetCitationSourceTable.citationSourceId]
 
-        SeqSetToCitationSourceTable.batchInsert(accessionVersions, ignore = true) { accessionVersion ->
+        SeqSetToCitationSourceTable.batchInsert(
+            accessionVersions,
+            ignore = true,
+            shouldReturnGeneratedValues = false,
+        ) { accessionVersion ->
             this[SeqSetToCitationSourceTable.citationSourceId] = citationSourceId
             this[SeqSetToCitationSourceTable.seqSetId] = accessionVersion.accession
             this[SeqSetToCitationSourceTable.seqSetVersion] = accessionVersion.version
