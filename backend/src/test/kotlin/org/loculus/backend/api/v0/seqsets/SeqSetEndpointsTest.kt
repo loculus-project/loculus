@@ -165,6 +165,12 @@ class SeqSetEndpointsTest(@Autowired private val client: SeqSetCitationsControll
     }
 
     @Test
+    fun `WHEN calling get seqSet records without version for non-existent seqSet THEN returns not found`() {
+        client.getSeqSetRecords("non-existent-id", null)
+            .andExpect(status().isNotFound)
+    }
+
+    @Test
     fun `WHEN calling create seqSet DOI THEN returns seqSet with new DOI`() {
         val seqSetResult = client.createSeqSet()
             .andExpect(status().isOk)
