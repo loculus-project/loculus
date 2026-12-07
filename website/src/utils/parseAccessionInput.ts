@@ -1,16 +1,11 @@
-import { type SeqSetRecord, SeqSetRecordType } from '../types/seqSetCitation';
+import { type SeqSetRecord } from '../types/seqSetCitation';
 
-export const deserializeAccessionInput = (
-    input: string,
-    isFocal: boolean,
-    type = SeqSetRecordType.loculus,
-    delimiter = /[,\s]/,
-) => {
+export const deserializeAccessionInput = (input: string, isFocal: boolean, delimiter = /[,\s]/) => {
     return input
         .split(delimiter)
         .map((accession) => accession.trim())
         .filter(Boolean)
-        .map((accession) => ({ accession, type, isFocal }));
+        .map((accession) => ({ accession, isFocal }));
 };
 
 export const serializeSeqSetRecords = (records?: SeqSetRecord[], isFocal = true, delimiter = ',') => {

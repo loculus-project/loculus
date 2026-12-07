@@ -26,7 +26,6 @@ object SeqSetRecordsTable : Table("seqset_records") {
 
     /** null means the record refers to the latest version of the accession */
     val version = long("version").nullable()
-    val type = varchar("type", 255)
     val isFocal = bool("is_focal").default(true)
     override val primaryKey = PrimaryKey(seqSetRecordId)
 }

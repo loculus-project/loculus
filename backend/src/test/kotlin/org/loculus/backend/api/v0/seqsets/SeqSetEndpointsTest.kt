@@ -105,10 +105,10 @@ class SeqSetEndpointsTest(@Autowired private val client: SeqSetCitationsControll
     @Test
     fun `WHEN calling get seqSet records THEN returns focal records first, then by accession ascending`() {
         val records = """[
-            { "accession": "ACC_D.1", "type": "loculus", "isFocal": false },
-            { "accession": "ACC_C.1", "type": "loculus", "isFocal": true },
-            { "accession": "ACC_B.1", "type": "loculus", "isFocal": false },
-            { "accession": "ACC_A.1", "type": "loculus", "isFocal": true }
+            { "accession": "ACC_D.1", "isFocal": false },
+            { "accession": "ACC_C.1", "isFocal": true },
+            { "accession": "ACC_B.1", "isFocal": false },
+            { "accession": "ACC_A.1", "isFocal": true }
         ]"""
         val result = client.createSeqSet(seqSetRecords = records)
             .andExpect(status().isOk)
@@ -131,8 +131,8 @@ class SeqSetEndpointsTest(@Autowired private val client: SeqSetCitationsControll
     @Test
     fun `WHEN creating seqSet with versioned and unversioned records THEN returns them as submitted`() {
         val records = """[
-            { "accession": "$MOCK_SEQ_ACCESSION", "type": "loculus", "isFocal": true },
-            { "accession": "$MOCK_SEQ_ACCESSION-other.2", "type": "loculus", "isFocal": false }
+            { "accession": "$MOCK_SEQ_ACCESSION", "isFocal": true },
+            { "accession": "$MOCK_SEQ_ACCESSION-other.2", "isFocal": false }
         ]"""
         val result = client.createSeqSet(seqSetRecords = records)
             .andExpect(status().isOk)
