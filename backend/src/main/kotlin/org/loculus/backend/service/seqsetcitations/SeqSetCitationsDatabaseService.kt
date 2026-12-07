@@ -209,7 +209,7 @@ class SeqSetCitationsDatabaseService(
             selectedVersion = SeqSetsTable
                 .select(SeqSetsTable.seqSetVersion.max())
                 .where { SeqSetsTable.seqSetId eq seqSetId }
-                .singleOrNull()?.get(SeqSetsTable.seqSetVersion)
+                .singleOrNull()?.get(SeqSetsTable.seqSetVersion.max())
         }
         if (selectedVersion == null) {
             throw NotFoundException("SeqSet $seqSetId does not exist")
