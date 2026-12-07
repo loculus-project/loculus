@@ -509,7 +509,6 @@ ALTER SEQUENCE public.seqset_id_sequence OWNER TO postgres;
 CREATE TABLE public.seqset_records (
     seqset_record_id bigint NOT NULL,
     accession text NOT NULL,
-    type text NOT NULL,
     is_focal boolean NOT NULL,
     version bigint,
     seqset_id text NOT NULL,
