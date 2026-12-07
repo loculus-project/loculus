@@ -19,7 +19,7 @@ export const FileListField = ({ field, fieldValue, setSomeFieldValues }: FileLis
     const label = field.displayName ?? field.name;
 
     return (
-        <div className='mb-2'>
+        <div className='my-2'>
             <div className='flex items-center gap-2 mb-1'>
                 <Checkbox
                     id={checkboxId}
@@ -27,7 +27,7 @@ export const FileListField = ({ field, fieldValue, setSomeFieldValues }: FileLis
                     checked={isChecked}
                     onChange={(e) => setSomeFieldValues([field.name, e.target.checked ? NOT_NULL_QUERY_VALUE : ''])}
                 />
-                <label htmlFor={checkboxId} className='text-sm text-gray-700'>
+                <label htmlFor={checkboxId} className='text-sm text-gray-500'>
                     Has {label.toLowerCase()}
                 </label>
             </div>
