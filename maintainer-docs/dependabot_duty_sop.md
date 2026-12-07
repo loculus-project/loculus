@@ -6,14 +6,23 @@ Loculus uses Dependabot to keep dependencies up to date, configured per service 
 
 Most ecosystems group minor and patch updates, so one PR often bumps several dependencies. Some dependencies are pinned via `ignore:` blocks, check the referenced issue before changing one of these.
 
-Dependabot updates are configured to run either monthly or weekly, but don't rely on the schedule to predict when PRs appear:
+All version updates are scheduled monthly (`interval: monthly`, which runs on the 1st of the month), so they arrive as one batch. Two caveats:
 
-- **Security updates** are triggered by new GitHub advisories, not by `dependabot.yml`. They land on any day and also cover manifests the config doesn't list (e.g. `docs/package.json`).
-- Scheduled runs drift. `interval: weekly` is documented as Monday in the [dependabot reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#interval), but PRs also appear on other days.
+- **Security updates** are triggered by new GitHub advisories, not by `dependabot.yml`. They land on any day and also cover manifests the config doesn't list.
+- Scheduled runs can drift, so the batch may trickle in over a day or two after the 1st.
 
-## Daily review
+## Rota
 
-When on dependabot duty, you should ideally check [open Dependabot PRs](https://github.com/loculus-project/loculus/pulls/app%2Fdependabot) once a day. For any open dependabot PRs, work through the following protocol:
+Dependabot duty rotates weekly between devs. Each month is split into:
+
+- **Merge week**: the rota week starting on the first Monday on or after the 1st of the month. The dev on duty works through the monthly batch of dependabot PRs (see [Merge week](#merge-week)).
+- **Upgrade weeks**: all other rota weeks. The dev on duty works on the backlog of blocked or larger version upgrades (see [Upgrade weeks](#upgrade-weeks)).
+
+In every week, the dev on duty also handles [security updates](#security-updates) as they come in.
+
+## Merge week
+
+The goal of merge week is that by the end of the week, every [open Dependabot PR](https://github.com/loculus-project/loculus/pulls/app%2Fdependabot) is either merged or turned into an issue. Merge week is for merging updates, not for doing migrations: if a PR needs more than a small fix, hand it over to the upgrade backlog (see [Can't be merged](#cant-be-merged)) and move on. For each open dependabot PR, work through the following protocol:
 
 ### CI is green
 
@@ -30,7 +39,7 @@ If everything looks in order you can approve the PR and merge it yourself. If yo
 
 Read the failing workflow's logs. If the failure looks transient (ghcr timeout, github issue, test flake, ...), rerun the failed jobs and then review as above if everything is green afterwards.
 
-If the update itself causes tests to fail, add a fix to the PR branch. Some tips:
+If the update itself causes tests to fail and the fix is small, add it to the PR branch. If it isn't, treat the PR as [can't be merged](#cant-be-merged). Some tips:
 
 - Check the release notes for a migration guide.
 - For failing integration tests, grab the Playwright report: failed check → *View details* → *Summary* → *Artifacts* → `playwright-report-<browser>` (kept 30 days), then `npx playwright show-report ./playwright-report-firefox.zip` (works best in Chrome).
@@ -38,4 +47,18 @@ If the update itself causes tests to fail, add a fix to the PR branch. Some tips
 
 ### Can't be merged
 
-Sometimes updates are actually blocked: mutually incompatible versions, or major bumps of core dependencies (Spring Boot, Tailwind) that need a larger migration (we usually open separate PRs for these). Either way, **comment on the PR or open an issue** saying what you tried and why it's blocked, and consider adding an `ignore:` entry to [`.github/dependabot.yml`](https://github.com/loculus-project/loculus/blob/main/.github/dependabot.yml) if the PR would otherwise keep coming back. If you add an `ignore:` entry, also add a comment next to it that points to the relevant issue so the next person looking at it knows where to find context.
+Sometimes updates are actually blocked: mutually incompatible versions, or major bumps of core dependencies (Spring Boot, Tailwind) that need a larger migration. Don't spend merge week on these. Instead:
+
+1. **Open an issue** saying what broke, what you tried and why it's blocked, and link the dependabot PR.
+2. **Add the issue to the appropriate column in [Dependency backlog project board](https://github.com/orgs/loculus-project/projects/18)**, so it becomes part of the upgrade backlog.
+3. **Add an `ignore:` entry** to [`.github/dependabot.yml`](https://github.com/loculus-project/loculus/blob/main/.github/dependabot.yml) covering the blocked versions, with a comment linking the issue, then close the PR.
+
+## Upgrade weeks
+
+Outside merge week, the dev on duty works on the [Dependency backlog project board](https://github.com/orgs/loculus-project/projects/18). Try to pick the highest-impact item, for example an update that unblocks others, fixes a vulnerability or removes a long-standing pin.
+
+Larger migrations can take more than a week. If you don't finish, write down the current state and next steps in the issue so the next dev on duty can pick it up. When an upgrade lands, remove the corresponding `ignore:` entry and close the issue.
+
+## Security updates
+
+Security updates arrive whenever an advisory is published, independent of the monthly schedule. Whoever is on duty that week handles them as they come in, following the [merge week](#merge-week) protocol.

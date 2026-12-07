@@ -5,7 +5,7 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: weekly
+      interval: monthly
     ignore:
       - dependency-name: "dtolnay/rust-toolchain"
         # See https://github.com/loculus-project/loculus/pull/6516#issuecomment-4564199837
@@ -19,7 +19,8 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 10
     ignore:
       - dependency-name: "@tanstack/react-query"
         # see https://github.com/loculus-project/loculus/issues/3305
@@ -48,7 +49,8 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 10
     ignore:
       - dependency-name: "org.springdoc:springdoc-openapi-starter-webmvc-ui"
         versions: [">=3.2.1"] # needs Jackson 3, see https://github.com/loculus-project/loculus/issues/5753
@@ -83,7 +85,8 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 10
     ignore:
       # Pinned to what upstream requires, see the dtolnay/rust-toolchain ignore above
       - dependency-name: "rust"
@@ -100,7 +103,7 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: weekly
+      interval: monthly
     ignore:
       - dependency-name: "@types/node"
         versions: [">=27"] # Increase when we update node version in .nvmrc
@@ -113,10 +116,8 @@ updates:
     directory: docs/
     cooldown:
       default-days: 10
-    # Low churn, so monthly; on the 15th to stay apart from the other monthly entries (1st)
     schedule:
-      interval: cron
-      cronjob: "0 6 15 * *"
+      interval: monthly
     groups:
       minorAndPatch:
         update-types:
@@ -217,6 +218,8 @@ updates:
           - "patch"
   - package-ecosystem: conda
     directory: taxonomy/ncbi_tax_download
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
     groups:
@@ -239,5 +242,7 @@ updates:
           - "patch"
   - package-ecosystem: pre-commit
     directory: /
+    cooldown:
+      default-days: 10
     schedule:
       interval: monthly
