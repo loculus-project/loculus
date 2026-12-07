@@ -29,7 +29,10 @@ const WIZARD_NAME = 'Confirm group details';
 
 // Returns a failure so the form doesn't try to navigate away after submitting.
 // eslint-disable-next-line @typescript-eslint/require-await
-const submitWithoutNavigating = async (): Promise<GroupSubmitResult> => ({ succeeded: false, errorMessage: 'not submitted' });
+const submitWithoutNavigating = async (): Promise<GroupSubmitResult> => ({
+    succeeded: false,
+    errorMessage: 'not submitted',
+});
 
 // eslint-disable-next-line @typescript-eslint/require-await
 const mockGetGroupsWithNoGroups = async (_groupName?: string): Promise<GetGroupsResult> => {

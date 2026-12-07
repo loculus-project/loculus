@@ -13,7 +13,7 @@ interface GroupData {
 }
 
 export class GroupPage {
-    constructor(private page: Page) { }
+    constructor(private page: Page) {}
 
     async navigateToCreateGroupPage() {
         await this.page.goto('/');
