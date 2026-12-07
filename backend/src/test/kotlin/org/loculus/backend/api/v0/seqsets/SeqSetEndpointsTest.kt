@@ -147,6 +147,24 @@ class SeqSetEndpointsTest(@Autowired private val client: SeqSetCitationsControll
     }
 
     @Test
+    fun `WHEN calling get seqSet records without version THEN returns records of latest version`() {
+        val result = client.createSeqSet()
+            .andExpect(status().isOk)
+            .andReturn()
+        val seqSetId = JsonPath.read<String>(result.response.contentAsString, "$.seqSetId")
+
+        val updatedRecords = """[{ "accession": "$MOCK_SEQ_ACCESSION-other.2", "type": "loculus" }]"""
+        client.updateSeqSet(seqSetId, seqSetRecords = updatedRecords)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.seqSetVersion").value(2))
+
+        client.getSeqSetRecords(seqSetId, null)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.length()").value(1))
+            .andExpect(jsonPath("\$[0].accession").value("$MOCK_SEQ_ACCESSION-other.2"))
+    }
+
+    @Test
     fun `WHEN calling create seqSet DOI THEN returns seqSet with new DOI`() {
         val seqSetResult = client.createSeqSet()
             .andExpect(status().isOk)
