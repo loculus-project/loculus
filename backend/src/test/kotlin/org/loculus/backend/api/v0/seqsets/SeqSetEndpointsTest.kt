@@ -272,6 +272,48 @@ class SeqSetEndpointsTest(@Autowired private val client: SeqSetCitationsControll
     }
 
     @Test
+    fun `GIVEN same accession in two seqSets WHEN updating one of them THEN both keep their records`() {
+        val sharedRecords = """[{ "accession": "ACC_SHARED.1", "type": "loculus", "isFocal": true }]"""
+
+        val firstResult = client.createSeqSet(seqSetRecords = sharedRecords)
+            .andExpect(status().isOk)
+            .andReturn()
+        val firstSeqSetId = JsonPath.read<String>(firstResult.response.contentAsString, "$.seqSetId")
+
+        val secondResult = client.createSeqSet(seqSetRecords = sharedRecords)
+            .andExpect(status().isOk)
+            .andReturn()
+        val secondSeqSetId = JsonPath.read<String>(secondResult.response.contentAsString, "$.seqSetId")
+
+        val updatedRecords = """[
+            { "accession": "ACC_SHARED.1", "type": "loculus", "isFocal": true },
+            { "accession": "ACC_OTHER.1", "type": "loculus", "isFocal": false }
+        ]"""
+        client.updateSeqSet(firstSeqSetId, seqSetRecords = updatedRecords)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.seqSetVersion").value(2))
+
+        client.getSeqSetRecords(firstSeqSetId, 2)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.length()").value(2))
+            .andExpect(jsonPath("\$[0].accession").value("ACC_SHARED.1"))
+            .andExpect(jsonPath("\$[0].isFocal").value(true))
+            .andExpect(jsonPath("\$[1].accession").value("ACC_OTHER.1"))
+            .andExpect(jsonPath("\$[1].isFocal").value(false))
+
+        client.getSeqSetRecords(firstSeqSetId, 1)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.length()").value(1))
+            .andExpect(jsonPath("\$[0].accession").value("ACC_SHARED.1"))
+
+        client.getSeqSetRecords(secondSeqSetId, 1)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.length()").value(1))
+            .andExpect(jsonPath("\$[0].accession").value("ACC_SHARED.1"))
+            .andExpect(jsonPath("\$[0].isFocal").value(true))
+    }
+
+    @Test
     fun `WHEN calling delete seqSet on seqSet version with a DOI THEN returns unprocessable entity`() {
         val seqSetResult = client.createSeqSet()
             .andExpect(status().isOk)
