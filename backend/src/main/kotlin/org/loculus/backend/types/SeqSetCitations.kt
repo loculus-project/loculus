@@ -12,12 +12,6 @@ data class SubmittedSeqSetRecord(
     )
     val accession: Accession,
     @Schema(
-        description = "The type of accession (e.g., Loculus, INSDC, RefSeq).",
-        type = "string",
-        example = "Loculus",
-    )
-    val type: String,
-    @Schema(
         description = "Whether the record is focal or part of a background set.",
         type = "boolean",
         example = "true",
