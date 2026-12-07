@@ -221,8 +221,13 @@ class SeqSetCitationsDatabaseService(
                 (SeqSetRecordsTable.seqSetId eq seqSetId) and
                     (SeqSetRecordsTable.seqSetVersion eq selectedVersion)
             }
-            // Focal first, then by accession. A fixed order lets LAPIS cache queries built from this list.
-            .orderBy(SeqSetRecordsTable.isFocal to SortOrder.DESC, SeqSetRecordsTable.accession to SortOrder.ASC)
+            // Focal first, then by accession, then by version (with unversioned accessions first).
+            // A fixed order lets LAPIS cache queries built from this list.
+            .orderBy(
+                SeqSetRecordsTable.isFocal to SortOrder.DESC,
+                SeqSetRecordsTable.accession to SortOrder.ASC,
+                SeqSetRecordsTable.version to SortOrder.ASC_NULLS_FIRST,
+            )
             .map {
                 SeqSetRecord(
                     // The API returns "accession" or "accession.version", in the same format as submitted
