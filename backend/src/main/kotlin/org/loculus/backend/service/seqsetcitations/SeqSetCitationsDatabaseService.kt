@@ -34,6 +34,7 @@ import org.loculus.backend.service.crossref.CrossRefService
 import org.loculus.backend.service.crossref.DoiEntry
 import org.loculus.backend.service.submission.AccessionPreconditionValidator
 import org.loculus.backend.types.AccessionVersion
+import org.loculus.backend.types.AccessionWithOptionalVersion
 import org.loculus.backend.types.AddSeqSetCitationRequest
 import org.loculus.backend.types.AdminSeqSetCitation
 import org.loculus.backend.types.AuthorProfile
@@ -46,7 +47,6 @@ import org.loculus.backend.types.SeqSetCitationSource
 import org.loculus.backend.types.SeqSetCitationsConstants
 import org.loculus.backend.types.SeqSetCitingSequence
 import org.loculus.backend.types.SeqSetRecord
-import org.loculus.backend.types.SeqSetRecordAccession
 import org.loculus.backend.types.SequenceCitation
 import org.loculus.backend.types.Status.APPROVED_FOR_RELEASE
 import org.loculus.backend.types.SubmittedSeqSetRecord
@@ -172,7 +172,7 @@ class SeqSetCitationsDatabaseService(
 
     private fun insertSeqSetRecords(seqSetId: String, seqSetVersion: Long, seqSetRecords: List<SubmittedSeqSetRecord>) {
         SeqSetRecordsTable.batchInsert(seqSetRecords) { record ->
-            val recordAccession = SeqSetRecordAccession.parse(record.accession)
+            val recordAccession = AccessionWithOptionalVersion.parse(record.accession)
             this[SeqSetRecordsTable.seqSetId] = seqSetId
             this[SeqSetRecordsTable.seqSetVersion] = seqSetVersion
             this[SeqSetRecordsTable.accession] = recordAccession.accession
@@ -231,7 +231,7 @@ class SeqSetCitationsDatabaseService(
             .map {
                 SeqSetRecord(
                     // The API returns "accession" or "accession.version", in the same format as submitted
-                    accession = SeqSetRecordAccession(
+                    accession = AccessionWithOptionalVersion(
                         it[SeqSetRecordsTable.accession],
                         it[SeqSetRecordsTable.version],
                     ).display(),
@@ -476,7 +476,7 @@ class SeqSetCitationsDatabaseService(
                                 it[SeqSetsTable.seqSetId],
                                 it[SeqSetsTable.seqSetVersion],
                             ).displayAccessionVersion(),
-                            sequenceAccession = SeqSetRecordAccession(
+                            sequenceAccession = AccessionWithOptionalVersion(
                                 it[SeqSetRecordsTable.accession],
                                 it[SeqSetRecordsTable.version],
                             ).display(),
@@ -627,7 +627,7 @@ class SeqSetCitationsDatabaseService(
         // If users don't provide version, we require that at least version 1 is released
         // If we check the latest version instead, that accessionVersion might exist (unknown to user) but not be released yet
         val accessionVersionsToCheck = seqSetRecords
-            .map { SeqSetRecordAccession.parse(it.accession) }
+            .map { AccessionWithOptionalVersion.parse(it.accession) }
             .map { AccessionVersion(it.accession, it.version ?: 1) }
 
         for (chunk in accessionVersionsToCheck.chunked(1000)) {
