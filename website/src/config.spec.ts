@@ -11,6 +11,7 @@ import { SINGLE_SEG_MULTI_REF_REFERENCEGENOMES_SCHEMA } from './types/referenceG
 const defaultConfig: WebsiteConfig = {
     accessionPrefix: '',
     enableDataUseTerms: false,
+    enableEnaDeposition: false,
     enableLoginNavigationItem: false,
     enableSeqSets: false,
     enableSubmissionNavigationItem: false,

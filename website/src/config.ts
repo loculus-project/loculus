@@ -367,6 +367,10 @@ export function dataUseTermsAreEnabled() {
     return getWebsiteConfig().enableDataUseTerms;
 }
 
+export function enaDepositionIsEnabled() {
+    return getWebsiteConfig().enableEnaDeposition;
+}
+
 export function getFileSharingConfig(): FileSharingConfig {
     return getWebsiteConfig().fileSharing ?? fileSharingConfig.parse({});
 }

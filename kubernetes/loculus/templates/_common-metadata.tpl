@@ -236,6 +236,7 @@ seqSetsFieldsToDisplay: {{ $.Values.seqSets.fieldsToDisplay | toJson }}
 seqSetsGraphs: {{ $.Values.seqSets.graphs | toJson }}
 {{- end }}
 enableDataUseTerms: {{ $.Values.dataUseTerms.enabled }}
+enableEnaDeposition: {{ not $.Values.disableEnaSubmission }}
 {{ if $.Values.dataUseTerms.agreementHTML }}
 dataUseTermsAgreementHTML: {{ quote $.Values.dataUseTerms.agreementHTML }}
 {{- end }}
