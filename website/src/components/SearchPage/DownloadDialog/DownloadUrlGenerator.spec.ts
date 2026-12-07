@@ -143,13 +143,24 @@ describe('modifyParamsForLapisGetRequest (via generateDownloadUrl)', () => {
         expect(params.get('advancedQuery')).toBe('isNull(field1)');
     });
 
-    it('ORs advancedQuery clauses when multiple fields have null values', () => {
+    it('ANDs advancedQuery clauses when multiple fields have null values', () => {
         const params = generate({ field1: [null, 'val1'], field2: [null] }, [
             { name: 'field1', type: 'string' as const },
             { name: 'field2', type: 'string' as const },
         ]);
         expect(params.has('field1')).toBe(false);
         expect(params.has('field2')).toBe(false);
-        expect(params.get('advancedQuery')).toBe("(isNull(field1) OR field1='val1') OR (isNull(field2))");
+        expect(params.get('advancedQuery')).toBe("(isNull(field1) OR field1='val1') AND (isNull(field2))");
+    });
+
+    it('ANDs advancedQuery clauses for three fields with null values', () => {
+        const params = generate({ field1: [null, 'val1'], field2: [null, 'val2'], field3: [null, 'val3'] }, [
+            { name: 'field1', type: 'string' as const },
+            { name: 'field2', type: 'string' as const },
+            { name: 'field3', type: 'string' as const },
+        ]);
+        expect(params.getAll('advancedQuery')).toEqual([
+            "((isNull(field1) OR field1='val1') AND (isNull(field2) OR field2='val2')) AND (isNull(field3) OR field3='val3')",
+        ]);
     });
 });
