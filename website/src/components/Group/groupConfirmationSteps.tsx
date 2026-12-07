@@ -72,8 +72,9 @@ export const insdcPreviewStep = ({
             <>
                 <h3 className='font-bold text-lg pr-8'>How your group appears in INSDC</h3>
                 <p className='text-sm text-gray-800 mt-2'>
-                    When your group's sequences are deposited to INSDC (ENA, NCBI and DDBJ), the group name, institution,
-                    and address are used in the public records created for them. Please check that they look right.
+                    When your group's sequences are deposited to INSDC (ENA, NCBI and DDBJ), the group name,
+                    institution, and address are used in the public records created for them. Please check that they
+                    look right.
                 </p>
                 <table className='mt-4 w-full table-fixed text-sm border border-gray-200'>
                     <colgroup>
