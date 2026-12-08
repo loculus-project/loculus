@@ -2,9 +2,9 @@ name: loculus-ncbi-taxonomy
 channels:
   - conda-forge
 dependencies:
-  - networkx=3.6.1
-  - numpy=2.4.2
-  - pandas=3.0.1
+  - networkx=3.7
+  - numpy=2.5.5
+  - pandas=3.1.2
   - pytest=9.0.2
   - python=3.14.3
   - ruff=0.15.8
