@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DownloadUrlGenerator } from './DownloadUrlGenerator';
 import { FieldFilterSet } from './SequenceFilters';
 import type { FieldValues, Metadata } from '../../../types/config.ts';
-import { MetadataFilterSchema, NULL_QUERY_VALUE } from '../../../utils/search.ts';
+import { MetadataFilterSchema, NOT_NULL_QUERY_VALUE, NULL_QUERY_VALUE } from '../../../utils/search.ts';
 
 const makeFieldFilterSet = (fieldValues: FieldValues, metadataFields: Metadata[]) => {
     return new FieldFilterSet(
@@ -162,5 +162,38 @@ describe('modifyParamsForLapisGetRequest (via generateDownloadUrl)', () => {
         expect(params.getAll('advancedQuery')).toEqual([
             "((isNull(field1) OR field1='val1') AND (isNull(field2) OR field2='val2')) AND (isNull(field3) OR field3='val3')",
         ]);
+    });
+});
+
+describe('DownloadUrlGenerator — file list "has files" filter', () => {
+    const rawReads: Metadata = {
+        name: 'rawReads',
+        type: 'string' as const,
+        substringSearch: true,
+        customDisplay: { type: 'fileList' },
+    };
+
+    const generate = (fieldValues: FieldValues, metadataFields: Metadata[]) =>
+        new DownloadUrlGenerator('test-organism', 'https://example.com/api', false).generateDownloadUrl(
+            makeFieldFilterSet(fieldValues, metadataFields),
+            {
+                dataType: { type: 'metadata', fields: [] },
+                includeRestricted: true,
+                compression: undefined,
+            },
+        ).params;
+
+    it('passes !isNull through as advancedQuery', () => {
+        const params = generate({ rawReads: NOT_NULL_QUERY_VALUE }, [rawReads]);
+        expect(params.getAll('advancedQuery')).toEqual(['!isNull(rawReads)']);
+        expect(params.has('rawReads')).toBe(false);
+    });
+
+    it('ANDs !isNull with isNull clauses from other fields into a single advancedQuery', () => {
+        const params = generate({ field1: [null, 'val1'], rawReads: NOT_NULL_QUERY_VALUE }, [
+            { name: 'field1', type: 'string' as const },
+            rawReads,
+        ]);
+        expect(params.getAll('advancedQuery')).toEqual(["(isNull(field1) OR field1='val1') AND (!isNull(rawReads))"]);
     });
 });
