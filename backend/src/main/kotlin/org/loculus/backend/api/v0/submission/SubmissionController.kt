@@ -40,8 +40,10 @@ import org.loculus.backend.model.SubmissionParams
 import org.loculus.backend.model.SubmitModel
 import org.loculus.backend.service.datauseterms.DataUseTermsPreconditionValidator
 import org.loculus.backend.service.groupmanagement.GroupManagementPreconditionValidator
+import org.loculus.backend.service.submission.MetadataPatchRevisionService
 import org.loculus.backend.service.submission.PreprocessingQueueState
 import org.loculus.backend.service.submission.SubmissionDatabaseService
+import org.loculus.backend.service.submission.parseMetadataPatchTsv
 import org.loculus.backend.types.AccessionVersion
 import org.loculus.backend.types.AccessionVersionsFilterWithApprovalScope
 import org.loculus.backend.types.AccessionVersionsFilterWithDeletionScope
@@ -112,6 +114,7 @@ open class SubmissionController(
     private val groupManagementPreconditionValidator: GroupManagementPreconditionValidator,
     private val dataUseTermsPreconditionValidator: DataUseTermsPreconditionValidator,
     private val submissionMetrics: SubmissionMetrics,
+    private val metadataPatchRevisionService: MetadataPatchRevisionService,
 ) {
     @Operation(description = SUBMIT_DESCRIPTION)
     @ApiResponse(responseCode = "200", description = SUBMIT_RESPONSE_DESCRIPTION)
@@ -167,6 +170,18 @@ open class SubmissionController(
             sequenceFile,
         )
         return submitModel.processSubmissions(UUID.randomUUID().toString(), params)
+    }
+
+    @Operation(description = REVISE_METADATA_DESCRIPTION)
+    @ApiResponse(responseCode = "200", description = REVISE_RESPONSE_DESCRIPTION)
+    @PostMapping("/revise-metadata", consumes = ["multipart/form-data"])
+    fun reviseMetadata(
+        @PathVariable @Valid organism: Organism,
+        @HiddenParam authenticatedUser: AuthenticatedUser,
+        @Parameter(description = METADATA_PATCH_FILE_DESCRIPTION) @RequestParam metadataFile: MultipartFile,
+    ): List<SubmissionIdMapping> {
+        val patches = metadataFile.inputStream.use { parseMetadataPatchTsv(it) }
+        return metadataPatchRevisionService.revise(organism, authenticatedUser, patches)
     }
 
     @Operation(description = EXTRACT_UNPROCESSED_DATA_DESCRIPTION)

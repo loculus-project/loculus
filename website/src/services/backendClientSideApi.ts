@@ -62,3 +62,72 @@ export async function getSubmittedData(
     const blob = await response.blob();
     return { ok: true, blob };
 }
+
+export type BackendCallResult<T> = { ok: true; value: T } | { ok: false; error: GetSubmittedDataError };
+
+async function toError(response: Response): Promise<{ ok: false; error: GetSubmittedDataError }> {
+    return {
+        ok: false,
+        error: {
+            status: response.status,
+            statusText: response.statusText,
+            detail: extractErrorDetail(await response.text()),
+        },
+    };
+}
+
+export type SubmittedValues = {
+    accession: string;
+    version: number;
+    values: Record<string, string | null>;
+};
+
+/** The submitted (pre-processing) values of `fields` (all fields if undefined) for exactly the given accession versions. */
+export async function getSubmittedValues(
+    backendUrl: string,
+    organism: string,
+    accessToken: string,
+    fields: string[] | undefined,
+    accessionVersions: string[],
+): Promise<BackendCallResult<SubmittedValues[]>> {
+    const params = new URLSearchParams({ accessionVersionsFilter: accessionVersions.join(',') });
+    if (fields !== undefined) {
+        params.set('fields', fields.join(','));
+    }
+    const response = await fetch(`${backendUrl}/${organism}/get-submitted-metadata?${params.toString()}`, {
+        headers: createAuthorizationHeader(accessToken),
+    });
+    if (!response.ok) {
+        return toError(response);
+    }
+    const lines = (await response.text()).split('\n').filter((line) => line.trim() !== '');
+    const value = lines.map((line) => {
+        const entry = JSON.parse(line) as {
+            accession: string;
+            version: number;
+            submittedMetadata: Record<string, string | null> | null;
+        };
+        return { accession: entry.accession, version: entry.version, values: entry.submittedMetadata ?? {} };
+    });
+    return { ok: true, value };
+}
+
+/** Creates new versions that change only the patched metadata fields, see the backend's /revise-metadata. */
+export async function reviseMetadata(
+    backendUrl: string,
+    organism: string,
+    accessToken: string,
+    patchTsv: string,
+): Promise<BackendCallResult<AccessionVersion[]>> {
+    const body = new FormData();
+    body.append('metadataFile', new Blob([patchTsv], { type: 'text/tab-separated-values' }), 'patch.tsv');
+    const response = await fetch(`${backendUrl}/${organism}/revise-metadata`, {
+        method: 'POST',
+        headers: createAuthorizationHeader(accessToken),
+        body,
+    });
+    if (!response.ok) {
+        return toError(response);
+    }
+    return { ok: true, value: (await response.json()) as AccessionVersion[] };
+}
