@@ -98,6 +98,7 @@ class SeqSetCitationsDatabaseService(
         log.info { "Create seqSet $seqSetName, user ${authenticatedUser.username}" }
 
         validateSeqSetName(seqSetName)
+        validateSeqSetDescription(seqSetDescription)
         validateSeqSetRecords(seqSetRecords)
 
         val seqsetIdNumber = getNextSequenceNumber("seqset_id_sequence")
@@ -130,6 +131,7 @@ class SeqSetCitationsDatabaseService(
         log.info { "Update seqSet $seqSetId, user $username" }
 
         validateSeqSetName(seqSetName)
+        validateSeqSetDescription(seqSetDescription)
         validateSeqSetRecords(seqSetRecords)
 
         val maxVersion = SeqSetsTable
@@ -645,6 +647,19 @@ class SeqSetCitationsDatabaseService(
     fun validateSeqSetName(name: String) {
         if (name.isBlank()) {
             throw UnprocessableEntityException("SeqSet name must not be empty")
+        }
+        if (name.length > SeqSetCitationsConstants.MAX_FIELD_LENGTH) {
+            throw UnprocessableEntityException(
+                "SeqSet name must not be longer than ${SeqSetCitationsConstants.MAX_FIELD_LENGTH} characters",
+            )
+        }
+    }
+
+    fun validateSeqSetDescription(description: String?) {
+        if (description != null && description.length > SeqSetCitationsConstants.MAX_FIELD_LENGTH) {
+            throw UnprocessableEntityException(
+                "SeqSet description must not be longer than ${SeqSetCitationsConstants.MAX_FIELD_LENGTH} characters",
+            )
         }
     }
 
