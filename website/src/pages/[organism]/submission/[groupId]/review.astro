@@ -32,6 +32,7 @@ const referenceGenomesInfo = getReferenceGenomes(organism);
                 group={group}
                 accessToken={getAccessToken(Astro.locals.session)!}
                 metadataSchema={schema.metadata}
+                inputFields={schema.inputFields}
                 outputFileCategories={schema.files}
                 referenceGenomesInfo={referenceGenomesInfo}
                 client:load
