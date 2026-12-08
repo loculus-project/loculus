@@ -57,7 +57,12 @@ const NextcladeDatasetDisplay = ({
             <React.Fragment key={dataset.segment}>
                 {showSegment && `Segment ${dataset.segment} – `}
                 {url !== undefined ? (
-                    <a className='underline hover:text-primary-500' target='_blank' href={url}>
+                    <a
+                        className='underline hover:text-primary-500'
+                        target='_blank'
+                        rel='noopener noreferrer'
+                        href={url}
+                    >
                         {displayText}
                     </a>
                 ) : (
