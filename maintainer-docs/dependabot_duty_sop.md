@@ -22,7 +22,7 @@ In every week, the dev on duty also handles [security updates](#security-updates
 
 ## Merge week
 
-The goal of merge week is that by the end of the week, every [open Dependabot PR](https://github.com/loculus-project/loculus/pulls/app%2Fdependabot) is either merged or turned into an issue. Merge week is for merging updates, not for doing migrations: if a PR needs more than a small fix, hand it over to the upgrade backlog (see [Can't be merged](#cant-be-merged)) and move on. For each open dependabot PR, work through the following protocol:
+The goal of merge week is that by the end of the week, every [open Dependabot PR](https://github.com/loculus-project/loculus/pulls/app%2Fdependabot) is either merged or turned into an issue. Merge week is for merging updates, not for doing complex upgrades: if a PR needs more than a small fix, hand it over to the upgrade backlog (see [Can't be merged](#cant-be-merged)) and move on. For each open dependabot PR, work through the following protocol:
 
 ### CI is green
 
@@ -57,7 +57,7 @@ Sometimes updates are actually blocked: mutually incompatible versions, or major
 
 Outside merge week, the dev on duty works on the [Dependency backlog project board](https://github.com/orgs/loculus-project/projects/18). Try to pick the highest-impact item, for example an update that unblocks others, fixes a vulnerability or removes a long-standing pin.
 
-Larger migrations can take more than a week. If you don't finish, write down the current state and next steps in the issue so the next dev on duty can pick it up. When an upgrade lands, remove the corresponding `ignore:` entry and close the issue.
+If you don't finish an upgrade by the end of the week, write down the current state and next steps in the issue so the next dev on duty can pick it up. When an upgrade lands, remove the corresponding `ignore:` entry and close the issue.
 
 ## Security updates
 
