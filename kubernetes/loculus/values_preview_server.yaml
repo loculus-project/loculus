@@ -91,7 +91,7 @@ resources:
   website:
     requests:
       memory: "100Mi"
-      cpu: "20m"
+      cpu: "30m"
     limits:
       memory: "500Mi"
   docs:
@@ -103,7 +103,7 @@ resources:
   ena-submission:
     requests:
       memory: "120Mi"
-      cpu: "1m"
+      cpu: "30m"
     limits:
       memory: "10Gi"
   ena-submission-list-cronjob:
@@ -122,24 +122,24 @@ resources:
   keycloak:
     requests:
       memory: "600Mi"
-      cpu: "30m"
+      cpu: "60m"
     limits:
       memory: "3Gi"
   silo:
     requests:
-      memory: "200Mi"
+      memory: "150Mi"
       cpu: "10m"
     limits:
       memory: "10Gi"
   lapis:
     requests:
       memory: "350Mi"
-      cpu: "30m"
+      cpu: "15m"
     limits:
       memory: "5Gi"
   silo-importer:
     requests:
-      memory: "10Mi"
+      memory: "50Mi"
       cpu: "5m"
     limits:
       memory: "10Gi"
@@ -158,7 +158,36 @@ resources:
   minio:
     requests:
       memory: "250Mi"
-      cpu: "2m"
+      cpu: "30m"
+    limits:
+      memory: "1Gi"
+  # Preview CPU requests are sized to observed 7-day p95 use per container.
+  # Init containers and the stand-in database would otherwise dominate the
+  # effective pod request (the scheduler takes max(init, sum of containers)).
+  init-containers:
+    requests:
+      memory: "64Mi"
+      cpu: "10m"
+    limits:
+      memory: "256Mi"
+      cpu: "500m"
+  database:
+    requests:
+      memory: "200Mi"
+      cpu: "30m"
+    limits:
+      memory: "2Gi"
+  autoapprove:
+    requests:
+      memory: "50Mi"
+      cpu: "10m"
+    limits:
+      cpu: "400m"
+      memory: "10Gi"
+  taxonomy-service:
+    requests:
+      memory: "70Mi"
+      cpu: "10m"
     limits:
       memory: "1Gi"
 defaultResources:
