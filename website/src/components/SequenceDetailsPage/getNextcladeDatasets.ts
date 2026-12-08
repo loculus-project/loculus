@@ -1,5 +1,6 @@
 import type { NextcladeDatasetInfo } from './types.ts';
 import type { ReferenceGenomesInfo } from '../../types/referencesGenomes.ts';
+import { getReferenceIdentifier } from '../../utils/referenceSelection.ts';
 
 export function getNextcladeDatasets(
     referenceGenomesInfo: ReferenceGenomesInfo,
@@ -8,7 +9,7 @@ export function getNextcladeDatasets(
     const segments = Object.keys(referenceGenomesInfo.segmentReferenceGenomes);
     const isMultiSegmented = segments.length > 1;
     const getStringFromDetails = (field: string, segment: string) => {
-        const key = isMultiSegmented ? `${field}_${segment}` : field;
+        const key = getReferenceIdentifier(field, segment, isMultiSegmented);
         const value = details[key];
         return typeof value === 'string' && value.length > 0 ? value : undefined;
     };
