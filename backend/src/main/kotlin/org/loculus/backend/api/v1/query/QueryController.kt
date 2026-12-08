@@ -6,10 +6,10 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import org.loculus.backend.auth.HiddenParam
 import org.loculus.backend.auth.User
 import org.loculus.backend.config.V1_API_VERSION
-import org.loculus.backend.service.query.QueryParams
 import org.loculus.backend.service.query.QueryService
-import org.loculus.backend.service.query.Sort
 import org.loculus.backend.types.Organism
+import org.loculus.backend.types.QueryParams
+import org.loculus.backend.types.Sort
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
