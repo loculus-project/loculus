@@ -65,14 +65,16 @@ spec:
             periodSeconds: 10
             failureThreshold: 3
             timeoutSeconds: 5
+          # SILO answers /health from the same worker pool as queries, so a busy SILO can look dead.
+          # Allow ~3 minutes before a restart; crashes restart immediately regardless.
           livenessProbe:
             httpGet:
               path: /health
               port: 8081
             initialDelaySeconds: 30
             periodSeconds: 10
-            failureThreshold: 3
-            timeoutSeconds: 5
+            failureThreshold: 18
+            timeoutSeconds: 10
         - name: silo-importer
           image: "{{ $.Values.images.loculusSilo.repository }}:{{ $.Values.images.loculusSilo.tag | default $dockerTag }}"
           imagePullPolicy: "{{ $.Values.images.loculusSilo.pullPolicy }}"
