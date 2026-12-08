@@ -1,11 +1,11 @@
 package org.loculus.backend.service.query.connectors.lapis
 
 import org.loculus.backend.errors.UnprocessableEntityException
-import org.loculus.backend.service.query.And
-import org.loculus.backend.service.query.Comparison
-import org.loculus.backend.service.query.Operator
-import org.loculus.backend.service.query.Or
-import org.loculus.backend.service.query.QueryNode
+import org.loculus.backend.types.And
+import org.loculus.backend.types.Comparison
+import org.loculus.backend.types.Operator
+import org.loculus.backend.types.Or
+import org.loculus.backend.types.QueryNode
 
 class LapisQueryRenderer {
     fun render(node: QueryNode): String = when (node) {
