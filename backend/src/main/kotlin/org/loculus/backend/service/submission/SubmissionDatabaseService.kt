@@ -1041,7 +1041,11 @@ class SubmissionDatabaseService(
     }
 
     // Make sure to keep in sync with countReleasedSubmissions query
-    fun streamReleasedSubmissions(organism: Organism): Sequence<RawProcessedData> = SequenceEntriesView.join(
+    // With [accessionsFilter], only returns entries of those accessions.
+    fun streamReleasedSubmissions(
+        organism: Organism,
+        accessionsFilter: Collection<Accession>? = null,
+    ): Sequence<RawProcessedData> = SequenceEntriesView.join(
         DataUseTermsTable,
         JoinType.LEFT,
         additionalConstraint = {
@@ -1065,9 +1069,12 @@ class SubmissionDatabaseService(
             DataUseTermsTable.changeDateColumn,
         )
         .where {
-            SequenceEntriesView.statusIs(Status.APPROVED_FOR_RELEASE) and SequenceEntriesView.organismIs(
-                organism,
-            )
+            val released = SequenceEntriesView.statusIs(Status.APPROVED_FOR_RELEASE) and
+                SequenceEntriesView.organismIs(organism)
+            when (accessionsFilter) {
+                null -> released
+                else -> released and (SequenceEntriesView.accessionColumn inList accessionsFilter)
+            }
         }
         .orderBy(
             SequenceEntriesView.accessionColumn to SortOrder.ASC,

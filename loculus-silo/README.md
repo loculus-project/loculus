@@ -26,6 +26,7 @@ Environment variables mirror the historical shell scripts:
 - `HARD_REFRESH_INTERVAL` (seconds, default `3600`)
 - `SILO_IMPORT_POLL_INTERVAL_SECONDS` (default `30`)
 - `SILO_RUN_TIMEOUT_SECONDS` (default `3600`)
+- `SILO_IMPORT_INCREMENTAL` (default `false`; `true` fetches only the changed accessions from `get-released-data-changes` and applies them to the latest database checkpoint instead of rebuilding the database. Falls back to a full rebuild when the backend has no such endpoint, the cursor expired, or a hierarchical filter gets a new value)
 - `ROOT_DIR` (optional alternative root for the `/preprocessing` tree)
 
 ## Container image

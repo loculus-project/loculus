@@ -20,15 +20,21 @@ from .constants import (
 from .decompressor import NdjsonAnalysis, analyze_ndjson
 from .errors import (
     DecompressionFailedError,
+    FullDownloadRequiredError,
     HashUnchangedError,
     NotModifiedError,
     RecordCountMismatchError,
 )
 from .filesystem import prune_timestamped_directories, safe_remove
+from .incremental import split_changes
 from .paths import ImporterPaths
 from .transformer import TransformationError, transform_data_format
 
 logger = logging.getLogger(__name__)
+
+CHANGES_CURSOR_HEADER = "x-changes-cursor"
+CHANGED_RECORDS_FILENAME = "changed_records.ndjson.zst"
+CHANGED_ACCESSIONS_FILENAME = "changed_accessions.txt"
 
 
 class RecordCountValidationError(Exception):
@@ -79,6 +85,12 @@ class DownloadResult:
     transformed_path: Path
     etag: str
     analysis: NdjsonAnalysis
+    # Cursor for get-released-data-changes, if the backend provides one
+    cursor: str | None = None
+    # Set for changes: transformed_path holds only the changed records, which replace all rows of
+    # the accessions in this file. total_records is the row count afterwards.
+    changed_accessions: Path | None = None
+    total_records: int | None = None
 
 
 def _download_file(
@@ -142,21 +154,15 @@ class DownloadManager:
         config: ImporterConfig,
         paths: ImporterPaths,
         last_etag: str,
+        cursor: str | None = None,
     ) -> DownloadResult:
         """
-        Download and validate a data release from the backend.
-
-        Args:
-            config: Importer configuration
-            paths: Importer paths
-            last_etag: ETag from previous download for conditional request
-
-        Returns:
-            DownloadResult with paths and metadata
+        Download and validate all released data, or with `cursor` the changes since then.
 
         Raises:
             NotModified: Backend returned 304 (no new data)
-            HashUnchanged: Downloaded data matches previous hash
+            HashUnchanged: Downloaded data matches previous hash, or there are no changes
+            FullDownloadRequired: Changes not available (404, 410): download all data instead
             DecompressionFailed: Could not decompress downloaded data
             RecordCountMismatch: Record count doesn't match header
             RuntimeError: Other download or validation errors
@@ -166,32 +172,18 @@ class DownloadManager:
         download_dir = _create_download_directory(paths.input_dir)
         data_path = download_dir / DATA_FILENAME
         transformed_path = download_dir / TRANSFORMED_DATA_FILENAME
+        url = (
+            config.released_data_endpoint
+            if cursor is None
+            else config.released_data_changes_endpoint(cursor)
+        )
 
         try:  # ruff:ignore[too-many-statements-in-try-clause]
             # Download data from backend
-            logger.info("Requesting released data from %s", config.released_data_endpoint)
-            response = self.download_func(
-                config.released_data_endpoint,
-                data_path,
-                last_etag,
-                300,
-            )
+            logger.info("Requesting released data from %s", url)
+            response = self.download_func(url, data_path, last_etag, 300)
 
-            if response.status_code >= BAD_REQUEST:
-                msg = (
-                    f"Failed to download data: HTTP {response.status_code}."
-                    f"Headers: {response.headers} Body: "
-                    + data_path.read_text(encoding="utf-8", errors="replace")
-                    if data_path.exists()
-                    else "missing"
-                )
-                raise RuntimeError(msg)
-
-            # Check for 304 Not Modified
-            if response.status_code == 304:  # ruff:ignore[magic-value-comparison]
-                logger.info("Backend returned 304 Not Modified; skipping import")
-                safe_remove(download_dir)
-                raise NotModifiedError
+            _check_status(response, data_path, changes=cursor is not None)
 
             # Extract and validate ETag
             etag_value = response.headers.get("etag")
@@ -202,6 +194,14 @@ class DownloadManager:
 
             # Parse expected record count from header
             expected_count = _parse_int_header(response.headers.get("x-total-records"))
+            new_cursor = response.headers.get(CHANGES_CURSOR_HEADER)
+
+            changed_accessions = None
+            if cursor is not None:
+                changed_accessions = _split_changes(
+                    data_path, etag_value, new_cursor, expected_count
+                )
+                data_path = download_dir / CHANGED_RECORDS_FILENAME
 
             # Decompress and analyze the data
             try:
@@ -227,15 +227,18 @@ class DownloadManager:
                 safe_remove(download_dir)
                 raise TransformationError from exc
 
-            # Validate record count
-            try:
-                _validate_record_count(analysis.record_count, expected_count)
-            except RecordCountValidationError as err:
-                safe_remove(download_dir)
-                raise RecordCountMismatchError from err
+            if changed_accessions is None:
+                # Validate record count
+                try:
+                    _validate_record_count(analysis.record_count, expected_count)
+                except RecordCountValidationError as err:
+                    safe_remove(download_dir)
+                    raise RecordCountMismatchError from err
 
-            # Check against previous download to avoid reprocessing
-            _handle_previous_directory(paths, download_dir, transformed_path, etag_value)
+                # Check against previous download to avoid reprocessing
+                _handle_previous_directory(
+                    paths, download_dir, transformed_path, etag_value, new_cursor
+                )
 
             # Prune old directories
             prune_timestamped_directories(paths.input_dir)
@@ -245,6 +248,9 @@ class DownloadManager:
                 transformed_path=transformed_path,
                 etag=etag_value,
                 analysis=analysis,
+                cursor=new_cursor,
+                changed_accessions=changed_accessions,
+                total_records=expected_count,
             )
 
         except (
@@ -259,6 +265,54 @@ class DownloadManager:
             # Clean up on unexpected errors
             safe_remove(download_dir)
             raise
+
+
+def _check_status(response: HttpResponse, data_path: Path, changes: bool) -> None:
+    if changes and response.status_code in {404, 410}:
+        msg = f"Changes endpoint answered HTTP {response.status_code}"
+        raise FullDownloadRequiredError(msg)
+
+    if response.status_code >= BAD_REQUEST:
+        msg = (
+            f"Failed to download data: HTTP {response.status_code}."
+            f"Headers: {response.headers} Body: "
+            + data_path.read_text(encoding="utf-8", errors="replace")
+            if data_path.exists()
+            else "missing"
+        )
+        raise RuntimeError(msg)
+
+    # Check for 304 Not Modified
+    if response.status_code == 304:  # ruff:ignore[magic-value-comparison]
+        logger.info("Backend returned 304 Not Modified; skipping import")
+        safe_remove(data_path.parent)
+        raise NotModifiedError
+
+
+def _split_changes(
+    changes_path: Path, etag: str, cursor: str | None, total_records: int | None
+) -> Path:
+    """Separate the records of a changes response from its removed accessions.
+
+    Returns the file with every accession to replace. Raises HashUnchanged if there are none."""
+    download_dir = changes_path.parent
+    if cursor is None or total_records is None:
+        msg = "Changes response without cursor or record count"
+        raise FullDownloadRequiredError(msg)
+    accessions_path = download_dir / CHANGED_ACCESSIONS_FILENAME
+    try:
+        changed = split_changes(
+            changes_path, download_dir / CHANGED_RECORDS_FILENAME, accessions_path
+        )
+    except Exception as exc:
+        safe_remove(download_dir)
+        message = f"Could not read changes ({exc})"
+        raise DecompressionFailedError(message) from exc
+    if not changed:
+        safe_remove(download_dir)
+        raise HashUnchangedError(new_etag=etag, new_cursor=cursor)
+    logger.info("Backend sent changes for %s accessions", len(changed))
+    return accessions_path
 
 
 def _create_download_directory(input_dir: Path) -> Path:
@@ -277,6 +331,7 @@ def _handle_previous_directory(
     new_dir: Path,
     new_data_path: Path,
     new_etag: str,
+    new_cursor: str | None = None,
 ) -> None:
     """Check previous download and clean up if needed."""
     previous_dirs = [
@@ -301,4 +356,4 @@ def _handle_previous_directory(
     if old_hash == new_hash:
         logger.info("New data matches previous hash; skipping preprocessing")
         safe_remove(new_dir)
-        raise HashUnchangedError(new_etag=new_etag)
+        raise HashUnchangedError(new_etag=new_etag, new_cursor=new_cursor)
