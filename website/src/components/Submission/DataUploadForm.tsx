@@ -9,6 +9,7 @@ import {
     displaySubmissionConfirmationWizard,
     type SubmissionConfirmationStep,
 } from './SubmissionConfirmationWizard.tsx';
+import { rewriteAuthorColumns } from './authorChecks.ts';
 import { extractAuthorLists } from './authorNames.ts';
 import { getClientLogger } from '../../clientLogger.ts';
 import { FolderUploadComponent } from './FileUpload/FolderUploadComponent.tsx';
@@ -141,12 +142,20 @@ const InnerDataUploadForm = ({
             return;
         }
 
-        const submitSequenceData = () => {
+        const submitSequenceData = async (authorEdits: Map<string, string> = new Map()) => {
+            const fixedMetadataFile =
+                authorEdits.size === 0
+                    ? metadataFile
+                    : new File(
+                          [rewriteAuthorColumns(await processedMetadataFile.text(), authorsFields, authorEdits)],
+                          'metadata.tsv',
+                          { type: 'text/tab-separated-values' },
+                      );
             switch (action) {
                 case 'submit': {
                     const groupId = group.groupId;
                     submit({
-                        metadataFile: metadataFile,
+                        metadataFile: fixedMetadataFile,
                         sequenceFile: sequenceFile,
                         groupId,
                         dataUseTermsType,
@@ -159,7 +168,7 @@ const InnerDataUploadForm = ({
                 }
                 case 'revise':
                     revise({
-                        metadataFile: metadataFile,
+                        metadataFile: fixedMetadataFile,
                         sequenceFile: sequenceFile,
                     });
                     break;
@@ -183,7 +192,10 @@ const InnerDataUploadForm = ({
         }
         confirmationSteps.push({ type: 'nextSteps' });
 
-        displaySubmissionConfirmationWizard({ steps: confirmationSteps, onConfirmation: submitSequenceData });
+        displaySubmissionConfirmationWizard({
+            steps: confirmationSteps,
+            onConfirmation: (authorEdits) => void submitSequenceData(authorEdits),
+        });
     };
 
     return (
