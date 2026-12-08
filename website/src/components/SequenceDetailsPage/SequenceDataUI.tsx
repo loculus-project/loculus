@@ -71,7 +71,8 @@ export const SequenceDataUI: FC<Props> = ({
     sequenceCitations,
     onRevokeSuccess,
 }: Props) => {
-    const { tableData, dataUseTermsHistory, segmentReferences, sequenceEntryHistory, isRevocation } = sequenceData;
+    const { tableData, dataUseTermsHistory, segmentReferences, sequenceEntryHistory, isRevocation, pipelineVersion } =
+        sequenceData;
 
     const isRestricted = isRestrictedUse(tableData);
 
@@ -89,6 +90,9 @@ export const SequenceDataUI: FC<Props> = ({
                 segmentReferences={segmentReferences}
                 dataUseTermsHistory={dataUseTermsHistory}
                 referenceGenomesInfo={referenceGenomesInfo}
+                nextcladeDatasets={
+                    pipelineVersion === undefined ? undefined : schema.nextcladeDatasets?.[pipelineVersion.toString()]
+                }
                 sequenceCitations={isRevocation ? undefined : sequenceCitations}
             />
             {schema.submissionDataTypes.consensusSequences && !isRevocation && (
