@@ -45,6 +45,7 @@ class SubmitterEventsEndpointTest(
             .andExpect(status().isOk)
 
         val events = events(output)
+        // each entry has two errors
         assertThat(events.filter { it["submitter_event"] == "processing_error" }, hasSize(2 * NUMBER_OF_SEQUENCES))
         assertThat(
             events,
@@ -104,6 +105,7 @@ class SubmitterEventsEndpointTest(
     fun `WHEN a request is rejected in a later batch THEN nothing is logged`(output: CapturedOutput) {
         val accessions = convenienceClient.prepareDefaultSequenceEntriesToInProcessing().map { it.accession }
 
+        // the first accession is repeated in the second batch, so the request is rejected there
         client.submitProcessedData(
             PreparedProcessedData.withWarnings(accessions[0]),
             PreparedProcessedData.withWarnings(accessions[1]),
