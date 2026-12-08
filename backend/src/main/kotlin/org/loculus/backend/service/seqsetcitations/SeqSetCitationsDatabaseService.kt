@@ -312,6 +312,7 @@ class SeqSetCitationsDatabaseService(
         }
     }
 
+    @Transactional(rollbackFor = [Exception::class])
     fun createSeqSetDOI(authenticatedUser: AuthenticatedUser, seqSetId: String, version: Long): ResponseSeqSet {
         val username = authenticatedUser.username
         log.info { "Create DOI for seqSet $seqSetId, version $version, user $username" }
