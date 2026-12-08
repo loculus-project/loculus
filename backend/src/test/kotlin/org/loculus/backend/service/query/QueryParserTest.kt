@@ -6,6 +6,10 @@ import org.hamcrest.Matchers.`is`
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.loculus.backend.errors.BadRequestException
+import org.loculus.backend.types.And
+import org.loculus.backend.types.Comparison
+import org.loculus.backend.types.Operator
+import org.loculus.backend.types.Or
 
 class QueryParserTest {
     private val parser = QueryParser()

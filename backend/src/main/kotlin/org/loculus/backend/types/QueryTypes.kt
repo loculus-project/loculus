@@ -2,7 +2,6 @@ package org.loculus.backend.types
 
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Min
-import org.loculus.backend.service.query.QueryNode
 import org.springframework.core.convert.converter.Converter
 import org.springframework.stereotype.Component
 
@@ -22,4 +21,24 @@ data class Sort(val field: String, val descending: Boolean)
 @Component
 class SortConverter : Converter<String, Sort> {
     override fun convert(source: String) = Sort(field = source.removePrefix("-"), descending = source.startsWith("-"))
+}
+
+sealed interface QueryNode
+
+data class And(val children: List<QueryNode>) : QueryNode
+
+data class Or(val children: List<QueryNode>) : QueryNode
+
+data class Comparison(val field: String, val operator: Operator, val values: List<String>) : QueryNode
+
+enum class Operator {
+    EQUAL,
+    NOT_EQUAL,
+    LESS_THAN,
+    LESS_THAN_OR_EQUAL,
+    GREATER_THAN,
+    GREATER_THAN_OR_EQUAL,
+    IN,
+    NOT_IN,
+    ALL,
 }

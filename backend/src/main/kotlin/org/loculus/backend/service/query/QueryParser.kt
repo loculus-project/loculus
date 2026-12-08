@@ -10,6 +10,11 @@ import cz.jirutka.rsql.parser.ast.Node
 import cz.jirutka.rsql.parser.ast.OrNode
 import cz.jirutka.rsql.parser.ast.RSQLOperators
 import org.loculus.backend.errors.BadRequestException
+import org.loculus.backend.types.And
+import org.loculus.backend.types.Comparison
+import org.loculus.backend.types.Operator
+import org.loculus.backend.types.Or
+import org.loculus.backend.types.QueryNode
 import org.springframework.core.convert.converter.Converter
 import org.springframework.stereotype.Component
 
