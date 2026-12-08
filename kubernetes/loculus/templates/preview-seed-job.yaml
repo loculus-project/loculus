@@ -1,0 +1,71 @@
+{{- if and .Values.seedPreviewWithTestData .Values.createTestAccounts }}
+{{- $dockerTag := include "loculus.dockerTag" .Values }}
+{{- $websiteUrl := include "loculus.websiteUrl" . }}
+{{- $keycloakUrl := include "loculus.keycloakUrl" . }}
+{{/*
+Seeds a preview with example data after every sync (preview databases are wiped on each new commit):
+runs the integration tests tagged @seed as testuser-automated. Runs as a PostSync hook, so it starts
+once the new resources are applied; it waits for the services itself. It always exits 0 so a failed
+seed never fails the sync; the Job and its logs stay until the next sync replaces them.
+*/}}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: loculus-preview-seed
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  activeDeadlineSeconds: 3600
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: loculus
+        component: loculus-preview-seed
+    spec:
+      {{- include "possiblePriorityClassName" $ | nindent 6 }}
+      {{- include "loculus.podScheduling" $ | nindent 6 }}
+      restartPolicy: Never
+      containers:
+        - name: seed
+          image: "{{ $.Values.images.integrationTests.repository }}:{{ $.Values.images.integrationTests.tag | default $dockerTag }}"
+          imagePullPolicy: "{{ $.Values.images.integrationTests.pullPolicy }}"
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              memory: 3Gi
+          env:
+            - name: PLAYWRIGHT_TEST_BASE_URL
+              value: {{ $websiteUrl | quote }}
+            - name: TEST_SUITE
+              value: seed
+            - name: PLAYWRIGHT_TEST_USERNAME
+              value: testuser-automated
+            - name: PLAYWRIGHT_TEST_PASSWORD
+              value: testuser-automated
+          command:
+            - sh
+            - -c
+            - |
+              wait_for() {
+                echo "Waiting for $1"
+                for _ in $(seq 60); do
+                  node -e "fetch(process.argv[1]).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" "$1" && return 0
+                  sleep 10
+                done
+                echo "$1 not ready after 10 minutes; not seeding"
+                exit 0
+              }
+              wait_for "http://loculus-backend-service:8079/readiness"
+              wait_for "{{ $keycloakUrl }}/realms/loculus"
+              wait_for "{{ $websiteUrl }}/"
+              if timeout 1200 npx playwright test --reporter=list --workers=2; then
+                echo "Preview seeding succeeded"
+              else
+                echo "Preview seeding failed or timed out; ignored so that the sync does not fail"
+              fi
+{{- end }}

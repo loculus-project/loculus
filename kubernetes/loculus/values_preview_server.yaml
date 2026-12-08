@@ -1,6 +1,8 @@
 dateFieldForGroupGraph: earliestReleaseDate
 enableServiceMonitor: true
 createTestAccounts: true
+# After each sync, run the integration tests tagged @seed as testuser-automated so the preview has example data.
+seedPreviewWithTestData: true
 # Support local Astro development against preview Keycloak.
 allowLocalhostAuthRedirects: true
 # Keycloak admin console only reachable via kubectl port-forward to Traefik.
