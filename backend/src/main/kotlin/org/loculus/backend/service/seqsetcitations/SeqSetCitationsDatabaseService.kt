@@ -130,6 +130,7 @@ class SeqSetCitationsDatabaseService(
         val username = authenticatedUser.username
         log.info { "Update seqSet $seqSetId, user $username" }
 
+        validateUserIsCreator(username, seqSetId)
         validateSeqSetName(seqSetName)
         validateSeqSetDescription(seqSetDescription)
         validateSeqSetRecords(seqSetRecords)
@@ -262,6 +263,8 @@ class SeqSetCitationsDatabaseService(
         val username = authenticatedUser.username
         log.info { "Delete seqSet $seqSetId, version $version, user $username" }
 
+        validateUserIsCreator(username, seqSetId, version)
+
         val seqSetDOI = SeqSetsTable
             .selectAll()
             .where {
@@ -285,16 +288,7 @@ class SeqSetCitationsDatabaseService(
     fun validateCreateSeqSetDOI(username: String, seqSetId: String, version: Long) {
         log.info { "Validate create DOI for seqSet $seqSetId, version $version, user $username" }
 
-        if (SeqSetsTable
-                .selectAll()
-                .where {
-                    (SeqSetsTable.seqSetId eq seqSetId) and (SeqSetsTable.seqSetVersion eq version) and
-                        (SeqSetsTable.createdBy eq username)
-                }
-                .empty()
-        ) {
-            throw NotFoundException("SeqSet $seqSetId, version $version does not exist")
-        }
+        validateUserIsCreator(username, seqSetId, version)
 
         val now = dateProvider.getCurrentInstant()
         val sevenDaysAgo = now.minus(7, DateTimeUnit.DAY, DateProvider.timeZone).toLocalDateTime(DateProvider.timeZone)
@@ -641,6 +635,25 @@ class SeqSetCitationsDatabaseService(
                 thatAccessionVersionsExist(chunk)
                     .andThatSequenceEntriesAreInStates(listOf(APPROVED_FOR_RELEASE))
             }
+        }
+    }
+
+    private fun validateUserIsCreator(username: String, seqSetId: String, version: Long? = null) {
+        val query = SeqSetsTable
+            .select(SeqSetsTable.createdBy)
+            .where { SeqSetsTable.seqSetId eq seqSetId }
+
+        if (version != null) {
+            query.andWhere { SeqSetsTable.seqSetVersion eq version }
+        }
+
+        val creators = query.map { it[SeqSetsTable.createdBy] }
+
+        if (creators.isEmpty()) {
+            throw NotFoundException("SeqSet $seqSetId${version?.let { ", version $it" } ?: ""} does not exist")
+        }
+        if (creators.any { it != username }) {
+            throw ForbiddenException("User $username is not the creator of SeqSet $seqSetId. Action not allowed.")
         }
     }
 

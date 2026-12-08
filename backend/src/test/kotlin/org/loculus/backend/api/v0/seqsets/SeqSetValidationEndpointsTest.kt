@@ -135,7 +135,7 @@ class SeqSetValidationEndpointsTest(
                     containsString("SeqSet name must not be empty"),
                 ),
             )
-        client.updateSeqSet(seqSetName = "")
+        client.updateSeqSet(seqSetId = createSeqSet(), seqSetName = "")
             .andExpect(status().isUnprocessableContent())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(
@@ -215,7 +215,7 @@ class SeqSetValidationEndpointsTest(
                     containsString("No accessions provided"),
                 ),
             )
-        client.updateSeqSet(seqSetRecords = "[]")
+        client.updateSeqSet(seqSetId = createSeqSet(), seqSetRecords = "[]")
             .andExpect(status().isUnprocessableContent())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(
@@ -284,5 +284,13 @@ class SeqSetValidationEndpointsTest(
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
             .andExpect(jsonPath("\$.seqSetId").isString)
             .andExpect(jsonPath("\$.seqSetVersion").value(1))
+    }
+
+    private fun createSeqSet(): String {
+        val accessions = submissionConvenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease()
+        val seqSetResult = client.createSeqSet(seqSetRecords = """[{"accession": "${accessions.first().accession}"}]""")
+            .andExpect(status().isOk)
+            .andReturn()
+        return JsonPath.read(seqSetResult.response.contentAsString, "$.seqSetId")
     }
 }
