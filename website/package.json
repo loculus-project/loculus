@@ -36,7 +36,7 @@
         "change-case": "^5.4.4",
         "chart.js": "^4.6.2",
         "chartjs-adapter-date-fns": "^3.0.0",
-        "exceljs": "^4.4.0",
+        "devextreme-exceljs-fork": "^6.0.0",
         "fflate": "^0.8.3",
         "flowbite-react": "^0.12.17",
         "fzstd": "^0.1.1",
