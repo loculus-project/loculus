@@ -5,10 +5,10 @@ import org.hamcrest.Matchers.`is`
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.loculus.backend.errors.UnprocessableEntityException
-import org.loculus.backend.service.query.And
-import org.loculus.backend.service.query.Comparison
-import org.loculus.backend.service.query.Operator
-import org.loculus.backend.service.query.Or
+import org.loculus.backend.types.And
+import org.loculus.backend.types.Comparison
+import org.loculus.backend.types.Operator
+import org.loculus.backend.types.Or
 
 class LapisQueryRendererTest {
     private val renderer = LapisQueryRenderer()
