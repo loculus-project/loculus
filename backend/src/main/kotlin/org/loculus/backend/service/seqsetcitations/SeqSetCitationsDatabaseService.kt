@@ -29,6 +29,8 @@ import org.loculus.backend.auth.AuthenticatedUser
 import org.loculus.backend.config.BackendConfig
 import org.loculus.backend.errors.ForbiddenException
 import org.loculus.backend.errors.NotFoundException
+import org.loculus.backend.errors.ServiceUnavailableException
+import org.loculus.backend.errors.TooManyRequestsException
 import org.loculus.backend.errors.UnprocessableEntityException
 import org.loculus.backend.service.crossref.CrossRefService
 import org.loculus.backend.service.crossref.DoiEntry
@@ -290,6 +292,10 @@ class SeqSetCitationsDatabaseService(
 
         validateUserIsCreator(username, seqSetId, version)
 
+        if (getSeqSet(seqSetId, version).first().seqSetDOI != null) {
+            throw UnprocessableEntityException("SeqSet $seqSetId, version $version already has a DOI")
+        }
+
         val now = dateProvider.getCurrentInstant()
         val sevenDaysAgo = now.minus(7, DateTimeUnit.DAY, DateProvider.timeZone).toLocalDateTime(DateProvider.timeZone)
         val count = SeqSetsTable
@@ -300,7 +306,7 @@ class SeqSetCitationsDatabaseService(
             }
             .count()
         if (count >= SeqSetCitationsConstants.DOI_WEEKLY_RATE_LIMIT) {
-            throw UnprocessableEntityException(
+            throw TooManyRequestsException(
                 "User exceeded limit of ${SeqSetCitationsConstants.DOI_WEEKLY_RATE_LIMIT} DOIs created per week.",
             )
         }
@@ -311,11 +317,11 @@ class SeqSetCitationsDatabaseService(
         log.info { "Create DOI for seqSet $seqSetId, version $version, user $username" }
 
         if (!crossRefService.isActive) {
-            throw ForbiddenException("The crossref service is not active, so creating DOIs is forbidden.")
+            throw ServiceUnavailableException("The crossref service is not active, so DOIs cannot be created.")
         }
 
         if (!crossRefService.isWriteEnabled) {
-            throw ForbiddenException("The crossref service is not write-enabled, so creating DOIs is forbidden.")
+            throw ServiceUnavailableException("The crossref service is not write-enabled, so DOIs cannot be created.")
         }
 
         validateCreateSeqSetDOI(username, seqSetId, version)

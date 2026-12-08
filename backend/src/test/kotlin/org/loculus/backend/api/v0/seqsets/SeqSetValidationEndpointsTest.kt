@@ -244,7 +244,7 @@ class SeqSetValidationEndpointsTest(
             createSeqSetWithDOI(accessionJson)
         }
         createSeqSetWithDOI(accessionJson)
-            .andExpect(status().isUnprocessableContent)
+            .andExpect(status().isTooManyRequests)
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(
                 jsonPath(
