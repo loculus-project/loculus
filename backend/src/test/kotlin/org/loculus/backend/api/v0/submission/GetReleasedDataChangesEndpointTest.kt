@@ -132,9 +132,10 @@ class GetReleasedDataChangesEndpointTest(
 
     @Test
     fun `GIVEN read-only mode THEN responds with 200`() {
+        convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease()
         every { backendConfig.readOnlyMode } returns true
 
-        assertThat(getChanges(), `is`(empty()))
+        assertThat(getChanges(), hasSize(NUMBER_OF_SEQUENCES))
     }
 
     private fun getChanges(knownHashes: Map<String, String> = emptyMap()) =
