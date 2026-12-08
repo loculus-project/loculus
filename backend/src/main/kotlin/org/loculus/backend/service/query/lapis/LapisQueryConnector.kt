@@ -5,9 +5,9 @@ import org.loculus.backend.config.BackendConfig
 import org.loculus.backend.errors.ServiceUnavailableException
 import org.loculus.backend.errors.UnprocessableEntityException
 import org.loculus.backend.service.query.QueryConnector
-import org.loculus.backend.service.query.QueryParams
 import org.loculus.backend.service.query.StreamedResponse
 import org.loculus.backend.types.Organism
+import org.loculus.backend.types.QueryParams
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
