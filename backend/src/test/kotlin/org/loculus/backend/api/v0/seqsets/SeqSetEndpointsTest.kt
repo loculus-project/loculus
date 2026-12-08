@@ -194,7 +194,7 @@ class SeqSetEndpointsTest(@Autowired private val client: SeqSetCitationsControll
     }
 
     @Test
-    fun `WHEN calling create seqSet DOI while write is disabled THEN returns forbidden`() {
+    fun `WHEN calling create seqSet DOI while write is disabled THEN returns service unavailable`() {
         every { crossRefService.isWriteEnabled } returns false
 
         val seqSetResult = client.createSeqSet()
@@ -203,13 +203,13 @@ class SeqSetEndpointsTest(@Autowired private val client: SeqSetCitationsControll
         val seqSetId = JsonPath.read<String>(seqSetResult.response.contentAsString, "$.seqSetId")
 
         client.createSeqSetDOI(seqSetId)
-            .andExpect(status().isForbidden)
+            .andExpect(status().isServiceUnavailable)
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("\$.detail", containsString("not write-enabled")))
     }
 
     @Test
-    fun `WHEN calling create seqSet DOI while crossref is inactive THEN returns forbidden`() {
+    fun `WHEN calling create seqSet DOI while crossref is inactive THEN returns service unavailable`() {
         every { crossRefService.isActive } returns false
 
         val seqSetResult = client.createSeqSet()
@@ -218,7 +218,7 @@ class SeqSetEndpointsTest(@Autowired private val client: SeqSetCitationsControll
         val seqSetId = JsonPath.read<String>(seqSetResult.response.contentAsString, "$.seqSetId")
 
         client.createSeqSetDOI(seqSetId)
-            .andExpect(status().isForbidden)
+            .andExpect(status().isServiceUnavailable)
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("\$.detail", containsString("not active")))
     }

@@ -100,6 +100,15 @@ class SeqSetCitationsDatabaseServiceTest(@Autowired private val service: SeqSetC
         assertThrows<NotFoundException> { scenario.call(service, NON_EXISTENT_SEQSET_ID, user) }
     }
 
+    @Test
+    fun `GIVEN a seqSet version with a DOI WHEN creating a DOI for it again THEN it is rejected`() {
+        val seqSetId = service.createSeqSet(user, SEQSET_NAME, records, null).seqSetId
+        service.createSeqSetDOI(user, seqSetId, 1)
+
+        val exception = assertThrows<UnprocessableEntityException> { service.createSeqSetDOI(user, seqSetId, 1) }
+        assertEquals("SeqSet $seqSetId, version 1 already has a DOI", exception.message)
+    }
+
     companion object {
         private val user = authenticatedUser(DEFAULT_USER_NAME)
         private val otherUser = authenticatedUser(ALTERNATIVE_DEFAULT_USER_NAME)
