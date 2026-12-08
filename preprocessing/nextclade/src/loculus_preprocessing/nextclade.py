@@ -843,11 +843,9 @@ def enrich_with_nextclade(  # noqa: PLR0914
                 continue
 
             if sequence_and_dataset.nextclade_dataset_name:
-                server = (
-                    sequence_and_dataset.nextclade_dataset_server or config.nextclade_dataset_server
-                )
                 dataset = NextcladeDatasetInfo(
-                    server=server,
+                    server=sequence_and_dataset.nextclade_dataset_server
+                    or config.nextclade_dataset_server,
                     name=sequence_and_dataset.nextclade_dataset_name,
                     tag=read_dataset_tag(f"{dataset_dir}/{name}")
                     or sequence_and_dataset.nextclade_dataset_tag,
