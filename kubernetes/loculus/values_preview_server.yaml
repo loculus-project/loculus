@@ -125,7 +125,7 @@ resources:
       cpu: "30m"
     limits:
       memory: "3Gi"
-  silo:
+  rhydb:
     requests:
       memory: "200Mi"
       cpu: "10m"
@@ -137,7 +137,7 @@ resources:
       cpu: "30m"
     limits:
       memory: "5Gi"
-  silo-importer:
+  rhydb-importer:
     requests:
       memory: "10Mi"
       cpu: "5m"

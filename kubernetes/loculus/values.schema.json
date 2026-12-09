@@ -241,7 +241,7 @@
         "hierarchicalFilter": {
           "groups": ["metadata"],
           "type": "string",
-          "description": "Use this on string fields whose values form a hierarchy resolved at SILO import time. The value should be an URL to the lineage file."
+          "description": "Use this on string fields whose values form a hierarchy resolved at RhyDB import time. The value should be an URL to the lineage file."
         },
         "hierarchicalSearchLabel": {
           "groups": ["metadata"],
@@ -2108,10 +2108,9 @@
     "images": {
       "groups": ["general"],
       "type": "object",
-      "description": "Which docker images to use. You can specify an [image spec (type)](#image-spec-type) for `lapis`, `lapisSilo`, `loculusSilo`, `website`, `backend`, `deaconIndex`, `postgres`, `keycloak`, `minio`, `busybox`, `kubectl` and `alpine`.",
+      "description": "Which docker images to use. You can specify an [image spec (type)](#image-spec-type) for `lapis`, `loculusSilo`, `website`, `backend`, `deaconIndex`, `postgres`, `keycloak`, `minio`, `busybox`, `kubectl` and `alpine`.",
       "properties": {
         "lapis": { "$ref": "#/definitions/imageSpec" },
-        "lapisSilo": { "$ref": "#/definitions/imageSpec" },
         "loculusSilo": { "$ref": "#/definitions/imageSpec" },
         "website": { "$ref": "#/definitions/imageSpec" },
         "backend": { "$ref": "#/definitions/imageSpec" },
@@ -2125,15 +2124,15 @@
       },
       "additionalProperties": false
     },
-    "silo": {
-      "groups": ["silo"],
+    "rhyDb": {
+      "groups": ["rhydb"],
       "type": "object",
-      "description": "Configuration for the SILO component",
+      "description": "Configuration for the RhyDB component",
       "properties": {
         "apiThreadsForHttpConnections": {
-          "groups": ["silo"],
+          "groups": ["rhydb"],
           "type": "integer",
-          "description": "Number of threads for HTTP connections in SILO API",
+          "description": "Number of threads for HTTP connections in RhyDB API",
           "default": 16,
           "minimum": 1
         }
@@ -2145,13 +2144,13 @@
       "description": "TODO",
       "default": "You must agree to the <a href=\"http://main.loculus.org/terms\">terms of use</a>."
     },
-    "siloImport": {
+    "rhyDbImport": {
       "type": "object",
-      "description": "Configuration for SILO import process",
+      "description": "Configuration for RhyDB import process",
       "properties": {
-        "siloTimeoutSeconds": {
+        "preprocessingTimeoutSeconds": {
           "type": "integer",
-          "description": "Timeout for SILO preprocessing runs in seconds",
+          "description": "Timeout for RhyDB preprocessing runs in seconds",
           "default": 3600,
           "minimum": 1
         },
@@ -2169,13 +2168,13 @@
         },
         "incremental": {
           "type": "boolean",
-          "description": "Apply only new and changed records to the SILO database instead of rebuilding it on every change",
+          "description": "Apply only new and changed records to the RhyDB database instead of rebuilding it on every change",
           "default": false
         }
       },
       "additionalProperties": false,
       "default": {
-        "siloTimeoutSeconds": 3600,
+        "preprocessingTimeoutSeconds": 3600,
         "hardRefreshIntervalSeconds": 3600,
         "pollIntervalSeconds": 30,
         "incremental": false
@@ -2217,9 +2216,9 @@
         "ena-submission-list-cronjob": { "$ref": "#/definitions/resourceSpec" },
         "ingest": { "$ref": "#/definitions/resourceSpec" },
         "keycloak": { "$ref": "#/definitions/resourceSpec" },
-        "silo": { "$ref": "#/definitions/resourceSpec" },
+        "rhydb": { "$ref": "#/definitions/resourceSpec" },
         "lapis": { "$ref": "#/definitions/resourceSpec" },
-        "silo-importer": { "$ref": "#/definitions/resourceSpec" },
+        "rhydb-importer": { "$ref": "#/definitions/resourceSpec" },
         "backend": { "$ref": "#/definitions/resourceSpec" },
         "preprocessing": { "$ref": "#/definitions/resourceSpec" },
         "minio": { "$ref": "#/definitions/resourceSpec" },
@@ -2239,9 +2238,9 @@
                 },
                 "ingest": { "$ref": "#/definitions/resourceSpec" },
                 "keycloak": { "$ref": "#/definitions/resourceSpec" },
-                "silo": { "$ref": "#/definitions/resourceSpec" },
+                "rhydb": { "$ref": "#/definitions/resourceSpec" },
                 "lapis": { "$ref": "#/definitions/resourceSpec" },
-                "silo-importer": { "$ref": "#/definitions/resourceSpec" },
+                "rhydb-importer": { "$ref": "#/definitions/resourceSpec" },
                 "backend": { "$ref": "#/definitions/resourceSpec" },
                 "preprocessing": { "$ref": "#/definitions/resourceSpec" }
               },

@@ -22,7 +22,7 @@ auth:
 host: localhost:3000
 insecureCookies: true
 allowLocalhostAuthRedirects: true
-siloImport:
+rhyDbImport:
   pollIntervalSeconds: 5
 images:
   deaconIndex:
