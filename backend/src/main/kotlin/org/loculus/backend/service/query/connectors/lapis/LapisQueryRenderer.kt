@@ -1,6 +1,5 @@
 package org.loculus.backend.service.query.connectors.lapis
 
-import org.loculus.backend.errors.UnprocessableEntityException
 import org.loculus.backend.types.And
 import org.loculus.backend.types.Comparison
 import org.loculus.backend.types.Operator
@@ -26,7 +25,6 @@ class LapisQueryRenderer {
             Operator.LESS_THAN -> "($field<=$value & !${equal(field, value)})"
             Operator.IN -> anyEqual(field, node.values)
             Operator.NOT_IN -> "!${anyEqual(field, node.values)}"
-            Operator.ALL -> throw UnprocessableEntityException("q: =all= is only supported for mutations")
         }
     }
 
