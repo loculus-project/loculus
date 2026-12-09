@@ -40,7 +40,7 @@ class FilesDatabaseService(private val dateProvider: DateProvider) {
     fun createFileEntries(fileIds: List<FileId>, uploader: String, groupId: Int) {
         val now = dateProvider.getCurrentDateTime()
         fileIds.processInDatabaseSafeChunks { chunk ->
-            FilesTable.batchInsert(chunk) { fileId ->
+            FilesTable.batchInsert(chunk, shouldReturnGeneratedValues = false) { fileId ->
                 this[FilesTable.idColumn] = fileId
                 this[FilesTable.uploadRequestedAtColumn] = now
                 this[FilesTable.uploaderColumn] = uploader

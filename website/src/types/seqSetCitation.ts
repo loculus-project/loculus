@@ -1,9 +1,5 @@
 import z from 'zod';
 
-export enum SeqSetRecordType {
-    loculus = 'Loculus',
-}
-
 export const seqSetRecord = z.object({
     accession: z.string(),
     isFocal: z.boolean(),

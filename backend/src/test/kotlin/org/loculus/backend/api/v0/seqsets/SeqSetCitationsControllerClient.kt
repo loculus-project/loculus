@@ -18,7 +18,7 @@ const val MOCK_SEQSET_DESCRIPTION = "mock-seqset-description"
 const val MOCK_SEQ_ACCESSION = "mock-sequence-accession"
 const val MOCK_SEQ_VERSION = 1L
 const val MOCK_ACCESSION_VERSION = "${MOCK_SEQ_ACCESSION}.${MOCK_SEQ_VERSION}"
-const val MOCK_SEQSET_RECORDS = "[{ \"accession\": \"${MOCK_ACCESSION_VERSION}\", \"type\": \"loculus\" }]"
+const val MOCK_SEQSET_RECORDS = "[{ \"accession\": \"${MOCK_ACCESSION_VERSION}\" }]"
 const val MOCK_USERNAME = "testuser"
 const val MOCK_USER_EMAIL = "testuser@example.com"
 const val MOCK_USER_FIRST_NAME = "Test"
@@ -92,7 +92,7 @@ class SeqSetCitationsControllerClient(private val mockMvc: MockMvc) {
     ): ResultActions = mockMvc.perform(
         get("/get-seqset-records")
             .param("seqSetId", seqSetId)
-            .param("version", seqSetVersion.toString())
+            .apply { seqSetVersion?.let { param("version", it.toString()) } }
             .withAuth(jwt),
     )
 

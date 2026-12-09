@@ -49,7 +49,7 @@ def notify(config: Config, text: str):
     """Send slack notification with revocation details"""
     if config.slack_hook:
         requests.post(config.slack_hook, data=json.dumps({"text": text}), timeout=10)
-    logger.warn(text)
+    logger.warning(text)
 
 
 def revocation_notification(config: Config, to_revoke: ToRevoke):
@@ -106,11 +106,11 @@ def main(
         relevant_config = {key: full_config[key] for key in Config.__annotations__}
         config = Config(**relevant_config)
 
-    to_submit: set[SubmissionId] = set(json.load(open(to_submit_path, encoding="utf-8")))
-    to_revise: dict[SubmissionId, LoculusAccession] = json.load(
-        open(to_revise_path, encoding="utf-8")
+    to_submit: set[SubmissionId] = set(json.loads(Path(to_submit_path).read_text(encoding="utf-8")))
+    to_revise: dict[SubmissionId, LoculusAccession] = json.loads(
+        Path(to_revise_path).read_text(encoding="utf-8")
     )
-    to_revoke: ToRevoke = json.load(open(to_revoke_path, encoding="utf-8"))
+    to_revoke: ToRevoke = json.loads(Path(to_revoke_path).read_text(encoding="utf-8"))
 
     submit_ids = set()
     revise_ids = set()
