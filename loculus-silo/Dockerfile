@@ -10,16 +10,17 @@ ARG COMMIT=8d38b2739524cca52857d9d09ff05e9373cea4df
 RUN cargo install --git $REPO --rev $COMMIT
 
 # --- SILO binary download stage ---
-FROM curlimages/curl:8.12.1 AS silo-downloader
+FROM curlimages/curl:8.23.0 AS silo-downloader
 
-ARG SILO_VERSION=0.11.0
+# must match the rhydb version in pyproject.toml
+ARG SILO_VERSION=0.17.6
 ARG TARGETARCH
 
-RUN curl -sL "https://github.com/GenSpectrum/LAPIS-SILO/releases/download/v${SILO_VERSION}/silo-linux-${TARGETARCH}.tar.gz" \
+RUN curl -fsSL "https://github.com/GenSpectrum/LAPIS-SILO/releases/download/v${SILO_VERSION}/silo-linux-${TARGETARCH}.tar.gz" \
     | tar -xz -C /tmp && mv /tmp/silo-linux-${TARGETARCH} /tmp/silo && chmod +x /tmp/silo
 
 # --- Python runtime stage ---
-FROM python:3.11-slim
+FROM python:3.11.18-slim
 
 ENV PYTHONUNBUFFERED=1
 WORKDIR /app

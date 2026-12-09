@@ -22,6 +22,12 @@ export const ORDER_KEY = 'orderBy';
 export const ORDER_DIRECTION_KEY = 'order';
 export const PAGE_KEY = 'page';
 export const NULL_QUERY_VALUE = '_null_';
+/** Sentinel value meaning "field is not null"; only handled on fileList fields. */
+export const NOT_NULL_QUERY_VALUE = '_notnull_';
+
+/** File list columns (e.g. raw reads) are null when an entry has no files of that category. */
+export const isFileListField = (field: Pick<Metadata, 'customDisplay'>): boolean =>
+    field.customDisplay?.type === 'fileList';
 
 export const MUTATION_KEY = 'mutation';
 
@@ -276,6 +282,11 @@ export class MetadataFilterSchema {
             this.ungroupedMetadataFilters().find((metadataFilter) => metadataFilter.name === fieldName)
                 ?.substringSearch === true
         );
+    }
+
+    public isFileListField(fieldName: string): boolean {
+        const field = this.ungroupedMetadataFilters().find((metadataFilter) => metadataFilter.name === fieldName);
+        return field !== undefined && isFileListField(field);
     }
 
     public isPercentage(fieldName: string): boolean {

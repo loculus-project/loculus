@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1
 
 # ── Downloader image ────────────────────────────────────────────────────────
-FROM curlimages/curl:latest AS downloader
+FROM curlimages/curl:8.23.0 AS downloader
 
 RUN curl --fail --location --show-error \
     --output /tmp/readtools.jar \
     https://github.com/loculus-project/readtools/releases/download/v1.0.0/readtools-2.15.1-all.jar
 
 # ── Runtime image ────────────────────────────────────────────────────────────
-FROM mambaorg/micromamba:2.3.3-ubuntu24.04
+FROM mambaorg/micromamba:2.10.0-ubuntu24.04
 
 WORKDIR /opt/app
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FieldValues, Metadata, MultiFieldSearch } from '../../../types/config.ts';
-import { MetadataFilterSchema } from '../../../utils/search.ts';
+import { MetadataFilterSchema, NOT_NULL_QUERY_VALUE } from '../../../utils/search.ts';
 import { FieldFilterSet } from './SequenceFilters';
 
 const makeFieldFilterSet = (
@@ -126,5 +126,56 @@ describe('FieldFilterSet.toApiParams — multi-field search advancedQuery', () =
         const params = filter.toApiParams();
         expect(params.identifier).toBeUndefined();
         expect(params.country).toBe('Germany');
+    });
+});
+
+describe('FieldFilterSet — file list "has files" filter', () => {
+    const rawReads: Metadata = {
+        name: 'rawReads',
+        displayName: 'Raw reads',
+        type: 'string' as const,
+        substringSearch: true,
+        customDisplay: { type: 'fileList' },
+    };
+
+    it('turns the not-null sentinel into a !isNull advancedQuery clause', () => {
+        const filter = makeFieldFilterSet({ rawReads: NOT_NULL_QUERY_VALUE }, [rawReads]);
+        const params = filter.toApiParams();
+        expect(params.advancedQuery).toBe('!isNull(rawReads)');
+        expect(params.rawReads).toBeUndefined();
+        expect(params['rawReads.regex']).toBeUndefined();
+    });
+
+    it('uses a substring regex when text is entered', () => {
+        const filter = makeFieldFilterSet({ rawReads: 'fastq' }, [rawReads]);
+        const params = filter.toApiParams();
+        expect(params['rawReads.regex']).toBe('(?i)fastq');
+        expect(params.advancedQuery).toBeUndefined();
+    });
+
+    it('combines !isNull with multi-field search clauses', () => {
+        const filter = makeFieldFilterSet(
+            { rawReads: NOT_NULL_QUERY_VALUE, identifier: 'abc' },
+            [rawReads],
+            [identifierMfs],
+        );
+        const params = filter.toApiParams();
+        expect(params.advancedQuery).toBe(
+            "(accessionVersion.regex='(?i)abc' or submissionId.regex='(?i)abc') and !isNull(rawReads)",
+        );
+    });
+
+    it('does not treat the sentinel specially on non-file fields', () => {
+        const filter = makeFieldFilterSet({ country: NOT_NULL_QUERY_VALUE }, [
+            { name: 'country', type: 'string' as const },
+        ]);
+        const params = filter.toApiParams();
+        expect(params.country).toBe(NOT_NULL_QUERY_VALUE);
+        expect(params.advancedQuery).toBeUndefined();
+    });
+
+    it('shows the not-null sentinel as "present" in display strings', () => {
+        const filter = makeFieldFilterSet({ rawReads: NOT_NULL_QUERY_VALUE }, [rawReads]);
+        expect(filter.toDisplayStrings().get('rawReads')).toEqual(['Raw reads', 'present']);
     });
 });

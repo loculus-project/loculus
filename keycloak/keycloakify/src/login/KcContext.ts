@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/ban-types */
 import type { ExtendKcContext } from "keycloakify/login";
 import type { KcContext as KcContext_base } from "keycloakify/login/KcContext";
 import type { KcEnvName, ThemeName } from "../kc.gen";

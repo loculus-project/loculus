@@ -468,7 +468,7 @@ class ReviseEndpointTest(
                 ).value(
                     allOf(
                         containsString("No file uploaded"),
-                        containsString(fileId.toString()),
+                        containsString(fileId),
                     ),
                 ),
             )
