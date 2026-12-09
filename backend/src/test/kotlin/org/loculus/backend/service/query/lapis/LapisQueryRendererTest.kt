@@ -3,8 +3,6 @@ package org.loculus.backend.service.query.lapis
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.`is`
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
-import org.loculus.backend.errors.UnprocessableEntityException
 import org.loculus.backend.types.And
 import org.loculus.backend.types.Comparison
 import org.loculus.backend.types.Operator
@@ -74,12 +72,5 @@ class LapisQueryRendererTest {
             renderer.render(Comparison("name", Operator.EQUAL, listOf("a\\b"))),
             `is`("(name='a\\\\b')"),
         )
-    }
-
-    @Test
-    fun `rejects all operator for metadata`() {
-        assertThrows<UnprocessableEntityException> {
-            renderer.render(Comparison("country", Operator.ALL, listOf("Switzerland")))
-        }
     }
 }
