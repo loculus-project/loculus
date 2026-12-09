@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component
 data class QueryParams(
     @field:Valid
     val organism: Organism,
-    val q: String?,
     @field:Min(0)
     val limit: Int?,
     @field:Min(0)

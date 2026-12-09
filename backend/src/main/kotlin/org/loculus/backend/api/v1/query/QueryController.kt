@@ -34,9 +34,8 @@ class QueryController(private val queryService: QueryService) {
     fun metadata(
         @HiddenParam user: User,
         @RequestParam organism: Organism,
-        @RequestParam(required = false) q: String?,
         @RequestParam(required = false) limit: Int?,
         @RequestParam(required = false) offset: Int?,
         @RequestParam(required = false) sort: Sort?,
-    ): ResponseEntity<StreamingResponseBody> = queryService.metadata(QueryParams(organism, q, limit, offset, sort))
+    ): ResponseEntity<StreamingResponseBody> = queryService.metadata(QueryParams(organism, limit, offset, sort))
 }
