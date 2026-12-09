@@ -187,6 +187,7 @@ export default defineConfig(
         },
         rules: {
             ...react.configs.flat.recommended.rules,
+            'react-hooks/rules-of-hooks': 'error',
             ...importRules,
             ...typescriptEslintConfig,
             ...restrictTemplateExpressions,
