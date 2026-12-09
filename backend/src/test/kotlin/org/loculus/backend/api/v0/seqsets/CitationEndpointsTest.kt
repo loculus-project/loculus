@@ -142,7 +142,7 @@ class CitationEndpointsTest(
     @MethodSource("sequenceCitationVersionCases")
     fun `WHEN getting sequence citations`(case: SequenceCitationVersionCase) {
         val citations = case.citationsMap.map { (accession, citingSourceDOI) ->
-            val seqSetRecords = """[{ "accession": "$accession", "type": "loculus" }]"""
+            val seqSetRecords = """[{ "accession": "$accession" }]"""
             val result = client.createSeqSet(seqSetRecords = seqSetRecords).andExpect(status().isOk).andReturn()
             val seqSetId = JsonPath.read<String>(result.response.contentAsString, "$.seqSetId")
             val seqSetVersion = JsonPath.read<Int>(result.response.contentAsString, "$.seqSetVersion").toLong()
@@ -498,6 +498,13 @@ class CitationEndpointsTest(
                     accession = MOCK_SEQ_ACCESSION,
                     version = 1L,
                     expectedCitingSourceDOIs = listOf("10.5678/paper-citing-${MOCK_SEQ_ACCESSION}.1"),
+                ),
+                SequenceCitationVersionCase(
+                    description = "other accession sharing a prefix THEN does not return citations for the prefix",
+                    citationsMap = citationsMap,
+                    accession = "$MOCK_SEQ_ACCESSION-other",
+                    version = null,
+                    expectedCitingSourceDOIs = listOf("10.5678/paper-citing-${MOCK_SEQ_ACCESSION}-other.1"),
                 ),
                 SequenceCitationVersionCase(
                     description = "accession only THEN returns citations for all accession versions + unversioned",

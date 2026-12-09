@@ -13,6 +13,7 @@ spec:
     - port: 8083
       targetPort: 8080
       {{- if ne $.Values.environment "server" }}
+      # Static nodePort band is 30000-30085: nodePorts should be within this range
       nodePort: 30083
       {{- end }}
       protocol: TCP

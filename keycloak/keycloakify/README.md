@@ -2,10 +2,10 @@
 
 This theme is primarily used for:
 
--   Adding ORCID support
--   Adding a little tickbox to the registration process, as well as the IDP review page (after registering with ORCID).
--   Minimal styling changes.
--   Overriding the realm name in various places.
+- Adding ORCID support
+- Adding a little tickbox to the registration process, as well as the IDP review page (after registering with ORCID).
+- Minimal styling changes.
+- Overriding the realm name in various places.
 
 Changes are deliberately kept minimal to make it easier to maintain the theme.
 
@@ -16,6 +16,7 @@ Based on upstream commit: https://github.com/keycloakify/keycloakify-starter/com
 First, ensure [nvm](https://github.com/nvm-sh/nvm) is installed and that corepack is enabled (`corepack enable`).
 If you don't have the version of npm specified in `.nvmrc` installed, do so by running `nvm install` in this directory.
 Then, run the following commands:
+
 ```bash
 nvm use
 corepack install
@@ -65,9 +66,9 @@ Then visit https://my-theme.keycloakify.dev (ensure ad blocker is disabled if yo
 You need to have [Maven](https://maven.apache.org/) installed to build the theme (Maven >= 3.1.1, Java >= 7).  
 The `mvn` command must be in the $PATH.
 
--   macOS: `brew install maven`
--   On Debian/Ubuntu: `sudo apt-get install maven`
--   On Windows: `choco install openjdk` and `choco install maven` (Or download from [here](https://maven.apache.org/download.cgi))
+- macOS: `brew install maven`
+- On Debian/Ubuntu: `sudo apt-get install maven`
+- On Windows: `choco install openjdk` and `choco install maven` (Or download from [here](https://maven.apache.org/download.cgi))
 
 ```bash
 npm run build-keycloak-theme
