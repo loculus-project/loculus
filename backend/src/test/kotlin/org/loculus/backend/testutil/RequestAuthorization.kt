@@ -3,6 +3,7 @@ package org.loculus.backend.testutil
 import io.jsonwebtoken.Jwts
 import org.loculus.backend.auth.Roles.EXTERNAL_METADATA_UPDATER
 import org.loculus.backend.auth.Roles.PREPROCESSING_PIPELINE
+import org.loculus.backend.auth.Roles.SILO_IMPORTER
 import org.loculus.backend.auth.Roles.SUPER_USER
 import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder
 import java.security.KeyPair
@@ -19,6 +20,7 @@ val jwtForProcessingPipeline = generateJwtFor("preprocessing_pipeline", listOf(P
 val jwtForExternalMetadataUpdatePipeline =
     generateJwtFor("external_metadata_updater", listOf(EXTERNAL_METADATA_UPDATER))
 val jwtForSuperUser = generateJwtFor(SUPER_USER_NAME, listOf(SUPER_USER))
+val jwtForSiloImporter = generateJwtFor("silo_importer", listOf(SILO_IMPORTER))
 
 fun generateJwtFor(username: String, roles: List<String> = emptyList()): String = Jwts.builder()
     .issuer(TEST_TOKEN_ISSUER)

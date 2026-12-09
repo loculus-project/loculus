@@ -191,6 +191,7 @@ Get the released data that changed as a stream of NDJSON.
 The request body maps accession versions to the hash that was returned for them in a previous response.
 This returns all accession versions that have the status 'APPROVED_FOR_RELEASE'
 and whose hash is missing from the request body or differs from it.
+Requires the 'silo_importer' or 'super_user' role.
 """
 
 const val GET_UNPROCESSED_METADATA_RESPONSE_DESCRIPTION = """

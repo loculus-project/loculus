@@ -9,6 +9,7 @@ import org.loculus.backend.testutil.addOrganismToPath
 import org.loculus.backend.testutil.jwtForDefaultUser
 import org.loculus.backend.testutil.jwtForExternalMetadataUpdatePipeline
 import org.loculus.backend.testutil.jwtForProcessingPipeline
+import org.loculus.backend.testutil.jwtForSiloImporter
 import org.loculus.backend.testutil.paramIfPresent
 import org.loculus.backend.testutil.withAuth
 import org.loculus.backend.types.AccessionVersion
@@ -301,8 +302,10 @@ class SubmissionControllerClient(private val mockMvc: MockMvc, private val objec
     fun getReleasedDataChanges(
         knownHashes: Map<String, String> = emptyMap(),
         organism: String = DEFAULT_ORGANISM,
+        jwt: String? = jwtForSiloImporter,
     ): ResultActions = mockMvc.perform(
         post(addOrganismToPath("/get-released-data-changes", organism = organism))
+            .withAuth(jwt)
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(knownHashes)),
     )
