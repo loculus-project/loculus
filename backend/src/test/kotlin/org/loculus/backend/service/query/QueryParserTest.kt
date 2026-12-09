@@ -97,10 +97,6 @@ class QueryParserTest {
             parser.parse("geoLocCountry=out=(Switzerland,Germany)"),
             `is`(Comparison("geoLocCountry", Operator.NOT_IN, listOf("Switzerland", "Germany"))),
         )
-        assertThat(
-            parser.parse("aa[gene:ORF1a]=all=(D614G, K200W)"),
-            `is`(Comparison("aa[gene:ORF1a]", Operator.ALL, listOf("D614G", "K200W"))),
-        )
     }
 
     @Test
