@@ -20,25 +20,25 @@ and how they interact with each other and external participants.
   * submit new sequence data via the website
   * or use the API directly to automate their submission process.
 * The backend infrastructure stores and processes the data.
-* LAPIS / SILO provides the query engine for the sequence data that is stored in the backend infrastructure.
+* LAPIS / RhyDB provides the query engine for the sequence data that is stored in the backend infrastructure.
 * The backend infrastructure also fetches sequence data from / uploads sequence data to INSDC services.
 * The website and the backend infrastructure use Keycloak to verify the identity of users.
 
-## LAPIS / SILO
+## LAPIS / RhyDB
 
 This diagram shows how Loculus utilizes 
 [LAPIS](https://github.com/GenSpectrum/LAPIS) and
-[SILO](https://github.com/GenSpectrum/LAPIS-SILO).
+[RhyDB](https://github.com/RhyOrg/RhyDB).
 
-![LAPIS / SILO](plantuml/05_level_2_lapis.svg)
+![LAPIS / RhyDB](plantuml/05_level_2_lapis.svg)
 
 * LAPIS provides an HTTP API to query the sequence data.
   * LAPIS is used by the website, but it can also be used by users directly. 
-* The SILO API is a query engine that stores the data in memory to provide fast access.
+* The RhyDB API is a query engine that stores the data in memory to provide fast access.
   LAPIS accesses it via HTTP. 
-* The SILO preprocessing fetches data from the Loculus backend in a regular interval,
-  processes it into a format that the SILO API can load and stores the result in a shared volume (on disc).
-  * The SILO API will pick up the processed data and load it into memory.
+* The RhyDB preprocessing fetches data from the Loculus backend in a regular interval,
+  processes it into a format that the RhyDB API can load and stores the result in a shared volume (on disc).
+  * The RhyDB API will pick up the processed data and load it into memory.
 
 ## Loculus Backend Infrastructure
 
@@ -61,4 +61,4 @@ Several other components interact with the backend:
 * The Ingest service fetches data from NCBI and submits it to the backend.
   * Ingest must be specifically enabled for a specific organism.
   * It accesses the database to prevent ingesting data that was deposited by our own ENA Deposition job.
-* The SILO preprocessing fetches all sequence data from the backend and loads it into SILO.
+* The RhyDB preprocessing fetches all sequence data from the backend and loads it into RhyDB.
