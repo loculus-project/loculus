@@ -61,4 +61,4 @@ If you don't finish an upgrade by the end of the week, write down the current st
 
 ## Security updates
 
-Security updates arrive whenever an advisory is published, independent of the monthly schedule. Whoever is on duty that week handles them as they come in, following the [merge week](#merge-week) protocol.
+Security updates arrive whenever an advisory is published, independent of the monthly schedule. Whoever is on duty that week addresses them as they come in, irrespective of whether it's a merge or upgrade week.
