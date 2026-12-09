@@ -405,7 +405,7 @@ class SubmitEditedSequenceEntryVersionEndpointTest(
                     "\$.detail",
                     allOf(
                         containsString("reuse the same file ID more than once"),
-                        containsString(reusedFileId.toString()),
+                        containsString(reusedFileId),
                     ),
                 ),
             )
@@ -467,7 +467,7 @@ class SubmitEditedSequenceEntryVersionEndpointTest(
                     "\$.detail",
                     allOf(
                         containsString("not exist"),
-                        containsString(randomFileId.toString()),
+                        containsString(randomFileId),
                     ),
                 ),
             )

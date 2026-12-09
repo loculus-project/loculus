@@ -13,7 +13,7 @@ import { type ReferenceGenomesInfo } from '../../types/referencesGenomes.ts';
 import type { ClientConfig } from '../../types/runtimeConfig.ts';
 import { extractArrayValue, validateSingleValue } from '../../utils/extractFieldValue.ts';
 import { getReferenceIdentifier, type ReferenceSelection } from '../../utils/referenceSelection.ts';
-import { type MetadataFilterSchema, MetadataVisibility, MUTATION_KEY } from '../../utils/search.ts';
+import { isFileListField, type MetadataFilterSchema, MetadataVisibility, MUTATION_KEY } from '../../utils/search.ts';
 import {
     getSegmentNames,
     getSingleSegmentAndGeneInfo,
@@ -30,6 +30,7 @@ import { SegmentFilter } from './SegmentFilter.tsx';
 import { AccessionField } from './fields/AccessionField.tsx';
 import { DateField, TimestampField } from './fields/DateField.tsx';
 import { DateRangeField } from './fields/DateRangeField.tsx';
+import { FileListField } from './fields/FileListField.tsx';
 import { HierarchicalField } from './fields/HierarchicalField.tsx';
 import { MultiChoiceAutoCompleteField } from './fields/MultiChoiceAutoCompleteField';
 import { MultiFieldSearchField } from './fields/MultiFieldSearchField.tsx';
@@ -447,6 +448,16 @@ const SearchField = ({ field, lapisUrl, fieldValues, setSomeFieldValues, lapisSe
                 </div>
             );
         }
+    }
+
+    if (isFileListField(field)) {
+        return (
+            <FileListField
+                field={field}
+                fieldValue={validateSingleValue(fieldValues[field.name], field.name)}
+                setSomeFieldValues={setSomeFieldValues}
+            />
+        );
     }
 
     switch (field.type) {

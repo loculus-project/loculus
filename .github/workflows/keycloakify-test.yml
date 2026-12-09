@@ -39,6 +39,8 @@ jobs:
           cache: "yarn"
       - name: Install dependencies
         run: yarn install --immutable
+      - name: Check formatting
+        run: yarn format:check
       - name: Build
         run: yarn build
       - name: Build keycloak theme

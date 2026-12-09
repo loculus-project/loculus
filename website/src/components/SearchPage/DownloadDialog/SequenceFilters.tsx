@@ -2,7 +2,7 @@ import { type FieldValues } from '../../../types/config.ts';
 import type { ReferenceGenomesInfo } from '../../../types/referencesGenomes.ts';
 import { intoMutationSearchParams } from '../../../utils/mutation.ts';
 import { getReferenceIdentifier } from '../../../utils/referenceSelection.ts';
-import { MetadataFilterSchema, MUTATION_KEY, NULL_QUERY_VALUE } from '../../../utils/search.ts';
+import { MetadataFilterSchema, MUTATION_KEY, NOT_NULL_QUERY_VALUE, NULL_QUERY_VALUE } from '../../../utils/search.ts';
 import { type SegmentAndGeneInfo, getSegmentNames } from '../../../utils/sequenceTypeHelpers.ts';
 
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-return --
@@ -115,6 +115,16 @@ export class FieldFilterSet implements SequenceFilter {
                     !mutationSearchIdentifiers.includes(key),
             ),
         );
+
+        // File list presence filter -> !isNull() (LAPIS has no isNotNull)
+        const notNullFieldNames: string[] = [];
+        for (const [filterName, value] of Object.entries(sequenceFilters)) {
+            if (value === NOT_NULL_QUERY_VALUE && this.filterSchema.isFileListField(filterName)) {
+                notNullFieldNames.push(filterName);
+                delete sequenceFilters[filterName];
+            }
+        }
+
         for (const filterName of Object.keys(sequenceFilters)) {
             if (this.filterSchema.isSubstringSearchEnabled(filterName) && sequenceFilters[filterName] !== undefined) {
                 sequenceFilters[filterName.concat('.regex')] = makeCaseInsensitiveLiteralSubstringRegex(
@@ -155,6 +165,9 @@ export class FieldFilterSet implements SequenceFilter {
                 const fieldQueries = mfs.fields.map((f) => `${f}.regex='${escapedRegex}'`);
                 advancedQueryParts.push(`(${fieldQueries.join(' or ')})`);
             }
+        }
+        for (const fieldName of notNullFieldNames) {
+            advancedQueryParts.push(`!isNull(${fieldName})`);
         }
 
         const result: LapisSearchParameters = {
@@ -243,6 +256,10 @@ export class FieldFilterSet implements SequenceFilter {
         if (Array.isArray(value)) {
             // Preserve arrays (including nulls) so ActiveFilters can render them correctly
             return value as (string | null)[];
+        }
+
+        if (value === NOT_NULL_QUERY_VALUE && this.filterSchema.isFileListField(fieldName)) {
+            return 'present';
         }
 
         let result = value;
