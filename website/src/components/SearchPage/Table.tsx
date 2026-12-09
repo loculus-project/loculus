@@ -127,7 +127,8 @@ const FileLink: FC<FileLinkProps> = ({ fileEntry, columnWidth }) => {
 
 const parseFileEntries = (value: string): FileEntry[] | undefined => {
     try {
-        return JSON.parse(value) as FileEntry[];
+        const parsed: unknown = JSON.parse(value);
+        return Array.isArray(parsed) ? (parsed as FileEntry[]) : undefined;
     } catch {
         return undefined;
     }
