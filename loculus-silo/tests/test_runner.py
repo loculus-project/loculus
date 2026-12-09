@@ -34,7 +34,7 @@ def make_config(
         lineage_definitions=lineage_definitions,
         hard_refresh_interval=hard_refresh_interval,
         poll_interval=1,
-        silo_run_timeout=5,
+        preprocessing_timeout=5,
         root_dir=tmp_path,
         preprocessing_config=tmp_path / "config.yaml",
         hierarchical_filters=hierarchical_filters,
@@ -71,10 +71,10 @@ def test_runner_successful_cycle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     runner = ImporterRunner(config, paths)
     runner.download_manager = DownloadManager(download_func=mock_download)
 
-    with patch.object(runner.silo, "run_preprocessing"):
+    with patch.object(runner.rhydb, "run_preprocessing"):
         runner.run_once()
 
-    records_out = read_ndjson_file(paths.silo_input_data_path)
+    records_out = read_ndjson_file(paths.rhydb_input_data_path)
     assert records_out == mock_transformed_records()
     assert runner.current_etag == 'W/"123"'
     assert runner.last_hard_refresh > 0
@@ -136,7 +136,7 @@ def test_runner_skips_on_hash_match_updates_etag(
     runner = ImporterRunner(config, paths)
     runner.download_manager = DownloadManager(download_func=mock_download)
 
-    with patch.object(runner.silo, "run_preprocessing"):
+    with patch.object(runner.rhydb, "run_preprocessing"):
         runner.run_once()
         assert runner.current_etag == 'W/"111"'
 
@@ -250,7 +250,7 @@ def test_runner_writes_hierarchical_filter_yaml(
     runner = ImporterRunner(config, paths)
     runner.download_manager = DownloadManager(download_func=mock_download)
 
-    with patch.object(runner.silo, "run_preprocessing"):
+    with patch.object(runner.rhydb, "run_preprocessing"):
         runner.run_once()
 
     host_taxon_yaml = paths.input_dir / f"{HOST_TAXON_NAME}.yaml"
@@ -285,7 +285,7 @@ def test_runner_skips_filter_refetch_when_taxa_unchanged(
     runner = ImporterRunner(config, paths)
     runner.download_manager = DownloadManager(download_func=mock_download)
 
-    with patch.object(runner.silo, "run_preprocessing"):
+    with patch.object(runner.rhydb, "run_preprocessing"):
         runner.run_once()
         runner.run_once()
 

@@ -11,8 +11,8 @@ from silo_import.config import (
 )
 
 HARD_REFRESH_INTERVAL = 10
-SILO_IMPORT_POLL_INTERVAL_SECONDS = 5
-SILO_RUN_TIMEOUT_SECONDS = 99
+IMPORT_POLL_INTERVAL_SECONDS = 5
+PREPROCESSING_TIMEOUT_SECONDS = 99
 
 
 def test_config_from_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -21,8 +21,8 @@ def test_config_from_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("BACKEND_BASE_URL", backend_url)
     monkeypatch.setenv("LINEAGE_DEFINITIONS", lineage_json)
     monkeypatch.setenv("HARD_REFRESH_INTERVAL", str(HARD_REFRESH_INTERVAL))
-    monkeypatch.setenv("SILO_IMPORT_POLL_INTERVAL_SECONDS", str(SILO_IMPORT_POLL_INTERVAL_SECONDS))
-    monkeypatch.setenv("SILO_RUN_TIMEOUT_SECONDS", str(SILO_RUN_TIMEOUT_SECONDS))
+    monkeypatch.setenv("IMPORT_POLL_INTERVAL_SECONDS", str(IMPORT_POLL_INTERVAL_SECONDS))
+    monkeypatch.setenv("PREPROCESSING_TIMEOUT_SECONDS", str(PREPROCESSING_TIMEOUT_SECONDS))
     monkeypatch.setenv("ROOT_DIR", str(tmp_path))
 
     config = ImporterConfig.from_env()
@@ -31,8 +31,8 @@ def test_config_from_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     assert config.released_data_endpoint == f"{backend_url}/get-released-data?compression=zstd"
     assert config.lineage_definitions == {"test": {1: "http://example.com/lineage.yaml"}}
     assert config.hard_refresh_interval == HARD_REFRESH_INTERVAL
-    assert config.poll_interval == SILO_IMPORT_POLL_INTERVAL_SECONDS
-    assert config.silo_run_timeout == SILO_RUN_TIMEOUT_SECONDS
+    assert config.poll_interval == IMPORT_POLL_INTERVAL_SECONDS
+    assert config.preprocessing_timeout == PREPROCESSING_TIMEOUT_SECONDS
     assert config.root_dir == tmp_path
     assert config.hierarchical_filters is None
 

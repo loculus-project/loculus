@@ -1,5 +1,5 @@
 class SkipRunError(Exception):
-    """Raised when the importer should skip invoking SILO without error."""
+    """Raised when the importer should skip invoking RhyDB without error."""
 
     def __init__(self, message: str, new_etag: str | None = None) -> None:
         super().__init__(message)

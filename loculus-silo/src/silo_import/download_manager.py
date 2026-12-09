@@ -262,7 +262,7 @@ class DownloadManager:
 
             logger.info("Downloaded %s records (ETag %s)", analysis.record_count, etag_value)
 
-            # Convert to new SILO format
+            # Convert to new RhyDB format
             try:
                 transform_data_format(data_path, transformed_path)
             except Exception as exc:
