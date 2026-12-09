@@ -1,12 +1,11 @@
 import eslint from '@eslint/js';
 import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
-import react from 'eslint-plugin-react';
+import eslintReact from '@eslint-react/eslint-plugin';
 import parser from '@typescript-eslint/parser';
 import eslintPluginAstro from 'eslint-plugin-astro';
 import astroParser from 'astro-eslint-parser';
 import importPlugin from 'eslint-plugin-import';
-import reactHooks from 'eslint-plugin-react-hooks';
 import pluginQuery from '@tanstack/eslint-plugin-query';
 
 const importRules = {
@@ -154,13 +153,6 @@ const restrictTemplateExpressions = {
     ],
 };
 
-const disableFromReact = {
-    'react/no-unescaped-entities': 'off',
-    'react/display-name': 'off',
-    'react/react-in-jsx-scope': 'off',
-    'react/jsx-no-target-blank': 'off',
-};
-
 export default defineConfig(
     {
         ignores: ['**/.astro/content.d.ts', '.flowbite-react/**'],
@@ -181,24 +173,16 @@ export default defineConfig(
             },
         },
         plugins: {
-            react,
-            'import': importPlugin,
-            'react-hooks': reactHooks,
+            ...eslintReact.configs['recommended-type-checked'].plugins,
+            import: importPlugin,
         },
         rules: {
-            ...react.configs.flat.recommended.rules,
-            'react-hooks/rules-of-hooks': 'error',
+            ...eslintReact.configs['recommended-type-checked'].rules,
             ...importRules,
             ...typescriptEslintConfig,
             ...restrictTemplateExpressions,
             ...disableFromTypescriptEsLint,
-            ...disableFromReact,
             ...enableFromEslint,
-        },
-        settings: {
-            react: {
-                version: 'detect',
-            },
         },
     },
     {
