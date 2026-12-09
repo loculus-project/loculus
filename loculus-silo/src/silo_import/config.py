@@ -15,7 +15,7 @@ class ImporterConfig:
     lineage_definitions: dict[str, dict[int, str]] | None
     hard_refresh_interval: int
     poll_interval: int
-    silo_run_timeout: int
+    preprocessing_timeout: int
     root_dir: Path
     preprocessing_config: Path
     hierarchical_filters: dict[MetadataField, HierarchicalServiceUrl] | None = None
@@ -57,8 +57,8 @@ class ImporterConfig:
         hierarchical_filters = _parse_hierarchical_filters(env.get("HIERARCHICAL_FILTERS"))
 
         hard_refresh_interval = int(env.get("HARD_REFRESH_INTERVAL", "3600"))
-        poll_interval = int(env.get("SILO_IMPORT_POLL_INTERVAL_SECONDS", "30"))
-        silo_run_timeout = int(env.get("SILO_RUN_TIMEOUT_SECONDS", "3600"))
+        poll_interval = int(env.get("IMPORT_POLL_INTERVAL_SECONDS", "30"))
+        preprocessing_timeout = int(env.get("PREPROCESSING_TIMEOUT_SECONDS", "3600"))
         root_raw = env.get("ROOT_DIR")
         root_dir = Path(root_raw).resolve() if root_raw else Path("/")
         preprocessing_config = Path(
@@ -70,11 +70,11 @@ class ImporterConfig:
             lineage_definitions=lineage_definitions,
             hard_refresh_interval=hard_refresh_interval,
             poll_interval=poll_interval,
-            silo_run_timeout=silo_run_timeout,
+            preprocessing_timeout=preprocessing_timeout,
             root_dir=root_dir,
             preprocessing_config=preprocessing_config,
             hierarchical_filters=hierarchical_filters,
-            incremental=env.get("SILO_IMPORT_INCREMENTAL", "").lower() == "true",
+            incremental=env.get("IMPORT_INCREMENTAL", "").lower() == "true",
             keycloak_token_url=env.get("KEYCLOAK_TOKEN_URL"),
             keycloak_username=env.get("KEYCLOAK_USERNAME"),
             keycloak_password=env.get("KEYCLOAK_PASSWORD"),
