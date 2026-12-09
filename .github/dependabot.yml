@@ -228,7 +228,7 @@ updates:
     schedule:
       interval: monthly
     ignore:
-      - dependency-name: "rhydb" # must match SILO_VERSION in loculus-silo/Dockerfile
+      - dependency-name: "rhydb" # must match RHYDB_VERSION in loculus-silo/Dockerfile
     groups:
       minorAndPatch:
         update-types:
