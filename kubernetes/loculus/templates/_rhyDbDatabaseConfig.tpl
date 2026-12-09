@@ -1,4 +1,4 @@
-{{- define "loculus.siloDatabaseShared" -}}
+{{- define "loculus.rhyDbDatabaseShared" -}}
 {{- $type := default "string" .type -}}
 {{- $lineageName := ternary .name (default "" .lineageSystem) (not (empty .hierarchicalFilter)) -}}
 - type: {{ ($type | eq "timestamp") | ternary "int" (($type | eq "authors") | ternary "string" $type) }}
@@ -12,7 +12,7 @@
 {{- end }}
 
 
-{{- define "loculus.siloDatabaseConfig" }}
+{{- define "loculus.rhyDbDatabaseConfig" }}
 {{- $schema := .schema }}
 {{- $rawUniqueSegments := (include "loculus.getNucleotideSegmentNames" .referenceGenomes | fromYaml).segments }}
 {{- $isSegmented := gt (len $rawUniqueSegments) 1 }}
@@ -25,12 +25,12 @@ schema:
   {{- if and $isSegmented .perSegment }}
     {{- range $segment := $rawUniqueSegments }}
     {{- with $currentItem }}
-    {{- include "loculus.siloDatabaseShared" . | nindent 4 }}
+    {{- include "loculus.rhyDbDatabaseShared" . | nindent 4 }}
       name: {{ printf "%s_%s" .name $segment | quote}}
     {{- end }}
     {{- end }}
   {{- else }}
-    {{- include "loculus.siloDatabaseShared" . | nindent 4 }}
+    {{- include "loculus.rhyDbDatabaseShared" . | nindent 4 }}
       name: {{ .name }}
   {{- end }}
   {{- end }}

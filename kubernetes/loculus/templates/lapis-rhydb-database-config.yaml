@@ -14,7 +14,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: lapis-silo-database-config-{{ $key }}
+  name: lapis-rhydb-database-config-{{ $key }}
 data:
   {{- $args := dict
     "schema" ($organismContent.schema | include "loculus.patchMetadataSchema" | fromYaml)
@@ -22,7 +22,7 @@ data:
     "referenceGenomes" $organismContent.referenceGenomes
   }}
   database_config.yaml: |
-    {{ include "loculus.siloDatabaseConfig" $args | nindent 4 }}
+    {{ include "loculus.rhyDbDatabaseConfig" $args | nindent 4 }}
 
   preprocessing_config.yaml: |
     inputDirectory: /preprocessing/input

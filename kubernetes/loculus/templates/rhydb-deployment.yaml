@@ -10,31 +10,31 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: loculus-silo-{{ $key }}
+  name: loculus-rhydb-{{ $key }}
   annotations:
-    # Force replace when run a) with dev db and b) without persistence to ensure silo prepro fails loudly
+    # Force replace when run a) with dev db and b) without persistence to ensure rhydb prepro fails loudly
     argocd.argoproj.io/sync-options: Replace=true{{ if (and (not $.Values.developmentDatabasePersistence) $.Values.runDevelopmentMainDatabase) }},Force=true{{ end }}
 spec:
-  progressDeadlineSeconds: 1200  # 20 minute timeout to allow for long silo imports e.g. mpox
+  progressDeadlineSeconds: 1200  # 20 minute timeout to allow for long rhydb imports e.g. mpox
   replicas: 1
   selector:
     matchLabels:
       app: loculus
-      component: silo-{{ $key }}
+      component: rhydb-{{ $key }}
   template:
     metadata:
       annotations:
         valuesHash: {{ $.Values | toJson | sha256sum | quote }}
       labels:
         app: loculus
-        component: silo-{{ $key }}
+        component: rhydb-{{ $key }}
     spec:
       {{- include "possiblePriorityClassName" $ | nindent 6 }}
       {{- include "loculus.podScheduling" $ | nindent 6 }}
       initContainers:
-        {{- include "loculus.configProcessor" (dict "name" "lapis-silo-database-config" "dockerTag" $dockerTag "imagePullPolicy" $.Values.imagePullPolicy) | nindent 8 }}
+        {{- include "loculus.configProcessor" (dict "name" "lapis-rhydb-database-config" "dockerTag" $dockerTag "imagePullPolicy" $.Values.imagePullPolicy) | nindent 8 }}
       containers:
-        - name: silo
+        - name: rhydb
           image: "{{ $.Values.images.loculusSilo.repository }}:{{ $.Values.images.loculusSilo.tag | default $dockerTag }}"
           command: ["/usr/local/bin/silo"]
           imagePullPolicy: {{ $.Values.imagePullPolicy }}
@@ -55,7 +55,7 @@ spec:
             - "--query-materialization-cutoff"
             - "3276"
           volumeMounts:
-            - name: lapis-silo-shared-data
+            - name: lapis-rhydb-shared-data
               mountPath: /data
           readinessProbe:
             httpGet:
@@ -73,7 +73,7 @@ spec:
             periodSeconds: 10
             failureThreshold: 3
             timeoutSeconds: 5
-        - name: silo-importer
+        - name: rhydb-importer
           image: "{{ $.Values.images.loculusSilo.repository }}:{{ $.Values.images.loculusSilo.tag | default $dockerTag }}"
           imagePullPolicy: "{{ $.Values.images.loculusSilo.pullPolicy }}"
           {{- include "loculus.resources" (list "rhydb-importer" $.Values) | nindent 10 }}
@@ -120,23 +120,23 @@ spec:
             - name: PREPROCESSING_CONFIG
               value: "/app/preprocessing_config.yaml"
           volumeMounts:
-            - name: lapis-silo-database-config-processed
+            - name: lapis-rhydb-database-config-processed
               mountPath: /preprocessing/input/reference_genomes.json
               subPath: reference_genomes.json
-            - name: lapis-silo-database-config-processed
+            - name: lapis-rhydb-database-config-processed
               mountPath: /preprocessing/input/database_config.yaml
               subPath: database_config.yaml
-            - name: lapis-silo-database-config-processed
+            - name: lapis-rhydb-database-config-processed
               mountPath: /app/preprocessing_config.yaml
               subPath: preprocessing_config.yaml
-            - name: lapis-silo-shared-data
+            - name: lapis-rhydb-shared-data
               mountPath: /preprocessing/output
-            - name: lapis-silo-input-data-cache
+            - name: lapis-rhydb-input-data-cache
               mountPath: /preprocessing/input
       volumes:
-        {{- include "loculus.configVolume" (dict "name" "lapis-silo-database-config" "configmap" (printf "lapis-silo-database-config-%s" $key)) | nindent 8 }}
-        - name: lapis-silo-shared-data
+        {{- include "loculus.configVolume" (dict "name" "lapis-rhydb-database-config" "configmap" (printf "lapis-rhydb-database-config-%s" $key)) | nindent 8 }}
+        - name: lapis-rhydb-shared-data
           emptyDir: {}
-        - name: lapis-silo-input-data-cache
+        - name: lapis-rhydb-input-data-cache
           emptyDir: {}
 {{- end }}
