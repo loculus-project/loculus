@@ -3,9 +3,7 @@ package org.loculus.backend.service.query
 import cz.jirutka.rsql.parser.RSQLParser
 import cz.jirutka.rsql.parser.RSQLParserException
 import cz.jirutka.rsql.parser.ast.AndNode
-import cz.jirutka.rsql.parser.ast.Arity
 import cz.jirutka.rsql.parser.ast.ComparisonNode
-import cz.jirutka.rsql.parser.ast.ComparisonOperator
 import cz.jirutka.rsql.parser.ast.Node
 import cz.jirutka.rsql.parser.ast.OrNode
 import cz.jirutka.rsql.parser.ast.RSQLOperators
@@ -27,7 +25,6 @@ private val OPERATORS = mapOf(
     RSQLOperators.GREATER_THAN_OR_EQUAL to Operator.GREATER_THAN_OR_EQUAL,
     RSQLOperators.IN to Operator.IN,
     RSQLOperators.NOT_IN to Operator.NOT_IN,
-    ComparisonOperator("=all=", Arity.of(1, Int.MAX_VALUE)) to Operator.ALL,
 )
 
 @Component
