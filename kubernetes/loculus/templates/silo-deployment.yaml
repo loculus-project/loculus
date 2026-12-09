@@ -38,7 +38,7 @@ spec:
           image: "{{ $.Values.images.loculusSilo.repository }}:{{ $.Values.images.loculusSilo.tag | default $dockerTag }}"
           command: ["/usr/local/bin/silo"]
           imagePullPolicy: {{ $.Values.imagePullPolicy }}
-          {{- include "loculus.resources" (list "silo" $.Values $key) | nindent 10 }}
+          {{- include "loculus.resources" (list "rhydb" $.Values $key) | nindent 10 }}
           env:
             - name: SPDLOG_LEVEL
               value: "debug"
@@ -49,7 +49,7 @@ spec:
           args:
             - "api"
             - "--api-threads-for-http-connections"
-            - {{ default 16 (($.Values.silo).apiThreadsForHttpConnections) | quote }}
+            - {{ default 16 (($.Values.rhyDb).apiThreadsForHttpConnections) | quote }}
             - "--api-max-queued-http-connections"
             - "1000"
             - "--query-materialization-cutoff"
@@ -76,7 +76,7 @@ spec:
         - name: silo-importer
           image: "{{ $.Values.images.loculusSilo.repository }}:{{ $.Values.images.loculusSilo.tag | default $dockerTag }}"
           imagePullPolicy: "{{ $.Values.images.loculusSilo.pullPolicy }}"
-          {{- include "loculus.resources" (list "silo-importer" $.Values) | nindent 10 }}
+          {{- include "loculus.resources" (list "rhydb-importer" $.Values) | nindent 10 }}
           env:
             - name: BACKEND_BASE_URL
               {{- if $.Values.disableBackend }}
@@ -110,13 +110,13 @@ spec:
               value: {{ $hierarchicalFilters | toJson | quote }}
             {{- end }}
             - name: PREPROCESSING_TIMEOUT_SECONDS
-              value: {{ $.Values.siloImport.siloTimeoutSeconds | quote }}
+              value: {{ $.Values.rhyDbImport.preprocessingTimeoutSeconds | quote }}
             - name: HARD_REFRESH_INTERVAL
-              value: {{ $.Values.siloImport.hardRefreshIntervalSeconds | quote }}
+              value: {{ $.Values.rhyDbImport.hardRefreshIntervalSeconds | quote }}
             - name: IMPORT_POLL_INTERVAL_SECONDS
-              value: {{ $.Values.siloImport.pollIntervalSeconds | quote }}
+              value: {{ $.Values.rhyDbImport.pollIntervalSeconds | quote }}
             - name: IMPORT_INCREMENTAL
-              value: {{ $.Values.siloImport.incremental | quote }}
+              value: {{ $.Values.rhyDbImport.incremental | quote }}
             - name: PREPROCESSING_CONFIG
               value: "/app/preprocessing_config.yaml"
           volumeMounts:

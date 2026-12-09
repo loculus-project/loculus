@@ -46,8 +46,8 @@ website:
     enableLoginNavigationItem: true
     enableSubmissionNavigationItem: true
     enableSubmissionPages: true
-siloImport:
-  siloTimeoutSeconds: 3600
+rhyDbImport:
+  preprocessingTimeoutSeconds: 3600
   hardRefreshIntervalSeconds: 3600
   pollIntervalSeconds: 30
   incremental: false
@@ -2869,7 +2869,7 @@ images:
     repository: "ghcr.io/loculus-project/mirror/alpine"
     tag: "3.24"
     pullPolicy: IfNotPresent
-silo:
+rhyDb:
   apiThreadsForHttpConnections: 16
 secrets:
   smtp-password:
@@ -3021,7 +3021,7 @@ resources:
       cpu: "40m"
     limits:
       memory: "3Gi"
-  silo:
+  rhydb:
     requests:
       memory: "200Mi"
       cpu: "20m"
@@ -3033,7 +3033,7 @@ resources:
       cpu: "100m"
     limits:
       memory: "5Gi"
-  silo-importer:
+  rhydb-importer:
     requests:
       memory: "20Mi"
       cpu: "20m"
