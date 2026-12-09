@@ -113,14 +113,8 @@ def consensus_sequence(
             dataset_path = CCHF_DATASET + "/S-1and6"
         case "cchf-S-2to5":
             dataset_path = CCHF_DATASET + "/S-2to5"
-    return str(
-        next(
-            SeqIO.parse(
-                dataset_path + "/reference.fasta",
-                "fasta",
-            )
-        ).seq
-    )
+    with open(dataset_path + "/reference.fasta", encoding="utf-8") as reference:
+        return str(next(SeqIO.parse(reference, "fasta")).seq)
 
 
 def sequence_with_mutation(

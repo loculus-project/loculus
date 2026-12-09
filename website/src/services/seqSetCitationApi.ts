@@ -76,7 +76,6 @@ const validateSeqSetRecords = makeEndpoint({
                 .array(
                     z.object({
                         accession: z.string().optional(),
-                        type: z.string().optional(),
                         isFocal: z.boolean(),
                     }),
                 )
@@ -104,7 +103,6 @@ const createSeqSetEndpoint = makeEndpoint({
                 records: z.array(
                     z.object({
                         accession: z.string(),
-                        type: z.string(),
                         isFocal: z.boolean(),
                     }),
                 ),
@@ -147,7 +145,6 @@ const updateSeqSetEndpoint = makeEndpoint({
                     .array(
                         z.object({
                             accession: z.string(),
-                            type: z.string(),
                             isFocal: z.boolean(),
                         }),
                     )

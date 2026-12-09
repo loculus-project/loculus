@@ -77,9 +77,9 @@ class GetReleasedDataFileSharingEndpointTest(
             assertThat(myFileCategory, hasSize(2))
             fileIds.forEachIndexed { i, id ->
                 val file = myFileCategory[i]
-                assertThat(file["fileId"].asText(), `is`(fileIds[i].toString()))
+                assertThat(file["fileId"].asText(), `is`(fileIds[i]))
                 assertThat(file["name"].asText(), `is`("file$i.txt"))
-                assertThat(file["url"].asText(), containsString(fileIds[i].toString()))
+                assertThat(file["url"].asText(), containsString(fileIds[i]))
             }
 
             assertThat(entry.metadata, hasKey("myOtherFileCategory"))

@@ -1,7 +1,6 @@
 import { expect, test, describe } from 'vitest';
 
 import { serializeSeqSetRecords, deserializeAccessionInput } from './parseAccessionInput';
-import { SeqSetRecordType } from '../types/seqSetCitation';
 
 describe('parseAccessionInput', () => {
     describe('serializeSeqSetRecords', () => {
@@ -12,8 +11,8 @@ describe('parseAccessionInput', () => {
 
         test('should deserialize multiple records to accessions input', () => {
             const records = [
-                { accession: 'A123', type: SeqSetRecordType.loculus, isFocal: true },
-                { accession: 'B456', type: SeqSetRecordType.loculus, isFocal: true },
+                { accession: 'A123', isFocal: true },
+                { accession: 'B456', isFocal: true },
             ];
             const deserialized = serializeSeqSetRecords(records, true);
             expect(deserialized).toBe('A123, B456');
@@ -21,8 +20,8 @@ describe('parseAccessionInput', () => {
 
         test('should deserialize record by isFocal key', () => {
             const records = [
-                { accession: 'A123', type: SeqSetRecordType.loculus, isFocal: true },
-                { accession: 'B456', type: SeqSetRecordType.loculus, isFocal: false },
+                { accession: 'A123', isFocal: true },
+                { accession: 'B456', isFocal: false },
             ];
 
             const deserializedFocal = serializeSeqSetRecords(records, true);
@@ -35,29 +34,29 @@ describe('parseAccessionInput', () => {
 
     describe('deserializeAccessionInput', () => {
         test('should serialize empty input', () => {
-            const serialized = deserializeAccessionInput('', true, SeqSetRecordType.loculus);
+            const serialized = deserializeAccessionInput('', true);
             expect(serialized).toEqual([]);
         });
 
         test('should serialize multiple accessions', () => {
-            const serialized = deserializeAccessionInput('A123, B456', true, SeqSetRecordType.loculus);
+            const serialized = deserializeAccessionInput('A123, B456', true);
             expect(serialized).toEqual([
-                { accession: 'A123', type: SeqSetRecordType.loculus, isFocal: true },
-                { accession: 'B456', type: SeqSetRecordType.loculus, isFocal: true },
+                { accession: 'A123', isFocal: true },
+                { accession: 'B456', isFocal: true },
             ]);
         });
 
         test('should serialize accession with correct isFocal key', () => {
-            const serializedFocal = deserializeAccessionInput('A123, B456', true, SeqSetRecordType.loculus);
+            const serializedFocal = deserializeAccessionInput('A123, B456', true);
             expect(serializedFocal).toEqual([
-                { accession: 'A123', type: SeqSetRecordType.loculus, isFocal: true },
-                { accession: 'B456', type: SeqSetRecordType.loculus, isFocal: true },
+                { accession: 'A123', isFocal: true },
+                { accession: 'B456', isFocal: true },
             ]);
 
-            const serializedBackground = deserializeAccessionInput('A123, B456', false, SeqSetRecordType.loculus);
+            const serializedBackground = deserializeAccessionInput('A123, B456', false);
             expect(serializedBackground).toEqual([
-                { accession: 'A123', type: SeqSetRecordType.loculus, isFocal: false },
-                { accession: 'B456', type: SeqSetRecordType.loculus, isFocal: false },
+                { accession: 'A123', isFocal: false },
+                { accession: 'B456', isFocal: false },
             ]);
         });
     });

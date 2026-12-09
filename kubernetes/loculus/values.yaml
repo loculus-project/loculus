@@ -41,6 +41,7 @@ disableRawReadsProcessingService: true
 readOnlyMode: false
 backendExtraJvmOpts: []
 website:
+  logLevel: info
   websiteConfig:
     enableLoginNavigationItem: true
     enableSubmissionNavigationItem: true
@@ -2831,7 +2832,7 @@ images:
     pullPolicy: Always
   lapis:
     repository: "ghcr.io/genspectrum/lapis"
-    tag: "v0.8.0@sha256:4da71d94aceb36b7ea5963aa2e7b0566567c6423fe7fdd39448e69aebda2a8bb"
+    tag: "0.9.3@sha256:92e83b49dc09b13638c5176c50a0b31765c7caaa549a75e4d8289425527a3a4a"
     pullPolicy: Always
   website:
     repository: "ghcr.io/loculus-project/website"
@@ -2938,6 +2939,17 @@ runDevelopmentS3: true
 developmentDatabasePersistence: false
 enforceHTTPS: true
 traefikVersion: 3
+# Per-ingress switch for Traefik access logs (router.observability.accesslogs annotation, Traefik >= 3.1).
+# Only has an effect if access logs are enabled on the cluster's Traefik, which is not installed by this
+# chart. On k3s, set `logs.access.enabled: true` (and ideally `format: json` and drop ClientHost/ClientAddr
+# and all headers except User-Agent/Referer) in the HelmChartConfig `traefik` in kube-system.
+# Once enabled there, ingresses without this annotation (including non-Loculus ones) log by default.
+traefikAccessLogs:
+  website: true
+  backend: true
+  lapis: true
+  keycloak: false
+  minio: false
 registrationTermsMessage: >
   You must agree to the <a href="http://main.loculus.org/terms">terms of use</a>.
 

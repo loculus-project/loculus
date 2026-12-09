@@ -38,7 +38,7 @@ class SeqSetValidationEndpointsTest(
 
     @Test
     fun `WHEN calling validate seqSet records with non-existing accessions THEN returns unprocessable entity`() {
-        val accessionJson = """[{"accession": "ABCD", "type": "loculus"}]"""
+        val accessionJson = """[{"accession": "ABCD"}]"""
         client.validateSeqSetRecords(seqSetRecords = accessionJson)
             .andExpect(status().isUnprocessableContent())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
@@ -49,7 +49,7 @@ class SeqSetValidationEndpointsTest(
                 ),
             )
 
-        val accessionVersionJson = """[{"accession": "ABCD.1", "type": "loculus"}]"""
+        val accessionVersionJson = """[{"accession": "ABCD.1"}]"""
         client.validateSeqSetRecords(seqSetRecords = accessionVersionJson)
             .andExpect(status().isUnprocessableContent())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
@@ -63,7 +63,7 @@ class SeqSetValidationEndpointsTest(
 
     @Test
     fun `WHEN calling validate seqSet records with invalid status accessions THEN returns unprocessable entity`() {
-        val accessionJson = """[{"accession": "ABCD.EF", "type": "loculus"}]"""
+        val accessionJson = """[{"accession": "ABCD.EF"}]"""
         client.validateSeqSetRecords(seqSetRecords = accessionJson)
             .andExpect(status().isUnprocessableContent())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
@@ -81,7 +81,7 @@ class SeqSetValidationEndpointsTest(
     fun `WHEN calling validate seqSet records with invalid accession format THEN returns unprocessable entity`() {
         val accessions = submissionConvenienceClient.prepareDefaultSequenceEntriesToInProcessing()
         val invalidAccession = accessions.first().accession
-        val accessionJson = """[{"accession": "$invalidAccession", "type": "loculus"}]"""
+        val accessionJson = """[{"accession": "$invalidAccession"}]"""
 
         client.validateSeqSetRecords(seqSetRecords = accessionJson)
             .andExpect(status().isUnprocessableContent())
@@ -101,8 +101,8 @@ class SeqSetValidationEndpointsTest(
         val accessions = submissionConvenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease()
         val validAccession = accessions.first().accession
         val accessionJson = """[
-            {"accession": "$validAccession", "type": "loculus"},
-            {"accession": "$validAccession", "type": "loculus"}
+            {"accession": "$validAccession"},
+            {"accession": "$validAccession"}
         ]"""
         client.validateSeqSetRecords(seqSetRecords = accessionJson)
             .andExpect(status().isUnprocessableContent())
@@ -119,7 +119,7 @@ class SeqSetValidationEndpointsTest(
     fun `WHEN calling validate seqSet records with valid accessions THEN returns ok`() {
         val accessions = submissionConvenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease()
         val validAccession = accessions.first().accession
-        val accessionJson = """[{"accession": "$validAccession", "type": "loculus"}]"""
+        val accessionJson = """[{"accession": "$validAccession"}]"""
         client.validateSeqSetRecords(accessionJson)
             .andExpect(status().isOk)
     }
@@ -150,7 +150,7 @@ class SeqSetValidationEndpointsTest(
     fun `WHEN updating seqSet with no changes THEN returns unprocessable entity`() {
         val accessions = submissionConvenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease()
         val validAccession = accessions.first().accession
-        val accessionJson = """[{"accession": "$validAccession", "type": "loculus"}]"""
+        val accessionJson = """[{"accession": "$validAccession"}]"""
         val seqSetResult = client.createSeqSet(seqSetRecords = accessionJson)
             .andExpect(status().isOk)
             .andReturn()
@@ -170,8 +170,8 @@ class SeqSetValidationEndpointsTest(
     @Test
     fun `WHEN updating seqSet with the same records in a different order THEN returns unprocessable entity`() {
         val accessions = submissionConvenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease()
-        val focal = """{"accession": "${accessions[0].accession}", "type": "loculus", "isFocal": true}"""
-        val background = """{"accession": "${accessions[1].accession}", "type": "loculus", "isFocal": false}"""
+        val focal = """{"accession": "${accessions[0].accession}", "isFocal": true}"""
+        val background = """{"accession": "${accessions[1].accession}", "isFocal": false}"""
         val seqSetResult = client.createSeqSet(seqSetRecords = "[$focal, $background]")
             .andExpect(status().isOk)
             .andReturn()
@@ -191,9 +191,9 @@ class SeqSetValidationEndpointsTest(
     @Test
     fun `WHEN updating seqSet changing only whether a record is focal THEN returns ok`() {
         val accessions = submissionConvenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease()
-        val first = """{"accession": "${accessions[0].accession}", "type": "loculus", "isFocal": true}"""
-        val second = """{"accession": "${accessions[1].accession}", "type": "loculus", "isFocal": false}"""
-        val secondNowFocal = """{"accession": "${accessions[1].accession}", "type": "loculus", "isFocal": true}"""
+        val first = """{"accession": "${accessions[0].accession}", "isFocal": true}"""
+        val second = """{"accession": "${accessions[1].accession}", "isFocal": false}"""
+        val secondNowFocal = """{"accession": "${accessions[1].accession}", "isFocal": true}"""
         val seqSetResult = client.createSeqSet(seqSetRecords = "[$first, $second]")
             .andExpect(status().isOk)
             .andReturn()
@@ -230,7 +230,7 @@ class SeqSetValidationEndpointsTest(
     fun `WHEN calling create seqSet DOI after exceeding rate limit THEN return 429 Too Many Requests`() {
         val accessions = submissionConvenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease()
         val validAccession = accessions.first().accession
-        val accessionJson = """[{"accession": "$validAccession", "type": "loculus"}]"""
+        val accessionJson = """[{"accession": "$validAccession"}]"""
 
         fun createSeqSetWithDOI(accessions: String): ResultActions {
             val seqSetResult = client.createSeqSet(seqSetRecords = accessions)
@@ -278,7 +278,7 @@ class SeqSetValidationEndpointsTest(
         // Step 3: Try to create a seqset with the unversioned accession (first one)
         // This should succeed because v1 is released, even though v2 exists and is not released
         val accession = allAccessions.first()
-        val accessionJson = """[{"accession": "$accession", "type": "loculus"}]"""
+        val accessionJson = """[{"accession": "$accession"}]"""
         client.createSeqSet(seqSetRecords = accessionJson)
             .andExpect(status().isOk)
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
