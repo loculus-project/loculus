@@ -9,12 +9,12 @@ dependencies:
   - ca-certificates=2026.11.20 # >=2026.10.19 drops distrusted emSign ECC Root CA - G3
   - certifi=2026.11.20
   - pip=25.2
-  - uv=0.13.10
+  - uv=0.13.13
   # Extra dependencies
   - beautifulsoup4=4.15.0
   - click=8.5.1
   - ena-webin-cli=11.0.0
-  - fastapi=0.165.0
+  - fastapi=0.166.0
   - pydantic=2.14.4
   - jsonlines=4.0.0
   - pyyaml=6.0.3
