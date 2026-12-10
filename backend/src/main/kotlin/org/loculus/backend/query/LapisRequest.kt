@@ -144,13 +144,10 @@ class LapisRequest(private val params: Map<String, List<Any?>>, private val data
         val position = positionText.toInt() - 1
         val reference = kind.references[sequence].getOrNull(position)?.uppercaseChar()
             ?: throw LapisException("Position of mutation '$text' is outside the reference")
+        val at = kind.offsets[sequence] + position
         val wanted = toText.uppercase().firstOrNull()
         return { row ->
-            val symbol = (if (isNucleotide) row.nucleotide else row.aminoAcid).symbolAt(
-                sequence,
-                position,
-                kind.missing,
-            )
+            val symbol = (if (isNucleotide) row.nucleotide else row.aminoAcid).symbolAt(at, kind.missing)
             when (wanted) {
                 null -> symbol != null && symbol != kind.missing && !kind.couldBe(symbol, reference)
                 '.', reference -> symbol == null

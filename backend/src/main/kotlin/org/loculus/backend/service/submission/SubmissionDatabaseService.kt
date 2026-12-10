@@ -1024,7 +1024,7 @@ class SubmissionDatabaseService(
     private fun durationTillNowInMs(startTime: Instant): Long =
         dateProvider.getCurrentInstant().minus(startTime, DateTimeUnit.MILLISECOND)
 
-    fun getLatestVersions(organism: Organism): Map<Accession, Version> {
+    fun getLatestVersions(organism: Organism, accessions: Collection<String>? = null): Map<Accession, Version> {
         val startTime = dateProvider.getCurrentInstant()
         val maxVersionExpression = SequenceEntriesView.versionColumn.max()
         val result = SequenceEntriesView
@@ -1034,13 +1034,17 @@ class SubmissionDatabaseService(
                     organism,
                 )
             }
+            .apply { accessions?.let { andWhere { SequenceEntriesView.accessionColumn inList it } } }
             .groupBy(SequenceEntriesView.accessionColumn)
             .associate { it[SequenceEntriesView.accessionColumn] to it[maxVersionExpression]!! }
         log.info { "Getting latest versions for $organism took ${durationTillNowInMs(startTime)} ms" }
         return result
     }
 
-    fun getLatestRevocationVersions(organism: Organism): Map<Accession, Version> {
+    fun getLatestRevocationVersions(
+        organism: Organism,
+        accessions: Collection<String>? = null,
+    ): Map<Accession, Version> {
         val startTime = dateProvider.getCurrentInstant()
         val maxVersionExpression = SequenceEntriesView.versionColumn.max()
 
@@ -1050,6 +1054,7 @@ class SubmissionDatabaseService(
                     (SequenceEntriesView.isRevocationColumn eq true) and
                     SequenceEntriesView.organismIs(organism)
             }
+            .apply { accessions?.let { andWhere { SequenceEntriesView.accessionColumn inList it } } }
             .groupBy(SequenceEntriesView.accessionColumn)
             .associate { it[SequenceEntriesView.accessionColumn] to it[maxVersionExpression]!! }
         log.info { "Getting latest revocation versions for $organism took ${durationTillNowInMs(startTime)} ms" }

@@ -72,8 +72,8 @@ open class ReleasedDataModel(
     open fun getReleasedData(organism: Organism, accessions: Collection<String>? = null): Sequence<ReleasedData> {
         log.info { "Fetching released submissions from database for organism $organism" }
 
-        val latestVersions = submissionDatabaseService.getLatestVersions(organism)
-        val latestRevocationVersions = submissionDatabaseService.getLatestRevocationVersions(organism)
+        val latestVersions = submissionDatabaseService.getLatestVersions(organism, accessions)
+        val latestRevocationVersions = submissionDatabaseService.getLatestRevocationVersions(organism, accessions)
 
         val earliestReleaseDateConfig = backendConfig.getInstanceConfig(organism).schema.earliestReleaseDate
         val finder = if (earliestReleaseDateConfig.enabled) {

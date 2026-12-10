@@ -6,7 +6,6 @@ import io.swagger.v3.oas.annotations.Hidden
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.apache.commons.compress.compressors.zstandard.ZstdCompressorOutputStream
-import org.loculus.backend.types.ProcessedData
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.ExceptionHandler
@@ -67,7 +66,7 @@ class LapisController(private val engine: QueryEngineService, private val object
         @PathVariable(required = false) name: String?,
         request: HttpServletRequest,
         response: HttpServletResponse,
-    ) = sequences(organism, name, request, response, isGene = false) { it.unalignedNucleotideSequences }
+    ) = sequences(organism, name, request, response, "unalignedNucleotideSequences")
 
     @RequestMapping("/alignedNucleotideSequences", "/alignedNucleotideSequences/{name}")
     fun aligned(
@@ -75,7 +74,7 @@ class LapisController(private val engine: QueryEngineService, private val object
         @PathVariable(required = false) name: String?,
         request: HttpServletRequest,
         response: HttpServletResponse,
-    ) = sequences(organism, name, request, response, isGene = false) { it.alignedNucleotideSequences }
+    ) = sequences(organism, name, request, response, "alignedNucleotideSequences")
 
     @RequestMapping("/alignedAminoAcidSequences/{name}")
     fun aminoAcids(
@@ -83,7 +82,7 @@ class LapisController(private val engine: QueryEngineService, private val object
         @PathVariable name: String,
         request: HttpServletRequest,
         response: HttpServletResponse,
-    ) = sequences(organism, name, request, response, isGene = true) { it.alignedAminoAcidSequences }
+    ) = sequences(organism, name, request, response, "alignedAminoAcidSequences")
 
     @RequestMapping("/lineageDefinition/{field}")
     fun lineageDefinition(@PathVariable organism: String, @PathVariable field: String, response: HttpServletResponse) {
@@ -133,14 +132,13 @@ class LapisController(private val engine: QueryEngineService, private val object
         organism: String,
         request: HttpServletRequest,
         response: HttpServletResponse,
-        query: (LapisQueries, LapisRequest) -> List<Map<String, Any?>>,
+        query: (LapisQueries, LapisRequest) -> Table,
     ) {
         val (data, lapisRequest) = parse(organism, request)
-        val items = query(LapisQueries(data), lapisRequest)
+        val table = query(LapisQueries(data), lapisRequest)
         val format = lapisRequest.dataFormat ?: "JSON"
-        write(response, lapisRequest, data, format) { out ->
-            writeTable(items, format, lapisRequest.fields, info(data), objectMapper, out)
-        }
+        if (format !in setOf("JSON", "CSV", "TSV")) throw LapisException("Unknown data format '$format'")
+        write(response, lapisRequest, data, format) { out -> writeTable(table, format, info(data), objectMapper, out) }
     }
 
     private fun sequences(
@@ -148,12 +146,11 @@ class LapisController(private val engine: QueryEngineService, private val object
         name: String?,
         request: HttpServletRequest,
         response: HttpServletResponse,
-        isGene: Boolean,
-        pick: (ProcessedData<String>) -> Map<String, String?>,
+        kind: String,
     ) {
         val (data, lapisRequest) = parse(organism, request)
         val schema = data.schema
-        val available = if (isGene) schema.geneNames else schema.nucleotideNames
+        val available = if (kind == "alignedAminoAcidSequences") schema.geneNames else schema.nucleotideNames
         val names = when {
             name != null -> listOf(
                 available.firstOrNull { it.equals(name, ignoreCase = true) }
@@ -167,7 +164,7 @@ class LapisController(private val engine: QueryEngineService, private val object
         if (format !in setOf("FASTA", "JSON", "NDJSON")) throw LapisException("Unknown data format '$format'")
         val rows = LapisQueries(data).page(lapisRequest)
         write(response, lapisRequest, data, format) { out ->
-            val entries = engine.sequences(organism, rows, schema) { pick(it) }
+            val entries = engine.sequences(organism, rows, schema, kind, names)
             writeSequences(entries, names, format, lapisRequest.fastaHeaderTemplate, data, objectMapper, out)
         }
     }
@@ -210,39 +207,37 @@ class LapisController(private val engine: QueryEngineService, private val object
     }
 }
 
-fun writeTable(
-    items: List<Map<String, Any?>>,
-    format: String,
-    fields: List<String>,
-    info: Any,
-    objectMapper: ObjectMapper,
-    out: OutputStream,
-) {
-    when (format) {
-        "JSON" -> objectMapper.writeValue(out, mapOf("data" to items, "info" to info))
-
-        "CSV", "TSV" -> {
-            val separator = if (format == "CSV") "," else "\t"
-            val quote = { value: String ->
-                if (value.contains(separator) || value.contains('"') ||
-                    value.contains('\n')
-                ) {
-                    "\"${value.replace("\"", "\"\"")}\""
-                } else {
-                    value
-                }
-            }
-            val header = items.firstOrNull()?.keys?.toList() ?: fields
-            val writer = out.bufferedWriter()
-            writer.write(header.joinToString(separator) { quote(it) } + "\n")
-            items.forEach { item ->
-                writer.write(header.joinToString(separator) { quote(item[it]?.toString() ?: "") } + "\n")
-            }
-            writer.flush()
+/** JSON `{"data": [...], "info": ...}`, CSV or TSV, written item by item */
+fun writeTable(table: Table, format: String, info: Any, objectMapper: ObjectMapper, out: OutputStream) {
+    if (format == "JSON") {
+        val json = objectMapper.factory.createGenerator(out)
+        json.writeStartObject()
+        json.writeArrayFieldStart("data")
+        table.rows.forEach { row ->
+            json.writeStartObject()
+            table.header.forEachIndexed { i, name -> json.writeObjectField(name, row[i]) }
+            json.writeEndObject()
         }
-
-        else -> throw LapisException("Unknown data format '$format'")
+        json.writeEndArray()
+        json.writeObjectField("info", info)
+        json.writeEndObject()
+        json.flush()
+        return
     }
+    val separator = if (format == "CSV") "," else "\t"
+    val quote = { value: String ->
+        if (value.contains(separator) || value.contains('"') ||
+            value.contains('\n')
+        ) {
+            "\"${value.replace("\"", "\"\"")}\""
+        } else {
+            value
+        }
+    }
+    val writer = out.bufferedWriter()
+    writer.write(table.header.joinToString(separator) { quote(it) } + "\n")
+    table.rows.forEach { row -> writer.write(row.joinToString(separator) { quote(it?.toString() ?: "") } + "\n") }
+    writer.flush()
 }
 
 /** FASTA (skipping missing sequences), or one JSON object per row with a key per sequence name */

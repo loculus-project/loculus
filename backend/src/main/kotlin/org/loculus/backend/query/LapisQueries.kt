@@ -1,12 +1,22 @@
 package org.loculus.backend.query
 
-/** Nulls first; numbers by value; everything else by its natural order. */
+import java.util.IdentityHashMap
+
+/** Nulls first; numbers by value; lists element by element; everything else by its natural order. */
 fun compareAny(a: Any?, b: Any?): Int = when {
     a == null && b == null -> 0
+
     a == null -> -1
+
     b == null -> 1
+
     a is Number && b is Number -> a.toDouble().compareTo(b.toDouble())
+
     a is Boolean && b is Boolean -> a.compareTo(b)
+
+    a is List<*> && b is List<*> -> a.indices.firstNotNullOfOrNull { i -> compareAny(a[i], b[i]).takeIf { it != 0 } }
+        ?: 0
+
     else -> a.toString().compareTo(b.toString())
 }
 
@@ -18,7 +28,10 @@ private fun comparator(orderBy: List<OrderBy>, value: (Any, String) -> Any?) = C
     0
 }
 
-/** The answers of the LAPIS endpoints as rows of key-value pairs, before formatting. */
+/** A LAPIS answer before formatting: one list of values per item, in the order of [header]. */
+class Table(val header: List<String>, val rows: Sequence<List<Any?>>)
+
+/** The answers of the LAPIS endpoints. */
 class LapisQueries(private val data: OrganismData) {
     private val schema = data.schema
 
@@ -37,14 +50,15 @@ class LapisQueries(private val data: OrganismData) {
         return ordered.drop(request.offset).let { rows -> request.limit?.let { rows.take(it) } ?: rows }
     }
 
-    fun details(request: LapisRequest): List<Map<String, Any?>> {
+    /** streamed: a download of all metadata is never held in memory as a whole */
+    fun details(request: LapisRequest): Table {
         val fields = request.fields.ifEmpty { schema.fields.map { it.name } }
         request.checkFields(fields)
         val indices = fields.map { schema.index.getValue(it) }
-        return page(request).map { row -> fields.indices.associate { fields[it] to row.values[indices[it]] } }
+        return Table(fields, page(request).asSequence().map { row -> indices.map { row.values[it] } })
     }
 
-    fun aggregated(request: LapisRequest): List<Map<String, Any?>> {
+    fun aggregated(request: LapisRequest): Table {
         request.checkFields(request.fields)
         val indices = request.fields.map { schema.index.getValue(it) }
         val counts = select(request).groupingBy { row -> indices.map { row.values[it] } }.eachCount()
@@ -53,7 +67,7 @@ class LapisQueries(private val data: OrganismData) {
                 request.fields.forEachIndexed { i, f -> put(f, key[i]) }
             }
         }
-        return order(result, request, request.fields + "count")
+        return order(result, request, listOf("count") + request.fields)
     }
 
     /**
@@ -61,66 +75,62 @@ class LapisQueries(private val data: OrganismData) {
      * coverage at a position is the number of selected rows with a proper symbol there: not the missing symbol and
      * not an ambiguity code.
      */
-    fun mutations(request: LapisRequest, isNucleotide: Boolean): List<Map<String, Any?>> {
+    fun mutations(request: LapisRequest, isNucleotide: Boolean): Table {
         val kind = if (isNucleotide) data.nucleotide else data.aminoAcid
         val rows = select(request)
-        val counts = HashMap<Long, Int>()
-        val missingAt = kind.references.map { IntArray(it.length + 1) }
-        for (row in rows) {
-            for (code in (if (isNucleotide) row.nucleotide else row.aminoAcid).mutations) {
-                if (codeSymbol(code) in kind.proper) {
-                    counts.merge(code, 1, Int::plus)
+        // rows often share their sequences: count each distinct one once, with its number of rows
+        val weights = IdentityHashMap<Symbols, Int>()
+        rows.forEach { row -> weights.merge(if (isNucleotide) row.nucleotide else row.aminoAcid, 1, Int::plus) }
+        val symbols = kind.proper.length
+        val counts = IntArray(kind.offsets.last() * symbols)
+        // rows not covering a position: as differences (+n where n rows stop covering, -n where they resume), then summed
+        val uncovered = IntArray(kind.offsets.last() + 1)
+        val touched = IntBuffer()
+        for ((sequences, weight) in weights) {
+            for (code in sequences.mutations) {
+                val at = codeAt(code)
+                val proper = kind.properIndex[codeSymbolIndex(code)]
+                if (proper >= 0) {
+                    if (counts[at * symbols + proper] == 0) touched.add(at * symbols + proper)
+                    counts[at * symbols + proper] += weight
                 } else {
-                    // an ambiguity code: not covered, like the missing symbol
-                    missingAt[codeSequence(code)].getOrNull(codePosition(code))?.let {
-                        missingAt[codeSequence(code)][codePosition(code)]++
-                    }
-                    missingAt[codeSequence(code)].getOrNull(codePosition(code) + 1)?.let {
-                        missingAt[codeSequence(code)][
-                            codePosition(code) +
-                                1,
-                        ]--
-                    }
+                    uncovered[at] += weight
+                    uncovered[at + 1] -= weight
                 }
             }
-        }
-        for (row in rows) {
-            val missing = (if (isNucleotide) row.nucleotide else row.aminoAcid).missing
-            for (k in missing.indices step 3) {
-                val diff = missingAt[missing[k]]
-                diff[missing[k + 1].coerceAtMost(diff.size - 1)]++
-                diff[missing[k + 2].coerceAtMost(diff.size - 1)]--
+            val missing = sequences.missing
+            for (k in missing.indices step 2) {
+                uncovered[missing[k]] += weight
+                uncovered[missing[k + 1]] -= weight
             }
         }
-        missingAt.forEach { diff -> for (p in 1 until diff.size) diff[p] += diff[p - 1] }
+        for (at in 1 until uncovered.size) uncovered[at] += uncovered[at - 1]
         val prefixed = !isNucleotide || schema.isMultiSegmented
-        val result = counts.mapNotNull { (code, count) ->
-            val sequence = codeSequence(code)
-            val position = codePosition(code)
-            val coverage = rows.size - (missingAt[sequence].getOrNull(position) ?: 0)
-            val proportion = count.toDouble() / coverage
-            if (coverage == 0 || proportion < request.minProportion) return@mapNotNull null
-            val from = kind.references[sequence].getOrNull(position)?.uppercaseChar() ?: '?'
+        val result = touched.toArray().apply { sort() }.asList().mapNotNull { cell ->
+            val at = cell / symbols
+            val count = counts[cell]
+            val coverage = rows.size - uncovered[at]
+            if (count.toDouble() / coverage < request.minProportion) return@mapNotNull null
+            val sequence = kind.offsets.binarySearch(at).let { if (it < 0) -it - 2 else it }
+            val position = at - kind.offsets[sequence]
             val name = kind.names[sequence]
+            val from = kind.references[sequence][position].uppercaseChar()
+            val to = kind.proper[cell % symbols]
             linkedMapOf(
-                "mutation" to "${if (prefixed) "$name:" else ""}$from${position + 1}${codeSymbol(code)}",
+                "mutation" to "${if (prefixed) "$name:" else ""}$from${position + 1}$to",
                 "count" to count,
                 "coverage" to coverage,
-                "proportion" to proportion,
+                "proportion" to count.toDouble() / coverage,
                 "sequenceName" to if (prefixed) name else null,
                 "mutationFrom" to from.toString(),
-                "mutationTo" to codeSymbol(code).toString(),
+                "mutationTo" to to.toString(),
                 "position" to position + 1,
             )
-        }.sortedWith(
-            compareBy({
-                it["sequenceName"] as String?
-            }, { it["position"] as Int }, { it["mutationTo"] as String }),
-        )
+        }
         return order(result, request, MUTATION_FIELDS)
     }
 
-    fun insertions(request: LapisRequest, isNucleotide: Boolean): List<Map<String, Any?>> {
+    fun insertions(request: LapisRequest, isNucleotide: Boolean): Table {
         val names = if (isNucleotide) schema.nucleotideNames else schema.geneNames
         val prefixed = !isNucleotide || schema.isMultiSegmented
         val counts = select(request)
@@ -140,13 +150,10 @@ class LapisQueries(private val data: OrganismData) {
         return order(result, request, INSERTION_FIELDS)
     }
 
-    private fun order(
-        result: List<Map<String, Any?>>,
-        request: LapisRequest,
-        known: Collection<String>,
-    ): List<Map<String, Any?>> {
+    /** sorted, offset and limited, as a table with the columns [header] */
+    private fun order(result: List<Map<String, Any?>>, request: LapisRequest, header: List<String>): Table {
         request.orderBy.firstOrNull {
-            it.field !in known
+            it.field !in header
         }?.let { throw LapisException("Cannot order by '${it.field}'") }
         val ordered = if (request.orderBy.isEmpty()) {
             result
@@ -154,24 +161,14 @@ class LapisQueries(private val data: OrganismData) {
             @Suppress("UNCHECKED_CAST")
             result.sortedWith(comparator(request.orderBy) { item, f -> sortValue(item as Map<String, Any?>, f) })
         }
-        return ordered.drop(request.offset).let { items -> request.limit?.let { items.take(it) } ?: items }
+        val page = ordered.drop(request.offset).let { items -> request.limit?.let { items.take(it) } ?: items }
+        return Table(header, page.asSequence().map { item -> header.map { item[it] } })
     }
 
     /** as LAPIS: mutations sort by sequence, symbol in the reference, then position; insertions by position */
     private fun sortValue(item: Map<String, Any?>, field: String): Any? = when (field) {
-        "mutation" -> "%s\u0000%s\u0000%010d\u0000%s".format(
-            item["sequenceName"] ?: "",
-            item["mutationFrom"],
-            item["position"],
-            item["mutationTo"],
-        )
-
-        "insertion" -> "%s\u0000%010d\u0000%s".format(
-            item["sequenceName"] ?: "",
-            item["position"],
-            item["insertedSymbols"],
-        )
-
+        "mutation" -> listOf(item["sequenceName"], item["mutationFrom"], item["position"], item["mutationTo"])
+        "insertion" -> listOf(item["sequenceName"], item["position"], item["insertedSymbols"])
         else -> item[field]
     }
 

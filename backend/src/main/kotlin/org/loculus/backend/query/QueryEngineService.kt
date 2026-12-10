@@ -8,9 +8,8 @@ import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.loculus.backend.config.BackendConfig
 import org.loculus.backend.model.ReleasedDataModel
-import org.loculus.backend.service.submission.SubmissionDatabaseService
+import org.loculus.backend.service.submission.CompressionService
 import org.loculus.backend.types.Organism
-import org.loculus.backend.types.ProcessedData
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.scheduling.annotation.Scheduled
@@ -66,17 +65,18 @@ private class OrganismState(val config: OrganismQueryConfig, val schema: QuerySc
  * committed before that is in its data; anything from a later transaction is read again, which is harmless.
  *
  * A full reload runs at startup, once a day (data use terms lapse by date, without a write), every
- * [fullReloadMinutes] as a safety net, and when a change is too large or brings an unknown lineage.
+ * [fullReloadMinutes] (6 hours by default) as a safety net, and when a change is too large or brings an unknown
+ * lineage. Each costs about what one get-released-data request does.
  */
 @Service
 @ConditionalOnProperty("loculus.query-engine.enabled", havingValue = "true")
 class QueryEngineService(
     private val releasedDataModel: ReleasedDataModel,
-    private val submissionDatabaseService: SubmissionDatabaseService,
+    private val compressionService: CompressionService,
     private val backendConfig: BackendConfig,
     private val objectMapper: ObjectMapper,
     @Value("\${loculus.query-engine.config-path}") configPath: String,
-    @Value("\${loculus.query-engine.full-reload-minutes:60}") private val fullReloadMinutes: Long,
+    @Value("\${loculus.query-engine.full-reload-minutes:360}") private val fullReloadMinutes: Long,
 ) {
     private val states: Map<String, OrganismState> =
         objectMapper.readValue<Map<String, OrganismQueryConfig>>(File(configPath)).mapValues { (organism, config) ->
@@ -228,22 +228,37 @@ class QueryEngineService(
         return response.body()
     }
 
-    /** The current sequences of [rows], read from the database in batches, in the order of [rows]. */
-    fun sequences(
-        organism: String,
-        rows: List<Row>,
-        schema: QuerySchema,
-        select: (ProcessedData<String>) -> Map<String, String?>,
-    ) = rows.asSequence().chunked(SEQUENCE_BATCH).flatMap { batch ->
-        val accessionField = schema.index.getValue("accession")
-        val primaryKey = schema.index.getValue("accessionVersion")
-        val accessions = batch.map { it.values[accessionField] as String }.toSet()
-        val byAccessionVersion = transaction {
-            submissionDatabaseService.streamReleasedSubmissions(Organism(organism), accessions)
-                .associate { "${it.accession}.${it.version}" to select(it.processedData) }
+    /**
+     * The sequences [names] of the kind [kind] (e.g. "unalignedNucleotideSequences") of [rows], in their order.
+     * Read from the database in batches, each sequence taken out of the stored data on its own and decompressed.
+     */
+    fun sequences(organism: String, rows: List<Row>, schema: QuerySchema, kind: String, names: List<String>) =
+        rows.asSequence().chunked(SEQUENCE_BATCH).flatMap { batch ->
+            val primaryKey = schema.index.getValue("accessionVersion")
+            val accessions = batch.map { it.values[schema.index.getValue("accession")] as String }.distinct()
+            val text = TextColumnType()
+            val byAccessionVersion = HashMap<String, Map<String, String?>>()
+            transaction {
+                exec(
+                    "select accession, version, ${names.joinToString { "processed_data -> ? -> ?" }} " +
+                        "from sequence_entries_view where organism = ? and status = 'APPROVED_FOR_RELEASE' " +
+                        "and accession in (${accessions.joinToString { "?" }})",
+                    names.flatMap { listOf(text to kind, text to it) } + (text to organism) +
+                        accessions.map { text to it },
+                ) { rs ->
+                    while (rs.next()) {
+                        byAccessionVersion["${rs.getString(1)}.${rs.getLong(2)}"] =
+                            names.withIndex().associate { (i, name) ->
+                                name to
+                                    rs.getString(3 + i)?.let {
+                                        compressionService.decompress(objectMapper.readValue(it))
+                                    }
+                            }
+                    }
+                }
+            }
+            batch.map { it to byAccessionVersion[it.values[primaryKey]].orEmpty() }
         }
-        batch.map { it to byAccessionVersion[it.values[primaryKey]].orEmpty() }
-    }
 
     companion object {
         const val MAX_INCREMENTAL_ACCESSIONS = 10_000

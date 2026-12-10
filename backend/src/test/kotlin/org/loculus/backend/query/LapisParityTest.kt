@@ -69,16 +69,28 @@ class LapisParityTest {
         System.gc()
         val heapMb = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1_000_000
         println("$organism: ${rows.size} rows, loaded in ${System.currentTimeMillis() - loadStart} ms, heap $heapMb MB")
+        println(
+            "  per row: ${rows.sumOf { it.nucleotide.mutations.size } / rows.size} nucleotide and " +
+                "${rows.sumOf { it.aminoAcid.mutations.size } / rows.size} amino acid mutations, " +
+                "${rows.sumOf {
+                    it.nucleotide.missing.size + it.aminoAcid.missing.size
+                } / 3 / rows.size} missing runs, " +
+                "${rows.sumOf { r -> r.values.count { it != null } } / rows.size} non-null values",
+        )
 
         val failures = mutableListOf<String>()
         for ((endpoint, body) in requests(organism, data)) {
             val expected = post("$organism/sample/$endpoint", body)
-            val started = System.nanoTime()
-            val actual = try {
-                answer(data, released, endpoint, body)
-            } catch (e: LapisException) {
-                """{"error":"${e.message}"}"""
+            val run = {
+                try {
+                    answer(data, released, endpoint, body)
+                } catch (e: LapisException) {
+                    """{"error":"${e.message}"}"""
+                }
             }
+            run() // warm-up, so that the time is the steady state
+            val started = System.nanoTime()
+            val actual = run()
             val ms = (System.nanoTime() - started) / 1_000_000
             val same = normalise(endpoint, expected) == normalise(endpoint, actual)
             println("${if (same) "ok  " else "DIFF"} $organism ${ms}ms $endpoint $body")
@@ -104,7 +116,7 @@ class LapisParityTest {
         val queries = LapisQueries(data)
         val out = ByteArrayOutputStream()
         val path = endpoint.split('/')
-        val tableQueries = mapOf<String, () -> List<Map<String, Any?>>>(
+        val tableQueries = mapOf<String, () -> Table>(
             "details" to { queries.details(request) },
             "aggregated" to { queries.aggregated(request) },
             "nucleotideMutations" to { queries.mutations(request, true) },
@@ -113,7 +125,7 @@ class LapisParityTest {
             "aminoAcidInsertions" to { queries.insertions(request, false) },
         )
         tableQueries[path[0]]?.let {
-            writeTable(it(), request.dataFormat ?: "JSON", request.fields, emptyMap<String, Any>(), mapper, out)
+            writeTable(it(), request.dataFormat ?: "JSON", emptyMap<String, Any>(), mapper, out)
             return out.toString()
         }
         val pick: (ReleasedData) -> Map<String, String?> = when (path[0]) {
