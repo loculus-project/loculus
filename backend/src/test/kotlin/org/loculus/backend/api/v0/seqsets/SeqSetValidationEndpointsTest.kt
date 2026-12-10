@@ -132,7 +132,7 @@ class SeqSetValidationEndpointsTest(
             .andExpect(
                 jsonPath(
                     "\$.detail",
-                    containsString("SeqSet name must not be empty"),
+                    containsString("name: must not be blank"),
                 ),
             )
         client.updateSeqSet(seqSetId = createSeqSet(), seqSetName = "")
@@ -141,7 +141,7 @@ class SeqSetValidationEndpointsTest(
             .andExpect(
                 jsonPath(
                     "\$.detail",
-                    containsString("SeqSet name must not be empty"),
+                    containsString("name: must not be blank"),
                 ),
             )
     }
@@ -212,7 +212,7 @@ class SeqSetValidationEndpointsTest(
             .andExpect(
                 jsonPath(
                     "\$.detail",
-                    containsString("No accessions provided"),
+                    containsString("records: must not be empty"),
                 ),
             )
         client.updateSeqSet(seqSetId = createSeqSet(), seqSetRecords = "[]")
@@ -221,7 +221,7 @@ class SeqSetValidationEndpointsTest(
             .andExpect(
                 jsonPath(
                     "\$.detail",
-                    containsString("No accessions provided"),
+                    containsString("records: must not be empty"),
                 ),
             )
     }
