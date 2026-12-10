@@ -673,7 +673,7 @@ function handleError(onError: (message: string) => void) {
                     onError('The submitted file content was invalid: ' + message);
                     return;
                 default:
-                    onError(error.response.data.title + ': ' + error.response.data.detail);
+                    onError(problemDetail.title + ': ' + problemDetail.detail);
                     return;
             }
         }
