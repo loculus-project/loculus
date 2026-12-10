@@ -7,7 +7,7 @@ data class OrderBy(val field: String, val descending: Boolean)
 private val CONTROL_PARAMETERS = setOf(
     "fields", "orderBy", "limit", "offset", "minProportion", "dataFormat", "downloadAsFile", "downloadFileBasename",
     "compression", "fastaHeaderTemplate", "advancedQuery", "nucleotideMutations", "aminoAcidMutations",
-    "nucleotideInsertions", "aminoAcidInsertions",
+    "nucleotideInsertions", "aminoAcidInsertions", "segments",
 )
 
 /**
@@ -34,6 +34,9 @@ class LapisRequest(val params: Map<String, List<Any?>>, private val data: Organi
     val downloadFileBasename = single("downloadFileBasename")
     val compression = single("compression")?.lowercase()
     val fastaHeaderTemplate = single("fastaHeaderTemplate")
+
+    /** for sequence downloads without a sequence in the path: which ones */
+    val segments = strings("segments")
 
     @Suppress("UNCHECKED_CAST")
     val orderBy: List<OrderBy> = params["orderBy"].orEmpty().filterNotNull().flatMap { item ->

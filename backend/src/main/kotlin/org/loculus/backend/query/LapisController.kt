@@ -168,23 +168,21 @@ class LapisController(private val engine: QueryEngineService, private val object
         kind: String,
     ) {
         val (data, lapisRequest) = parse(organism, request)
-        val schema = data.schema
-        val available = if (kind == "alignedAminoAcidSequences") schema.geneNames else schema.nucleotideNames
-        val names = when {
-            name != null -> listOf(
-                available.firstOrNull { it.equals(name, ignoreCase = true) }
-                    ?: throw LapisException("Unknown sequence name '$name'", 404),
-            )
-
-            else -> available
-        }
+        val names = sequenceNames(data.schema, kind, name, lapisRequest)
         val format = lapisRequest.dataFormat ?: "FASTA"
-        if (format == "FASTA" && names.size > 1) throw LapisException("Choose one of $available for FASTA")
         if (format !in setOf("FASTA", "JSON", "NDJSON")) throw LapisException("Unknown data format '$format'")
         val rows = LapisQueries(data).page(lapisRequest)
         write(response, lapisRequest, data, format) { out ->
-            val entries = engine.sequences(organism, rows, schema, kind, names)
-            writeSequences(entries, names, format, lapisRequest.fastaHeaderTemplate, data, objectMapper, out)
+            val entries = engine.sequences(organism, rows, data.schema, kind, names)
+            writeSequences(
+                entries,
+                names,
+                format,
+                fastaHeaderTemplate(data.schema, kind, name, lapisRequest),
+                data,
+                objectMapper,
+                out,
+            )
         }
     }
 
@@ -259,33 +257,56 @@ fun writeTable(table: Table, format: String, info: Any, objectMapper: ObjectMapp
     writer.flush()
 }
 
-/** FASTA (skipping missing sequences), or one JSON object per row with a key per sequence name */
+/** The sequence named in the path; or those in the `segments` parameter; or all of the kind. */
+fun sequenceNames(schema: QuerySchema, kind: String, pathName: String?, request: LapisRequest): List<String> {
+    val available = if (kind == "alignedAminoAcidSequences") schema.geneNames else schema.nucleotideNames
+    val wanted = pathName?.let { listOf(it) } ?: request.segments.ifEmpty { available }
+    return wanted.map { name ->
+        available.firstOrNull { it.equals(name, ignoreCase = true) }
+            ?: throw LapisException("Unknown sequence name '$name'", 404)
+    }
+}
+
+/** as LAPIS: without a sequence in the path, every segment of an entry is a record of its own, `accessionVersion|segment` */
+fun fastaHeaderTemplate(schema: QuerySchema, kind: String, pathName: String?, request: LapisRequest) =
+    request.fastaHeaderTemplate
+        ?: if (pathName == null && kind != "alignedAminoAcidSequences" &&
+            schema.isMultiSegmented
+        ) {
+            "{accessionVersion}|{.segment}"
+        } else {
+            "{accessionVersion}"
+        }
+
+/** FASTA (a record per sequence, skipping missing ones), or one JSON object per row with a key per sequence name */
 fun writeSequences(
     entries: Sequence<Pair<Row, Map<String, String?>>>,
     names: List<String>,
     format: String,
-    fastaHeaderTemplate: String?,
+    fastaHeaderTemplate: String,
     data: OrganismData,
     objectMapper: ObjectMapper,
     out: OutputStream,
 ) {
     val primaryKey = data.schema.index.getValue("accessionVersion")
-    val template = fastaHeaderTemplate ?: "{accessionVersion}"
     val writer = out.bufferedWriter()
     if (format == "JSON") writer.write("[")
     entries.forEachIndexed { i, (row, sequences) ->
         if (format == "FASTA") {
-            val header = Regex("""\{([^}]+)}""").replace(template) { match ->
-                val key = match.groupValues[1]
-                if (key == ".segment" ||
-                    key == ".gene"
-                ) {
-                    names.single()
-                } else {
-                    data.schema.index[key]?.let { row.values[it]?.toString() } ?: ""
+            for (name in names) {
+                val sequence = sequences[name] ?: continue
+                val header = Regex("""\{([^}]+)}""").replace(fastaHeaderTemplate) { match ->
+                    val key = match.groupValues[1]
+                    if (key == ".segment" ||
+                        key == ".gene"
+                    ) {
+                        name
+                    } else {
+                        data.schema.index[key]?.let { row.values[it]?.toString() } ?: ""
+                    }
                 }
+                writer.write(">$header\n$sequence\n")
             }
-            sequences[names.single()]?.let { writer.write(">$header\n$it\n") }
         } else {
             val item = linkedMapOf<String, Any?>("accessionVersion" to row.values[primaryKey])
             names.forEach { item[it] = sequences[it] }

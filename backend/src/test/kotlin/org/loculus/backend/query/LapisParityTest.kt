@@ -12,6 +12,8 @@ import org.loculus.backend.types.ReleasedData
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.URI
+import java.net.URLDecoder
+import java.net.URLEncoder
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
@@ -82,7 +84,14 @@ class LapisParityTest {
         System.getenv("LAPIS_BENCH_SCALE")?.toInt()?.let { benchmark(organism, data, it) }
         val failures = mutableListOf<String>()
         for ((endpoint, body) in requests(organism, data)) {
-            val expected = post("$organism/sample/$endpoint", body)
+            val expected = if (body.startsWith(
+                    "?",
+                )
+            ) {
+                link("$organism/sample/$endpoint$body")
+            } else {
+                post("$organism/sample/$endpoint", body)
+            }
             val run = {
                 try {
                     answer(data, released, endpoint, body)
@@ -126,8 +135,13 @@ class LapisParityTest {
         endpoint: String,
         body: String,
     ): String {
-        val params = mapper.readValue<Map<String, Any?>>(body).mapValues { (_, v) ->
-            if (v is List<*>) v else listOf(v)
+        val params: Map<String, List<Any?>> = if (body.startsWith("?")) {
+            body.drop(1).split('&').map {
+                it.split('=', limit = 2).map { part -> URLDecoder.decode(part, Charsets.UTF_8) }
+            }
+                .groupBy({ it[0] }, { it[1] })
+        } else {
+            mapper.readValue<Map<String, Any?>>(body).mapValues { (_, v) -> if (v is List<*>) v else listOf(v) }
         }
         val request = LapisRequest(params, data)
         val queries = LapisQueries(data)
@@ -150,20 +164,14 @@ class LapisParityTest {
             "alignedNucleotideSequences" -> { r -> r.alignedNucleotideSequences }
             else -> { r -> r.alignedAminoAcidSequences }
         }
-        val available = if (path[0] ==
-            "alignedAminoAcidSequences"
-        ) {
-            data.schema.geneNames
-        } else {
-            data.schema.nucleotideNames
-        }
-        val names = path.getOrNull(1)?.let { listOf(it) } ?: available
+        val names = sequenceNames(data.schema, path[0], path.getOrNull(1), request)
+        val template = fastaHeaderTemplate(data.schema, path[0], path.getOrNull(1), request)
         val primaryKey = data.schema.index.getValue("accessionVersion")
         val entries = queries.page(request).asSequence().map {
             it to
                 pick(released.getValue(it.values[primaryKey] as String))
         }
-        writeSequences(entries, names, request.dataFormat ?: "FASTA", request.fastaHeaderTemplate, data, mapper, out)
+        writeSequences(entries, names, request.dataFormat ?: "FASTA", template, data, mapper, out)
         return out.toString()
     }
 
@@ -207,6 +215,11 @@ class LapisParityTest {
         }
         val single = if (schema.isMultiSegmented) "/${schema.nucleotideNames.last()}" else ""
         val gene = schema.geneNames.last()
+        val ten10 = accessions.take(10)
+        val firstLast = listOf(
+            schema.nucleotideNames.first(),
+            schema.nucleotideNames.last(),
+        ).distinct().joinToString(",")
         return listOf(
             "aggregated" to "{}",
             "aggregated" to """{"fields":["geoLocCountry"]}""",
@@ -257,6 +270,30 @@ class LapisParityTest {
             "alignedNucleotideSequences$single" to """{"accessionVersion":$ten,"dataFormat":"JSON"}""",
             "unalignedNucleotideSequences" to """{"accessionVersion":$ten,"dataFormat":"NDJSON"}""",
             "alignedAminoAcidSequences/$gene" to """{"accessionVersion":$ten}""",
+            // the download dialog's links (GET): all segments as one FASTA, or some of them, rich headers, metadata
+            "unalignedNucleotideSequences" to query("accessionVersion" to ten10, "dataFormat" to listOf("fasta")),
+            "unalignedNucleotideSequences" to query("accessionVersion" to ten10, "segments" to listOf(firstLast)),
+            "unalignedNucleotideSequences" to query(
+                "accessionVersion" to ten10,
+                "segments" to listOf(firstLast),
+                "fastaHeaderTemplate" to listOf("{accessionVersion}|{geoLocCountry}"),
+            ),
+            "alignedNucleotideSequences" to
+                query("accessionVersion" to ten10, "fastaHeaderTemplate" to listOf("{accessionVersion}|{.segment}")),
+            "details" to query(
+                "accessionVersion" to ten10,
+                "fields" to listOf("accessionVersion,geoLocCountry"),
+                "dataFormat" to listOf("tsv"),
+                "dataUseTerms" to listOf("OPEN"),
+                "downloadAsFile" to listOf("true"),
+                "downloadFileBasename" to listOf("x"),
+            ),
+            "details" to query(
+                "accessionVersion" to ten10,
+                "advancedQuery" to listOf("isNull(geoLocCountry) OR geoLocCountry='$country'"),
+                "orderBy" to listOf("accessionVersion"),
+                "dataFormat" to listOf("csv"),
+            ),
         ) + (
             lineage?.let { (field, value) ->
                 listOf(
@@ -267,6 +304,10 @@ class LapisParityTest {
             } ?: emptyList()
             )
     }
+
+    private fun query(vararg params: Pair<String, List<Any?>>) = params.flatMap { (name, values) ->
+        values.map { "$name=${URLEncoder.encode(it.toString(), Charsets.UTF_8)}" }
+    }.joinToString("&", "?")
 
     /** data items (or FASTA records) as a sorted list of canonical strings; numbers rounded; errors as "error" */
     private fun normalise(endpoint: String, body: String): List<String> {
@@ -307,6 +348,10 @@ class LapisParityTest {
         HttpRequest.newBuilder(URI("$lapis/$path")).header("Accept", "application/json").build(),
         HttpResponse.BodyHandlers.ofString(),
     ).body()
+
+    /** a GET as a browser following a download link sends it: without asking for JSON */
+    private fun link(path: String) =
+        http.send(HttpRequest.newBuilder(URI("$lapis/$path")).build(), HttpResponse.BodyHandlers.ofString()).body()
 
     private fun post(path: String, body: String) = http.send(
         HttpRequest.newBuilder(
