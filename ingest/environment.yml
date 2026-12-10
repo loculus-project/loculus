@@ -5,13 +5,13 @@ channels:
   - nodefaults
 dependencies:
   # Core Python dependencies
-  - python=3.14.10 # Pinned to 3.12.x series, check for patch updates within 3.12
+  - python=3.14.11 # Pinned to 3.12.x series, check for patch updates within 3.12
   - ca-certificates=2026.11.20 # >=2026.10.19 drops distrusted emSign ECC Root CA - G3
   - certifi=2026.11.20
   # Extra dependencies
   - biopython=1.88
   - click=8.5.1
-  - curl=8.23.0
+  - curl=8.24.0
   - ijson=3.6.0
   - jsonlines=4.0.0
   - ncbi-datasets-cli=18.42.0
