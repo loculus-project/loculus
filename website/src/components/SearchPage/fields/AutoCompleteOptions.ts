@@ -64,7 +64,7 @@ const createGenericOptionsHook = (
 
     const lapisParams = { fields: [fieldName], ...otherFields };
 
-    return function hook() {
+    return function useOptions() {
         const { data, isPending, error, mutate } = useLapisMutation(lapisUrl, 'aggregated');
 
         const options: Option[] = (data?.data ?? [])
@@ -179,7 +179,7 @@ const createLineageOptionsHook = (
 
     const lapisParams = { fields: [fieldName], ...otherFields };
 
-    return function hook() {
+    return function useOptions() {
         const {
             data,
             isPending: aggregatedEndpointIsPending,
