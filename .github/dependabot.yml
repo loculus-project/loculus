@@ -1,5 +1,5 @@
 version: 2
-# All version updates run at 08:00 on the first Monday of the month.
+# All version updates run at 01:00 (Europe/Zurich) on the first Monday of the month, so PRs are ready by the start of the work day.
 # `MON#1` is fugit syntax, not standard cron (GitHub doesn't document it, but Dependabot parses `cronjob` with fugit).
 # See https://github.com/dependabot/dependabot-core/issues/14035
 updates:
@@ -9,7 +9,7 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich
     ignore:
       - dependency-name: "dtolnay/rust-toolchain"
@@ -25,7 +25,7 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich
     open-pull-requests-limit: 10
     ignore:
@@ -57,7 +57,7 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich
     open-pull-requests-limit: 10
     ignore:
@@ -74,7 +74,7 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich
     ignore:
       - dependency-name: "react"
@@ -97,7 +97,7 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich
     open-pull-requests-limit: 10
     ignore:
@@ -117,7 +117,7 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich
     ignore:
       - dependency-name: "@types/node"
@@ -133,7 +133,7 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich
     groups:
       minorAndPatch:
@@ -146,7 +146,7 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich
     ignore:
       - dependency-name: "nextclade"  # https://github.com/loculus-project/loculus/issues/7784
@@ -164,7 +164,7 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich
     ignore:
       - dependency-name: "nextclade"  # https://github.com/loculus-project/loculus/issues/7784
@@ -181,7 +181,7 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich
     groups:
       minorAndPatch:
@@ -194,7 +194,7 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich
     groups:
       minorAndPatch:
@@ -207,7 +207,7 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich
     groups:
       typeshed:
@@ -223,7 +223,7 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich
     ignore:
       # Only use LTS, see https://github.com/loculus-project/loculus/issues/7989
@@ -240,7 +240,7 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich
     groups:
       minorAndPatch:
@@ -253,7 +253,7 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich
     groups:
       minorAndPatch:
@@ -266,7 +266,7 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich
     ignore:
       - dependency-name: "rhydb" # must match SILO_VERSION in loculus-silo/Dockerfile
@@ -281,5 +281,5 @@ updates:
       default-days: 10
     schedule:
       interval: cron
-      cronjob: "0 8 * * MON#1"
+      cronjob: "0 1 * * MON#1"
       timezone: Europe/Zurich

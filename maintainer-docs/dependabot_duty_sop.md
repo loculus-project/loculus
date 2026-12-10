@@ -6,7 +6,7 @@ Loculus uses Dependabot to keep dependencies up to date, configured per service 
 
 Most ecosystems group minor and patch updates, so one PR often bumps several dependencies. Some dependencies are pinned via `ignore:` blocks, check the referenced issue before changing one of these.
 
-All version updates are scheduled for 08:00 Switzerland time on the first Monday of the month (`cronjob: "0 8 * * MON#1"`), so they arrive as one batch at the start of merge week. `MON#1` is not standard cron but [fugit](https://github.com/floraison/fugit) syntax: GitHub doesn't document it, but Dependabot parses `cronjob` with fugit, see [dependabot-core#14035](https://github.com/dependabot/dependabot-core/issues/14035) before changing the schedule. Two caveats:
+All version updates are scheduled for 01:00 Switzerland time on the first Monday of the month, so they should all arrive as one batch, with two caveats:
 
 - **Security updates** are triggered by new GitHub advisories, not by `dependabot.yml`. They land on any day and also cover manifests the config doesn't list.
 - Scheduled runs can drift, so the batch may trickle in over the course of the Monday (or even week).
