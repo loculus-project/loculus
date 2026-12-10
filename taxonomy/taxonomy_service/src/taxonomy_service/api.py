@@ -90,7 +90,7 @@ def post_silo_lineage(
     allow_large: bool = False,
 ) -> Response:
     """Return a taxonomy based on the taxa provided in the request body
-    The taxonomy is returned as a SILO-compatible yaml file.
+    The taxonomy is returned as a RhyDB-compatible yaml file.
 
     Args:
         prune: bool     If False, return a lineage that contains all provided tax_ids,

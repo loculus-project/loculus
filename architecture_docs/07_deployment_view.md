@@ -33,6 +33,6 @@ We configured Traefik to expose the relevant services to the public:
 * Keycloak.
 
 We only need a single instance of the website, the backend and keycloak (and their respective databases).
-The other services (LAPIS, SILO, preprocessing pipeline, ingest and ENA deposition) have to be configured
+The other services (LAPIS, RhyDB, preprocessing pipeline, ingest and ENA deposition) have to be configured
 and deployed per organism that the Loculus instance supports.
 We utilize Helm to generate those multiple service instances.
