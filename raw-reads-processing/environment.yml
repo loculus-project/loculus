@@ -16,6 +16,5 @@ dependencies:
   - uvicorn=0.55.0
   - pyyaml=6.0.3
   - deacon=0.20.0
-  - samtools=1.25
   - openjdk=25.0.5.1
   - xopen=2.1.0
