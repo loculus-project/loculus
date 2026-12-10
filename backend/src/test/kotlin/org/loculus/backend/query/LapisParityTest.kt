@@ -79,6 +79,7 @@ class LapisParityTest {
                 "${rows.sumOf { r -> r.values.count { it != null } } / rows.size} non-null values",
         )
 
+        System.getenv("LAPIS_BENCH_SCALE")?.toInt()?.let { benchmark(organism, data, it) }
         val failures = mutableListOf<String>()
         for ((endpoint, body) in requests(organism, data)) {
             val expected = post("$organism/sample/$endpoint", body)
@@ -101,6 +102,21 @@ class LapisParityTest {
             }
         }
         return failures
+    }
+
+    /** Times the filter-heavy requests on [scale] copies of the rows (LAPIS_BENCH_SCALE): median of 5 runs, in ms. */
+    private fun benchmark(organism: String, data: OrganismData, scale: Int) {
+        val big = OrganismData(data.schema, List(scale) { data.rows }.flatten(), 0, data.lineages)
+        val requests = requests(organism, data).filter { (endpoint, _) -> !endpoint.contains("Sequences") }
+        println("$organism x$scale: ${big.rows.size} rows")
+        for ((endpoint, body) in requests) {
+            val times = (1..6).map {
+                val started = System.nanoTime()
+                runCatching { answer(big, emptyMap(), endpoint, body) }
+                (System.nanoTime() - started) / 1_000_000
+            }.drop(1).sorted()
+            println("bench ${times[2]}ms $endpoint $body".take(160))
+        }
     }
 
     /** The answer of the query engine, through the same request parsing and formatting as the controller. */
@@ -213,6 +229,10 @@ class LapisParityTest {
             "aggregated" to """{"nucleotideMutations":["${topMutation["mutation"].asText().dropLast(1)}."]}""",
             "aggregated" to """{"aminoAcidMutations":["${topAaMutation["mutation"].asText()}"]}""",
             "aggregated" to """{"nucleotideInsertions":["${topInsertion["insertion"].asText()}"]}""",
+            "aggregated" to
+                """{"nucleotideMutations":["${topMutation["mutation"].asText()}"],"geoLocCountry":"$country"}""",
+            "aggregated" to
+                """{"fields":["geoLocCountry"],"aminoAcidMutations":["${topAaMutation["mutation"].asText()}"]}""",
             "aggregated" to """{"unknownField":"x"}""",
             "details" to
                 """{"fields":["accessionVersion","$stringField","$dateField","$intField","$floatField","isRevocation"],"orderBy":["accessionVersion"],"limit":100}""",

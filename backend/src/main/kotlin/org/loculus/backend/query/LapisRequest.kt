@@ -43,8 +43,14 @@ class LapisRequest(val params: Map<String, List<Any?>>, private val data: Organi
         }
     }
 
-    /** the top-level equality filters, (field index, accepted values): the query starts from the most selective */
-    val indexed = mutableListOf<Pair<Int, Set<Any?>>>()
+    /**
+     * the rows that the top-level equality, mutation and insertion filters allow, each from an index: the query only
+     * tests the rows of the most selective one
+     */
+    val candidates = mutableListOf<() -> IntArray>()
+
+    var filtersNothing = false
+        private set
 
     val filter: (Row) -> Boolean = buildFilter()
 
@@ -59,17 +65,24 @@ class LapisRequest(val params: Map<String, List<Any?>>, private val data: Organi
             if (name in CONTROL_PARAMETERS) continue
             conditions += metadataCondition(name, rawValues)
         }
-        strings("nucleotideMutations").forEach { conditions += mutationCondition(it, data.nucleotide, true) }
-        strings("aminoAcidMutations").forEach { conditions += mutationCondition(it, data.aminoAcid, false) }
-        strings("nucleotideInsertions").forEach { conditions += insertionCondition(it, isNucleotide = true) }
-        strings("aminoAcidInsertions").forEach { conditions += insertionCondition(it, isNucleotide = false) }
+        val sequenceFilters =
+            strings("nucleotideMutations").map { Triple(it, true, mutationCondition(it, data.nucleotide, true)) } +
+                strings("aminoAcidMutations").map { Triple(it, false, mutationCondition(it, data.aminoAcid, false)) } +
+                strings("nucleotideInsertions").map { Triple(it, true, insertionCondition(it, true)) } +
+                strings("aminoAcidInsertions").map { Triple(it, false, insertionCondition(it, false)) }
+        for ((text, isNucleotide, test) in sequenceFilters) {
+            conditions += { row -> test(if (isNucleotide) row.nucleotide else row.aminoAcid) }
+            candidates += { data.rowsWhoseSequences(isNucleotide, text, test) }
+        }
         single("advancedQuery")?.let { conditions += AdvancedQueryParser(it, this).parse() }
+        filtersNothing = conditions.isEmpty()
         return { row -> conditions.all { it(row) } }
     }
 
     private fun metadataCondition(name: String, rawValues: List<Any?>): (Row) -> Boolean {
         schema.field(name)?.let { field ->
-            indexed += schema.index.getValue(name) to acceptedValues(field, rawValues)
+            val accepted = acceptedValues(field, rawValues)
+            candidates += { data.rowsWith(schema.index.getValue(name), accepted) }
             return equalsCondition(field, rawValues)
         }
         if (name.endsWith(".regex")) {
@@ -146,7 +159,7 @@ class LapisRequest(val params: Map<String, List<Any?>>, private val data: Organi
     }
 
     /** "C123T", "123T", "123" (any mutation), "123." (the reference symbol), with "segment:" for several sequences */
-    private fun mutationCondition(text: String, kind: SequenceKind, isNucleotide: Boolean): (Row) -> Boolean {
+    private fun mutationCondition(text: String, kind: SequenceKind, isNucleotide: Boolean): (Symbols) -> Boolean {
         val match = Regex("""^(?:(.+):)?([A-Za-z*\-.]?)(\d+)([A-Za-z*\-.]?)$""").find(text)
             ?: throw LapisException("Invalid mutation '$text'")
         val (prefix, _, positionText, toText) = match.destructured
@@ -157,8 +170,8 @@ class LapisRequest(val params: Map<String, List<Any?>>, private val data: Organi
             ?: throw LapisException("Position of mutation '$text' is outside the reference")
         val at = kind.offsets[sequence] + position
         val wanted = toText.uppercase().firstOrNull()
-        return { row ->
-            val symbol = (if (isNucleotide) row.nucleotide else row.aminoAcid).symbolAt(at, kind.missing)
+        return { symbols ->
+            val symbol = symbols.symbolAt(at, kind.missing)
             when (wanted) {
                 null -> symbol != null && symbol != kind.missing && !kind.couldBe(symbol, reference)
                 '.', reference -> symbol == null
@@ -168,7 +181,7 @@ class LapisRequest(val params: Map<String, List<Any?>>, private val data: Organi
     }
 
     /** "ins_123:ACG" or "ins_segment:123:ACG"; "?" in the symbols stands for any symbols */
-    private fun insertionCondition(text: String, isNucleotide: Boolean): (Row) -> Boolean {
+    private fun insertionCondition(text: String, isNucleotide: Boolean): (Symbols) -> Boolean {
         val match = Regex("""^ins_(?:(.+):)?(\d+):(.+)$""", RegexOption.IGNORE_CASE).find(text)
             ?: throw LapisException("Invalid insertion '$text'")
         val (prefix, position, symbols) = match.destructured
@@ -178,8 +191,8 @@ class LapisRequest(val params: Map<String, List<Any?>>, private val data: Organi
             symbols.split('?').joinToString(".*") { Regex.escape(it) }.replace("\\Q\\E", ""),
             RegexOption.IGNORE_CASE,
         )
-        return { row ->
-            (if (isNucleotide) row.nucleotide else row.aminoAcid).insertions.any { (s, insertion) ->
+        return { symbols ->
+            symbols.insertions.any { (s, insertion) ->
                 s == sequence && insertion.substringBefore(':') == position &&
                     pattern.matches(insertion.substringAfter(':'))
             }

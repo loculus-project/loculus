@@ -114,6 +114,24 @@ class OrganismData(
     private val accessionField = schema.index.getValue("accession")
     private val versionField = schema.index.getValue("version")
     private val indices = ConcurrentHashMap<Int, Map<Any?, IntArray>>()
+    private val sequenceMatches = ConcurrentHashMap<String, IntArray>()
+    private val rowsBySymbols = mapOf(true to { r: Row -> r.nucleotide }, false to { r: Row -> r.aminoAcid })
+        .mapValues { (_, symbols) ->
+            lazy { rows.indices.groupBy { symbols(rows[it]) }.mapValues { it.value.toIntArray() } }
+        }
+
+    /**
+     * positions in [rows] of the rows whose nucleotide (or amino acid) sequences pass [test]: tested once per distinct
+     * sequence set rather than once per row, and remembered under [key] until the data changes
+     */
+    fun rowsWhoseSequences(isNucleotide: Boolean, key: String, test: (Symbols) -> Boolean): IntArray {
+        if (sequenceMatches.size > 1000) sequenceMatches.clear()
+        return sequenceMatches.getOrPut("$isNucleotide $key") {
+            rowsBySymbols.getValue(isNucleotide).value.filterKeys(test).values.flatMap {
+                it.asList()
+            }.toIntArray().apply { sort() }
+        }
+    }
 
     /** positions in [rows] of the rows whose value of field [field] is one of [values]: from an index built on first use */
     fun rowsWith(field: Int, values: Set<Any?>): IntArray {

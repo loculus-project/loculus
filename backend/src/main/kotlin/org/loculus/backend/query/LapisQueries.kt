@@ -37,7 +37,8 @@ class LapisQueries(private val data: OrganismData) {
 
     /** the rows that match: only those with the most selective equality filter's values are tested */
     fun select(request: LapisRequest): List<Row> {
-        val candidates = request.indexed.map { (field, values) -> data.rowsWith(field, values) }.minByOrNull { it.size }
+        if (request.filtersNothing) return data.rows
+        val candidates = request.candidates.map { it() }.minByOrNull { it.size }
         return (candidates?.map { data.rows[it] } ?: data.rows).filter(request.filter)
     }
 
@@ -64,6 +65,13 @@ class LapisQueries(private val data: OrganismData) {
 
     fun aggregated(request: LapisRequest): Table {
         request.checkFields(request.fields)
+        if (request.fields.isEmpty()) {
+            return order(
+                listOf(mapOf("count" to select(request).size)),
+                request,
+                listOf("count"),
+            )
+        }
         val indices = request.fields.map { schema.index.getValue(it) }
         val counts = select(request).groupingBy { row -> indices.map { row.values[it] } }.eachCount()
         val result = counts.map { (key, count) ->
