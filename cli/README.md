@@ -87,11 +87,11 @@ pytest
 
 # Run linting
 uv run ruff check .
-uv run black --check .
+uv run ruff format --check .
 uv run mypy .
 
 # Format code
-uv run black .
+uv run ruff format .
 uv run ruff check . --fix
 
 # Integration tests (from the integration-tests directory)

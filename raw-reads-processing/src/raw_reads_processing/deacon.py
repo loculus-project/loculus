@@ -98,25 +98,19 @@ def median_read_length(
             f"{FALSE_POSITIVE_HINT}"
         )
         logger.error(message)
-        raise InvalidSubmission(
-            Annotation(fileNames=[file_name], message=message)
-        ) from error
+        raise InvalidSubmission(Annotation(fileNames=[file_name], message=message)) from error
     # readtools reads only the start of the file, so a stream that ends early
     # further in reaches us intact.
     except tuple(DECOMPRESSION_ERRORS) as error:
         reason = DECOMPRESSION_ERRORS.get(type(error), "could not be decompressed.")
         message = f"File '{file_name}' {reason} {FALSE_POSITIVE_HINT}"
         logger.error(message)
-        raise InvalidSubmission(
-            Annotation(fileNames=[file_name], message=message)
-        ) from error
+        raise InvalidSubmission(Annotation(fileNames=[file_name], message=message)) from error
     except ValueError as error:
         # Otherwise the submitter gets an "Internal error" that blames us for their file.
         message = f"Failed to parse file '{file_name}': {error} {FALSE_POSITIVE_HINT}"
         logger.error(message)
-        raise InvalidSubmission(
-            Annotation(fileNames=[file_name], message=message)
-        ) from error
+        raise InvalidSubmission(Annotation(fileNames=[file_name], message=message)) from error
     if not lengths:
         message = (
             f"Failed to determine median read length for file '{file_name}'. "
@@ -132,10 +126,7 @@ def _deacon_a_for_reads(file_name_to_path: dict[FileName, Path], config: Config)
     files to decide whether this is a short-read library.
     """
     observed_length = min(
-        [
-            median_read_length(path, file_name)
-            for file_name, path in file_name_to_path.items()
-        ],
+        [median_read_length(path, file_name) for file_name, path in file_name_to_path.items()],
         default=0.0,
     )
     return _deacon_a_for_length(observed_length, config)
@@ -165,9 +156,7 @@ def run_deacon_filter(
         deacon_a,
         config,
         timeout_seconds=(
-            config.deacon_filter_timeout_seconds
-            if timeout_seconds is None
-            else timeout_seconds
+            config.deacon_filter_timeout_seconds if timeout_seconds is None else timeout_seconds
         ),
     )
 
@@ -221,9 +210,7 @@ def _run_deacon_filter(
         logger.error(message + f" stdout: {error.stdout} stderr: {error.stderr}")
         raise ProcessingFailure(message) from error
     except (OSError, ValueError, TypeError) as error:
-        message = (
-            f"Could not complete Deacon screening for files '{','.join(file_names)}'."
-        )
+        message = f"Could not complete Deacon screening for files '{','.join(file_names)}'."
         logger.error("%s %s", message, error)
         raise ProcessingFailure(message) from error
 
@@ -235,9 +222,7 @@ def _deacon_timeout_message(file_names: list[FileName], config: Config) -> str:
     )
 
 
-def _remaining_deacon_time(
-    deadline: float, file_names: list[FileName], config: Config
-) -> float:
+def _remaining_deacon_time(deadline: float, file_names: list[FileName], config: Config) -> float:
     remaining = deadline - time.monotonic()
     if remaining <= 0:
         raise ProcessingFailure(_deacon_timeout_message(file_names, config))
@@ -314,17 +299,14 @@ def validate_bam_with_deacon(
 ) -> None:
     """Screen all batches and apply QC thresholds to their combined counts."""
     deadline = time.monotonic() + (
-        config.deacon_filter_timeout_seconds
-        if timeout_seconds is None
-        else timeout_seconds
+        config.deacon_filter_timeout_seconds if timeout_seconds is None else timeout_seconds
     )
     file_names = [prepared.original_file_name]
     if (
         not prepared.batches
         or prepared.read_count <= 0
         or any(
-            batch.read_count <= 0 or len(batch.paths) not in (1, 2)
-            for batch in prepared.batches
+            batch.read_count <= 0 or len(batch.paths) not in (1, 2) for batch in prepared.batches
         )
     ):
         raise ProcessingFailure(
@@ -340,9 +322,7 @@ def validate_bam_with_deacon(
         for path in batch.paths:
             _remaining_deacon_time(deadline, file_names, config)
             observed_lengths.append(
-                median_read_length(
-                    path, prepared.original_file_name, input_format="fasta"
-                )
+                median_read_length(path, prepared.original_file_name, input_format="fasta")
             )
     deacon_a = _deacon_a_for_length(min(observed_lengths), config)
     summaries = []

@@ -25,7 +25,9 @@ for line in Path(".github/mirror-images.txt").read_text().splitlines():
     repository = source.rsplit(":", 1)[0]
     mirror = name.rsplit(":", 1)[0]
     if repositories.setdefault(mirror, repository) != repository:
-        raise SystemExit(f"Conflicting upstreams for {mirror}: {repositories[mirror]}, {repository}")
+        raise SystemExit(
+            f"Conflicting upstreams for {mirror}: {repositories[mirror]}, {repository}"
+        )
     if name in images:
         raise SystemExit(f"Duplicate destination {name}: {images[name]}, {source}")
     images[name] = source
@@ -49,7 +51,9 @@ for name, source in images.items():
         inspect.append("--no-creds")
     result = subprocess.run(
         [*inspect, f"docker://{destination}"],
-        stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
     )
     if result.returncode == 0:
         print(f"Already mirrored: {destination}", flush=True)
@@ -58,8 +62,14 @@ for name, source in images.items():
             raise SystemExit(f"Cannot inspect {destination}:\n{result.stderr}")
         print(f"Mirror: {source} -> {destination}", flush=True)
         subprocess.run(
-            ["skopeo", "copy", "--all", "--preserve-digests", f"docker://{source}",
-             f"docker://{destination}"],
+            [
+                "skopeo",
+                "copy",
+                "--all",
+                "--preserve-digests",
+                f"docker://{source}",
+                f"docker://{destination}",
+            ],
             check=True,
         )
     elif name in references:

@@ -48,12 +48,12 @@ ACCEPTED_FORMATS = [FileFormat.FASTQ, FileFormat.BAM]
 PAIRED_END_SUBMISSION_HINT = (
     "Paired-end FASTQ files must be submitted as separate, de-interleaved files."
 )
-FASTQ_NUMBER_HINT = "We only allow 1 FASTQ file for single-end reads or 2 FASTQ files for paired-end reads."
-
-
-_DUPLICATE_READ_NAME_RE = re.compile(
-    r'Multiple \(\d+\) occurrences of read name "([^"]*)"'
+FASTQ_NUMBER_HINT = (
+    "We only allow 1 FASTQ file for single-end reads or 2 FASTQ files for paired-end reads."
 )
+
+
+_DUPLICATE_READ_NAME_RE = re.compile(r'Multiple \(\d+\) occurrences of read name "([^"]*)"')
 
 
 def _condense_duplicate_read_name_errors(details: str) -> str:
@@ -211,9 +211,7 @@ def validate_file_numbers(file_format: FileFormat, file_names: list[FileName]) -
 
 GZIP_MAGIC = b"\x1f\x8b"
 _BAM_MAGIC = b"BAM\x01"
-_BGZF_EOF_BLOCK = bytes.fromhex(
-    "1f8b08040000000000ff0600424302001b0003000000000000000000"
-)
+_BGZF_EOF_BLOCK = bytes.fromhex("1f8b08040000000000ff0600424302001b0003000000000000000000")
 
 
 def _is_gzip(path: Path) -> bool:
@@ -243,9 +241,7 @@ def _validate_bam_content(file_name: FileName, path: Path) -> None:
             )
         ) from error
     except OSError as error:
-        raise ProcessingFailure(
-            f"Could not read BAM file '{file_name}': {error}"
-        ) from error
+        raise ProcessingFailure(f"Could not read BAM file '{file_name}': {error}") from error
     if truncated:
         raise InvalidSubmission(
             error=Annotation(
@@ -258,9 +254,7 @@ def _validate_bam_content(file_name: FileName, path: Path) -> None:
         )
 
 
-def validate_compression(
-    file_name_to_path: dict[FileName, Path], file_format: FileFormat
-) -> None:
+def validate_compression(file_name_to_path: dict[FileName, Path], file_format: FileFormat) -> None:
     """Check FASTQ gzip compression or the BGZF-compressed BAM container."""
     if file_format == FileFormat.BAM:
         for file_name, path in file_name_to_path.items():

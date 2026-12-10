@@ -15,8 +15,12 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/taxonomy_service"]
 
-[tool.ruff.lint.per-file-ignores]
-"test/**" = ["S101"]
+[tool.ruff]
+extend = "../../ruff.toml"
+
+[tool.ruff.lint]
+# Ruff's default rules until the code passes the root rule set: https://github.com/loculus-project/loculus/issues/8011
+select = ["E4", "E7", "E9", "F"]
 
 [tool.pytest.ini_options]
 # Live logging - show INFO+ during execution

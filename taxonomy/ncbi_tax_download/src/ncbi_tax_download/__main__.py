@@ -16,7 +16,11 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
 
     parser.add_argument(
-        "-o", "--output_db", required=True, type=Path, help="Name to use for the output database"
+        "-o",
+        "--output_db",
+        required=True,
+        type=Path,
+        help="Name to use for the output database",
     )
 
     return parser.parse_args()

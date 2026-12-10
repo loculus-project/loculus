@@ -16,6 +16,7 @@ from loculus_client import JointInsdcAccession, LoculusAccession, SubmissionId
 # and their previous joint INSDC accessions (see compare_hashes.SequenceUpdateManager.revoke)
 ToRevoke = dict[SubmissionId, dict[LoculusAccession, JointInsdcAccession]]
 
+
 @dataclass
 class Config:
     organism: str

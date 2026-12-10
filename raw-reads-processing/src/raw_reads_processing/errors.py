@@ -3,9 +3,7 @@ import zlib
 
 from raw_reads_processing.datatypes import Annotation, sanitize_for_json
 
-FALSE_POSITIVE_HINT = (
-    "If you believe this file is valid, please contact the administrators."
-)
+FALSE_POSITIVE_HINT = "If you believe this file is valid, please contact the administrators."
 
 DECOMPRESSION_ERRORS = {
     gzip.BadGzipFile: "is named as gzip-compressed but is not a valid gzip file.",

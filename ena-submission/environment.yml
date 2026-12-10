@@ -26,7 +26,7 @@ dependencies:
   - xmltodict=1.0.4
   - biopython=1.88
   - pytz=2026.6
-  - ruff=0.17.6 # if changing update .pre-commit-config.yaml as well
+  - ruff=0.17.6 # keep all ruff pins in sync: git grep -n "keep all ruff pins in sync"
   - tenacity=9.2.1
   - types-pytz=2026.6.0.20261202
   - types-psycopg2=2.9.21.20261122

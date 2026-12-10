@@ -1,7 +1,6 @@
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    # Ruff version, keep in sync with ruff in ena-submission/environment.yml
-    rev: v0.17.6
+    rev: v0.17.6 # keep all ruff pins in sync: git grep -n "keep all ruff pins in sync"
     hooks:
       # Run the linter and fix issues.
       - id: ruff-check
@@ -11,9 +10,8 @@ repos:
       - id: ruff-check
         args: [--fix-only]
         files: ^preprocessing/nextclade/
-      # Run the formatter.
+      # Run the formatter on all Python, as the python-format workflow does.
       - id: ruff-format
-        files: ^ena-submission/|^preprocessing/nextclade/
   - repo: local
     hooks:
       - id: prettier-values-schema

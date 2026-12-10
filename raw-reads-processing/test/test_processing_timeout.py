@@ -48,10 +48,7 @@ def test_stages_share_one_processing_budget(client, monkeypatch, extension, expi
 
     assert response.status_code == (500 if expire else 200)
     if expire:
-        assert (
-            response.json()["detail"]
-            == "Raw-read processing timed out after 20 seconds."
-        )
+        assert response.json()["detail"] == "Raw-read processing timed out after 20 seconds."
 
 
 def test_deacon_receives_remaining_budget_after_sampling(client, monkeypatch, tmp_path):

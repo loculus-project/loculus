@@ -15,7 +15,8 @@ silo-import = "silo_import.__main__:main"
 
 [project.optional-dependencies]
 test = ["pytest", "mypy",
-    "ruff==0.17.6",]
+    "ruff==0.17.6", # keep all ruff pins in sync: git grep -n "keep all ruff pins in sync"
+]
 
 [build-system]
 requires = ["hatchling"]

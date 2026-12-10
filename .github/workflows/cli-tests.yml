@@ -45,8 +45,8 @@ jobs:
       - name: Install dependencies and package
         run: uv sync --all-extras
         working-directory: cli
-      - name: Check black formatting
-        run: uv run black --check .
+      - name: Check ruff formatting
+        run: uv run ruff format --check .
         working-directory: cli
       - name: Check ruff linting
         run: uv run ruff check .

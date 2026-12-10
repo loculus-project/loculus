@@ -1,0 +1,32 @@
+name: python-format
+on:
+  pull_request:
+    paths:
+      - "**/*.py"
+      - "**/pyproject.toml"
+      - "**/ruff.toml"
+      - ".pre-commit-config.yaml"
+      - ".github/workflows/python-format.yml"
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}-python-format
+  cancel-in-progress: true
+jobs:
+  check-format:
+    name: Check Python formatting (whole repo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+      # Runs the ruff-format hook from .pre-commit-config.yaml, so CI uses the hook's
+      # ruff version. Each file is checked against its nearest ruff config.
+      - name: Run ruff format check
+        run: uvx pre-commit@4.7.0 run ruff-format --all-files --show-diff-on-failure
