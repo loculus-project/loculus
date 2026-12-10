@@ -89,7 +89,6 @@ export type SeqSetIdAndVersion = z.infer<typeof seqSetIdAndVersion>;
 
 const seqSetRecordInput = z.object({
     accession: z.string(),
-    type: z.string(),
     isFocal: z.boolean(),
 });
 
@@ -108,5 +107,5 @@ export const updateSeqSetRequest = z.object({
 });
 export type UpdateSeqSetRequest = z.infer<typeof updateSeqSetRequest>;
 
-export const validateSeqSetRecordsRequest = z.array(seqSetRecordInput.partial({ accession: true, type: true }));
+export const validateSeqSetRecordsRequest = z.array(seqSetRecordInput.partial({ accession: true }));
 export type ValidateSeqSetRecordsRequest = z.infer<typeof validateSeqSetRecordsRequest>;
