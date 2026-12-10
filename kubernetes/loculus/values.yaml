@@ -2832,7 +2832,7 @@ images:
     pullPolicy: Always
   lapis:
     repository: "ghcr.io/genspectrum/lapis"
-    tag: "0.9.3@sha256:92e83b49dc09b13638c5176c50a0b31765c7caaa549a75e4d8289425527a3a4a"
+    tag: "main@sha256:e27a5e9a3fd72270d5eac2795029006f94b3814625dab3be7b902ef042f06e9c"
     pullPolicy: Always
   website:
     repository: "ghcr.io/loculus-project/website"
