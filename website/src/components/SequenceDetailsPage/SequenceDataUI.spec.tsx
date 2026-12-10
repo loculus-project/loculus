@@ -110,7 +110,22 @@ const sequenceCitations: SequenceCitation[] = [
     },
 ];
 
-function renderSequenceDataUI(sequenceDataToRender: SequenceData, accessionVersion: string) {
+const alignmentTableData: TableDataEntry[] = [
+    ...tableData,
+    {
+        label: 'Total SNPs',
+        name: 'totalSnps',
+        value: 3,
+        header: 'Alignment and QC metrics',
+        type: { kind: 'metadata', metadataType: 'int' },
+    },
+];
+
+function renderSequenceDataUI(
+    sequenceDataToRender: SequenceData,
+    accessionVersion: string,
+    referenceGenomesInfoToRender: ReferenceGenomesInfo = referenceGenomesInfo,
+) {
     return render(
         <SequenceDataUI
             sequenceData={sequenceDataToRender}
@@ -121,7 +136,7 @@ function renderSequenceDataUI(sequenceDataToRender: SequenceData, accessionVersi
             myGroups={testGroups}
             accessToken={testAccessToken}
             sequenceFlaggingConfig={sequenceFlaggingConfig}
-            referenceGenomesInfo={referenceGenomesInfo}
+            referenceGenomesInfo={referenceGenomesInfoToRender}
             sequenceCitations={sequenceCitations}
         />,
     );
@@ -168,5 +183,46 @@ describe('SequenceDataUI', () => {
     test('shows no issue reporting link on revocation versions', () => {
         renderSequenceDataUI(revocationSequenceData, `${ACCESSION}.2`);
         expect(screen.queryByRole('link', { name: 'Create GitHub issue' })).not.toBeInTheDocument();
+    });
+
+    test('shows the Nextclade dataset used for alignment', () => {
+        renderSequenceDataUI(
+            {
+                ...sequenceData,
+                tableData: alignmentTableData,
+                nextcladeDatasets: [
+                    { segment: 'main', name: 'nextstrain/mpox', tag: '2025-01-01', server: 'https://example.com' },
+                ],
+            },
+            `${ACCESSION}.1`,
+        );
+        expect(screen.getByRole('link', { name: 'nextstrain/mpox (2025-01-01)' })).toHaveAttribute(
+            'href',
+            'https://clades.nextstrain.org/?dataset-server=https%3A%2F%2Fexample.com&dataset-name=nextstrain%2Fmpox&dataset-tag=2025-01-01',
+        );
+    });
+
+    test('lists the Nextclade datasets of multiple segments', () => {
+        const segment = { ref: { lapisName: '', insdcAccessionFull: null, genes: [], displayName: '' } };
+        renderSequenceDataUI(
+            {
+                ...sequenceData,
+                tableData: alignmentTableData,
+                nextcladeDatasets: [
+                    { segment: 'a', name: 'dsA', tag: 'tagA' },
+                    { segment: 'b', name: 'dsB' },
+                    { segment: 'c', name: 'dsC' },
+                ],
+            },
+            `${ACCESSION}.1`,
+            {
+                ...referenceGenomesInfo,
+                segmentReferenceGenomes: { a: segment, b: segment, c: segment },
+                isMultiSegmented: true,
+            },
+        );
+        expect(screen.getByText(/Metrics obtained using/)).toHaveTextContent(
+            'Metrics obtained using the following Nextclade datasets: Segment a – dsA (tagA), Segment b – dsB & Segment c – dsC',
+        );
     });
 });
