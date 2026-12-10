@@ -12,7 +12,10 @@ import org.loculus.backend.api.v0.groups.GroupManagementControllerClient
 import org.loculus.backend.api.v0.groups.NEW_GROUP
 import org.loculus.backend.api.v0.submission.SubmissionControllerClient
 import org.loculus.backend.api.v0.submission.SubmissionConvenienceClient
+import org.loculus.backend.config.BackendConfig
+import org.loculus.backend.model.ReleasedDataModel
 import org.loculus.backend.service.KeycloakAdapter
+import org.loculus.backend.service.submission.CompressionService
 import org.loculus.backend.testutil.DEFAULT_ORGANISM
 import org.loculus.backend.testutil.EndpointTest
 import org.loculus.backend.testutil.expectNdjsonAndGetContent
@@ -25,10 +28,12 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
+private const val CONFIG = "src/test/resources/query_engine_config.json"
+
 @EndpointTest(
     properties = [
         "loculus.query-engine.enabled=true",
-        "loculus.query-engine.config-path=src/test/resources/query_engine_config.json",
+        "loculus.query-engine.config-path=$CONFIG",
         "loculus.query-engine.refresh-interval-ms=3600000",
     ],
 )
@@ -38,6 +43,9 @@ class QueryEngineEndpointTest(
     @Autowired private val convenienceClient: SubmissionConvenienceClient,
     @Autowired private val submissionControllerClient: SubmissionControllerClient,
     @Autowired private val groupClient: GroupManagementControllerClient,
+    @Autowired private val releasedDataModel: ReleasedDataModel,
+    @Autowired private val compressionService: CompressionService,
+    @Autowired private val backendConfig: BackendConfig,
 ) {
     @MockkBean
     lateinit var keycloakAdapter: KeycloakAdapter
@@ -53,10 +61,9 @@ class QueryEngineEndpointTest(
     }
 
     @Test
-    fun `GIVEN releases, revisions, revocations, a group rename THEN follows them without full reloads`() {
+    fun `GIVEN releases, revisions, revocations and a group rename THEN the engine follows them`() {
         engine.refresh()
         assertThat(details(), `is`(emptyList()))
-        val reloads = engine.fullReloads
 
         val released = convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease()
         engine.refresh()
@@ -75,7 +82,20 @@ class QueryEngineEndpointTest(
         assertThat(details(), `is`(releasedMetadata()))
         assertThat(details().map { it["groupName"] }.toSet(), `is`(setOf("renamed group")))
 
-        assertThat(engine.fullReloads, `is`(reloads))
+        // a second replica gets the same rows from what the first one projected, without projecting anything itself
+        val replica =
+            QueryEngineService(releasedDataModel, compressionService, backendConfig, jacksonObjectMapper, CONFIG)
+        replica.refresh()
+        val replicaRows = LapisQueries(replica.data(DEFAULT_ORGANISM)).details(
+            LapisRequest(
+                mapOf("fields" to fields, "orderBy" to listOf("accessionVersion")),
+                replica.data(DEFAULT_ORGANISM),
+            ),
+        ).rows.toList()
+        assertThat(
+            jacksonObjectMapper.writeValueAsString(replicaRows),
+            `is`(jacksonObjectMapper.writeValueAsString(details().map { it.values.toList() })),
+        )
     }
 
     @Test

@@ -47,7 +47,8 @@ class LapisParityTest {
         val builder = RowBuilder(schema)
         val loadStart = System.currentTimeMillis()
         val released = LinkedHashMap<String, ReleasedData>()
-        // the sequence requests use the first 40 rows: only their sequences are kept
+        // the sequence requests use the first 40 rows: only their sequences are kept. Rows go through their stored
+        // JSON form, as replicas read them from query_accessions
         val rows = ZstdInputStream(
             File(dir, "$organism.ndjson.zst").inputStream(),
         ).bufferedReader().lineSequence().mapIndexed {
@@ -61,7 +62,7 @@ class LapisParityTest {
                     released[r.metadata["accessionVersion"]!!.asText()] = r
                 }
             }
-        }.map(builder::build).toList()
+        }.map(builder::build).map { builder.fromJson(mapper.valueToTree(it.toJson(schema))) }.toList()
         val lineages = schema.fields.filter { it.lineageIndex != null }.associate { field ->
             field.name to LineageIndex(mapper.readValue(get("$organism/sample/lineageDefinition/${field.name}")))
         }

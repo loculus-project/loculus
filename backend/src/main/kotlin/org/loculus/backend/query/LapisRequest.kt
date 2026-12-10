@@ -14,7 +14,7 @@ private val CONTROL_PARAMETERS = setOf(
  * A LAPIS request: the parameters of a GET query string or form, or of a JSON body, each as a list of values
  * (repeated parameters, or the elements of a JSON array). A single JSON null is kept as null.
  */
-class LapisRequest(private val params: Map<String, List<Any?>>, private val data: OrganismData) {
+class LapisRequest(val params: Map<String, List<Any?>>, private val data: OrganismData) {
     private val schema = data.schema
 
     /** list parameters; in a query string they may also be comma-separated */
@@ -43,6 +43,9 @@ class LapisRequest(private val params: Map<String, List<Any?>>, private val data
         }
     }
 
+    /** the top-level equality filters, (field index, accepted values): the query starts from the most selective */
+    val indexed = mutableListOf<Pair<Int, Set<Any?>>>()
+
     val filter: (Row) -> Boolean = buildFilter()
 
     fun fieldOf(name: String) = schema.field(name)
@@ -65,7 +68,10 @@ class LapisRequest(private val params: Map<String, List<Any?>>, private val data
     }
 
     private fun metadataCondition(name: String, rawValues: List<Any?>): (Row) -> Boolean {
-        schema.field(name)?.let { field -> return equalsCondition(field, rawValues) }
+        schema.field(name)?.let { field ->
+            indexed += schema.index.getValue(name) to acceptedValues(field, rawValues)
+            return equalsCondition(field, rawValues)
+        }
         if (name.endsWith(".regex")) {
             val field = schema.field(name.removeSuffix(".regex")) ?: throw LapisException("Unknown field: '$name'")
             return regexCondition(field, rawValues.single().toString())
@@ -86,8 +92,14 @@ class LapisRequest(private val params: Map<String, List<Any?>>, private val data
 
     fun equalsCondition(field: Field, rawValues: List<Any?>): (Row) -> Boolean {
         val i = schema.index.getValue(field.name)
+        val accepted = acceptedValues(field, rawValues)
+        return { row -> row.values[i] in accepted }
+    }
+
+    /** the values that match: lineage filters with `*` include the sublineages */
+    private fun acceptedValues(field: Field, rawValues: List<Any?>): Set<Any?> {
         val lineage = data.lineages[field.name]
-        val accepted = rawValues.flatMap { raw ->
+        return rawValues.flatMap { raw ->
             val text = raw?.toString()
             when {
                 raw == null -> listOf(null)
@@ -96,7 +108,6 @@ class LapisRequest(private val params: Map<String, List<Any?>>, private val data
                 else -> listOf(parse(field, raw))
             }
         }.toSet()
-        return { row -> row.values[i] in accepted }
     }
 
     fun regexCondition(field: Field, pattern: String): (Row) -> Boolean {

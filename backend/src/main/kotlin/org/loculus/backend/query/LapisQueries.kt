@@ -35,7 +35,11 @@ class Table(val header: List<String>, val rows: Sequence<List<Any?>>)
 class LapisQueries(private val data: OrganismData) {
     private val schema = data.schema
 
-    fun select(request: LapisRequest): List<Row> = data.rows.filter(request.filter)
+    /** the rows that match: only those with the most selective equality filter's values are tested */
+    fun select(request: LapisRequest): List<Row> {
+        val candidates = request.indexed.map { (field, values) -> data.rowsWith(field, values) }.minByOrNull { it.size }
+        return (candidates?.map { data.rows[it] } ?: data.rows).filter(request.filter)
+    }
 
     /** selected rows in the requested order, with offset and limit applied */
     fun page(request: LapisRequest): List<Row> {

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestMethod
 import org.springframework.web.bind.annotation.RestController
+import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.util.UUID
 import java.util.zip.GZIPOutputStream
@@ -21,6 +22,8 @@ import java.util.zip.GZIPOutputStream
  * The LAPIS API as the Loculus website uses it, answered from [QueryEngineService]'s in-memory data:
  * `/{organism}/lapis/sample/{endpoint}` for GET (query string) and POST (JSON or form).
  */
+private const val MAX_CACHED_BYTES = 256 * 1024
+
 @Hidden
 @RestController
 @ConditionalOnProperty("loculus.query-engine.enabled", havingValue = "true")
@@ -135,10 +138,26 @@ class LapisController(private val engine: QueryEngineService, private val object
         query: (LapisQueries, LapisRequest) -> Table,
     ) {
         val (data, lapisRequest) = parse(organism, request)
-        val table = query(LapisQueries(data), lapisRequest)
         val format = lapisRequest.dataFormat ?: "JSON"
         if (format !in setOf("JSON", "CSV", "TSV")) throw LapisException("Unknown data format '$format'")
-        write(response, lapisRequest, data, format) { out -> writeTable(table, format, info(data), objectMapper, out) }
+        val answer = { out: OutputStream ->
+            writeTable(query(LapisQueries(data), lapisRequest), format, info(data), objectMapper, out)
+        }
+        // small answers are cached until the data changes; downloads and long lists are streamed
+        val cacheable = !lapisRequest.downloadAsFile && lapisRequest.compression == null &&
+            (!request.requestURI.endsWith("/details") || (lapisRequest.limit ?: Int.MAX_VALUE) <= 1000)
+        if (!cacheable) return write(response, lapisRequest, data, format, answer)
+        val key = "${request.requestURI} ${objectMapper.writeValueAsString(lapisRequest.params.toSortedMap())}"
+        val body = synchronized(cache) { cache[key] }?.takeIf { it.first === data }?.second
+            ?: ByteArrayOutputStream().also(answer).toByteArray().also { bytes ->
+                if (bytes.size <= MAX_CACHED_BYTES) synchronized(cache) { cache[key] = data to bytes }
+            }
+        write(response, lapisRequest, data, format) { it.write(body) }
+    }
+
+    private val cache = object : LinkedHashMap<String, Pair<OrganismData, ByteArray>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<OrganismData, ByteArray>>) =
+            size > 1000
     }
 
     private fun sequences(

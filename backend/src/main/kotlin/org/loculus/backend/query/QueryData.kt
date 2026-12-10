@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode
 import org.loculus.backend.config.ReferenceGenome
 import org.loculus.backend.types.Insertion
 import org.loculus.backend.types.ReleasedData
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The query engine keeps the released data of each organism in memory, in the form LAPIS answers questions
@@ -47,7 +48,15 @@ class SequenceKind(val references: List<String>, val missing: Char, val names: L
 }
 
 /** One released sequence entry: its metadata values in field order, and what its sequences hold. */
-class Row(val values: Array<Any?>, val nucleotide: Symbols, val aminoAcid: Symbols)
+class Row(val values: Array<Any?>, val nucleotide: Symbols, val aminoAcid: Symbols) {
+    /** as stored in query_accessions, read back by [RowBuilder.fromJson] */
+    fun toJson(schema: QuerySchema) = mapOf(
+        "values" to
+            schema.fields.indices.filter { values[it] != null }.associate { schema.fields[it].name to values[it] },
+        "nucleotide" to nucleotide.toJson(),
+        "aminoAcid" to aminoAcid.toJson(),
+    )
+}
 
 /**
  * Positions are numbered across all sequences of a kind ([SequenceKind.offsets]). [mutations] holds a sorted code
@@ -68,6 +77,12 @@ class Symbols(val mutations: IntArray, val missing: IntArray, val insertions: Li
         missing.contentEquals(other.missing) && insertions == other.insertions
 
     override fun hashCode() = 31 * mutations.contentHashCode() + missing.contentHashCode()
+
+    fun toJson() = mapOf(
+        "mutations" to mutations,
+        "missing" to missing,
+        "insertions" to insertions.map { listOf(it.first, it.second) },
+    )
 }
 
 /** every symbol that can be stored: nucleotides, amino acids and the ambiguity codes of both */
@@ -98,6 +113,15 @@ class OrganismData(
         SequenceKind(schema.referenceGenome.genes.map { it.sequence }, 'X', schema.geneNames, "ACDEFGHIKLMNPQRSTVWY*-")
     private val accessionField = schema.index.getValue("accession")
     private val versionField = schema.index.getValue("version")
+    private val indices = ConcurrentHashMap<Int, Map<Any?, IntArray>>()
+
+    /** positions in [rows] of the rows whose value of field [field] is one of [values]: from an index built on first use */
+    fun rowsWith(field: Int, values: Set<Any?>): IntArray {
+        val index = indices.getOrPut(field) {
+            rows.indices.groupBy { rows[it].values[field] }.mapValues { it.value.toIntArray() }
+        }
+        return values.flatMap { index[it]?.asList().orEmpty() }.toIntArray().apply { sort() }
+    }
 
     // the order of a full load: by accession, then version
     private val order = compareBy<Row>({ it.values[accessionField] as String }, { it.values[versionField] as Long })
@@ -131,6 +155,20 @@ class RowBuilder(private val schema: QuerySchema) {
 
     @Suppress("UNCHECKED_CAST")
     private fun <T : Any> share(value: T): T = shared.getOrPut(value) { value } as T
+
+    fun fromJson(json: JsonNode) = Row(
+        values = Array(schema.fields.size) { i -> value(json["values"][schema.fields[i].name], schema.fields[i].type) },
+        nucleotide = symbolsFromJson(json["nucleotide"]),
+        aminoAcid = symbolsFromJson(json["aminoAcid"]),
+    )
+
+    private fun symbolsFromJson(json: JsonNode) = share(
+        Symbols(
+            json["mutations"].map { it.asInt() }.toIntArray(),
+            json["missing"].map { it.asInt() }.toIntArray(),
+            json["insertions"].map { it[0].asInt() to share(it[1].asText()) },
+        ),
+    )
 
     fun build(data: ReleasedData) = Row(
         values = Array(schema.fields.size) { i -> value(data.metadata[schema.fields[i].name], schema.fields[i].type) },

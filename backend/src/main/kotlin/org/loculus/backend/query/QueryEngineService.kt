@@ -3,7 +3,9 @@ package org.loculus.backend.query
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
 import mu.KotlinLogging
+import org.jetbrains.exposed.v1.core.LongColumnType
 import org.jetbrains.exposed.v1.core.TextColumnType
+import org.jetbrains.exposed.v1.core.statements.StatementType
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.loculus.backend.config.BackendConfig
@@ -23,7 +25,6 @@ import java.net.http.HttpResponse
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.util.concurrent.ConcurrentHashMap
 
 private val log = KotlinLogging.logger { }
 
@@ -50,23 +51,21 @@ data class OrganismQueryConfig(
 
 private class OrganismState(val config: OrganismQueryConfig, val schema: QuerySchema) {
     @Volatile var data: OrganismData? = null
-    var watermark: String? = null
-    var loadedAt = 0L
-    var loadedOn: LocalDate? = null
+    var lastSeq = -1L
     var retryAfter = 0L
 }
 
 /**
- * Keeps the released data of every organism in memory and up to date. Triggers (migration V1.42) append every
- * accession whose released data may have changed to `released_data_changes`, with the id of the writing
- * transaction. Each backend replica reads the accessions written since its last look and reloads just those.
+ * Keeps the released data of every organism in memory and up to date, in two steps.
  *
- * "Since its last look" is a watermark: the oldest transaction still running when it last looked. Everything
- * committed before that is in its data; anything from a later transaction is read again, which is harmless.
+ * Projecting, once for all replicas: triggers (migration V1.42) put every accession whose released data may have
+ * changed into `released_data_changes`. Whichever replica gets the organism's lock first takes a batch of them, computes
+ * their rows (with the same code as get-released-data) and writes them to `query_accessions`, with a new `seq` if they
+ * changed. Once a day it puts every accession of the organism into the queue: that catches anything the triggers cannot
+ * see, like data use terms that lapse by date. A different config (fields, references) starts the projection again.
  *
- * A full reload runs at startup, once a day (data use terms lapse by date, without a write), every
- * [fullReloadMinutes] (6 hours by default) as a safety net, and when a change is too large or brings an unknown
- * lineage. Each costs about what one get-released-data request does.
+ * Following, on every replica: read the accessions with a `seq` above the last one seen and replace their rows. At
+ * startup that is all of them. Writers of an organism hold its lock until they commit, so `seq` is in commit order.
  */
 @Service
 @ConditionalOnProperty("loculus.query-engine.enabled", havingValue = "true")
@@ -76,7 +75,6 @@ class QueryEngineService(
     private val backendConfig: BackendConfig,
     private val objectMapper: ObjectMapper,
     @Value("\${loculus.query-engine.config-path}") configPath: String,
-    @Value("\${loculus.query-engine.full-reload-minutes:360}") private val fullReloadMinutes: Long,
 ) {
     private val states: Map<String, OrganismState> =
         objectMapper.readValue<Map<String, OrganismQueryConfig>>(File(configPath)).mapValues { (organism, config) ->
@@ -86,13 +84,12 @@ class QueryEngineService(
             )
         }
     private val httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build()
-    private var lastPrune = 0L
 
-    /** number of full reloads so far, for tests */
-    var fullReloads = 0
-
-    /** makes the next [refresh] reload everything, e.g. after tables were truncated (which fires no triggers) */
-    fun forceFullReload() = states.values.forEach { it.loadedAt = 0 }
+    /** makes the next [refresh] read everything again, e.g. after tables were truncated (which fires no triggers) */
+    fun forceFullReload() = states.values.forEach {
+        it.data = null
+        it.lastSeq = -1
+    }
 
     fun data(organism: String): OrganismData = states[organism]?.data
         ?: throw LapisException(
@@ -107,74 +104,145 @@ class QueryEngineService(
         )
 
     @Synchronized
-    @Scheduled(fixedDelayString = "\${loculus.query-engine.refresh-interval-ms:2000}")
+    @Scheduled(fixedDelayString = "\${loculus.query-engine.refresh-interval-ms:1000}")
     fun refresh() {
         for ((organism, state) in states) {
             if (System.currentTimeMillis() < state.retryAfter) continue
             try {
-                val dueForFullReload = state.data == null ||
-                    state.loadedOn != LocalDate.now(ZoneOffset.UTC) ||
-                    System.currentTimeMillis() - state.loadedAt > fullReloadMinutes * 60_000
-                if (dueForFullReload || !applyChanges(organism, state)) fullReload(organism, state)
+                project(organism, state)
+                follow(organism, state)
             } catch (e: Exception) {
-                // keeps the data it has; a failed full reload (e.g. a lineage service down) is retried in a minute
+                // keeps the data it has; retried in a minute (e.g. a lineage service down)
                 log.error(e) { "Query engine: refreshing $organism failed: $e" }
                 state.retryAfter = System.currentTimeMillis() + 60_000
             }
         }
-        if (System.currentTimeMillis() - lastPrune > 3_600_000) {
-            transaction { exec("delete from released_data_changes where created_at < now() - interval '1 day'") }
-            lastPrune = System.currentTimeMillis()
-        }
     }
 
-    private fun fullReload(organism: String, state: OrganismState) {
-        val started = System.currentTimeMillis()
-        val (watermark, rows) = transaction {
-            val watermark = currentWatermark()
-            val builder = RowBuilder(state.schema)
-            watermark to releasedDataModel.getReleasedData(Organism(organism)).map(builder::build).toList()
-        }
-        state.data = OrganismData(state.schema, rows, System.currentTimeMillis() / 1000, loadLineages(state, rows))
-        state.watermark = watermark
-        state.loadedAt = started
-        state.loadedOn = LocalDate.now(ZoneOffset.UTC)
-        fullReloads++
-        log.info { "Query engine: loaded ${rows.size} rows of $organism in ${System.currentTimeMillis() - started} ms" }
-    }
-
-    /** @return false if the changes need a full reload instead */
-    private fun applyChanges(organism: String, state: OrganismState): Boolean = transaction {
-        val data = state.data!!
-        val watermark = currentWatermark()
-        val accessions = mutableSetOf<String>()
-        exec(
-            "select distinct accession from released_data_changes where organism = ? and xid >= ?::xid8",
-            listOf(TextColumnType() to organism, TextColumnType() to state.watermark),
-        ) { rs -> while (rs.next()) accessions += rs.getString(1) }
-        if (accessions.isEmpty()) {
-            state.watermark = watermark
-            return@transaction true
-        }
-        if (accessions.size > MAX_INCREMENTAL_ACCESSIONS) return@transaction false
-        val builder = RowBuilder(state.schema)
-        val rows = releasedDataModel.getReleasedData(Organism(organism), accessions).map(builder::build).toList()
-        val unknownLineage = data.lineages.any { (field, index) ->
-            val i = state.schema.index.getValue(field)
-            rows.any { row -> (row.values[i] as String?)?.let { index.resolve(it) !in index.definition } == true }
-        }
-        if (unknownLineage) return@transaction false
-        state.data = data.replaceAccessions(accessions, rows, System.currentTimeMillis() / 1000)
-        state.watermark = watermark
-        log.info { "Query engine: reloaded ${accessions.size} accessions (${rows.size} rows) of $organism" }
-        true
-    }
-
-    private fun currentWatermark(): String =
-        TransactionManager.current().exec("select pg_snapshot_xmin(pg_current_snapshot())::text") { rs ->
-            rs.next()
-            rs.getString(1)
+    private fun project(organism: String, state: OrganismState) = transaction {
+        val text = TextColumnType()
+        val locked =
+            exec(
+                "select pg_try_advisory_xact_lock(hashtext('query-projector-' || ?))",
+                listOf(text to organism),
+            ) { rs ->
+                rs.next() && rs.getBoolean(1)
+            }
+        if (locked != true) return@transaction
+        val configHash = listOf(
+            state.schema.fields,
+            state.schema.referenceGenome.nucleotideSequences,
+            state.schema.referenceGenome.genes,
+            FORMAT,
+        )
+            .hashCode().toString()
+        val (storedHash, sweptOn) = exec(
+            "select config_hash, swept_on::text from query_state where organism = ?",
+            listOf(text to organism),
+        ) { rs ->
+            if (rs.next()) rs.getString(1) to rs.getString(2) else null to null
         }!!
+        if (storedHash != configHash) {
+            exec("delete from query_accessions where organism = ?", listOf(text to organism))
+            exec(
+                "insert into query_state values (?, ?, null) on conflict (organism) do update set config_hash = excluded.config_hash, swept_on = null",
+                listOf(text to organism, text to configHash),
+            )
+        }
+        val today = LocalDate.now(ZoneOffset.UTC).toString()
+        if (storedHash != configHash || sweptOn != today) {
+            exec(
+                "insert into released_data_changes " +
+                    "select organism, accession from sequence_entries where organism = ? and released_at is not null " +
+                    "union select organism, accession from query_accessions where organism = ? and rows <> '[]' " +
+                    "on conflict do nothing",
+                listOf(text to organism, text to organism),
+            )
+            exec(
+                "update query_state set swept_on = ?::date where organism = ?",
+                listOf(text to today, text to organism),
+            )
+        }
+        val accessions = mutableListOf<String>()
+        exec(
+            "delete from released_data_changes where ctid = any(array(select ctid from released_data_changes " +
+                "where organism = ? limit $PROJECTOR_BATCH)) returning accession",
+            listOf(text to organism),
+            explicitStatementType = StatementType.SELECT, // it returns the claimed accessions
+        ) { rs -> while (rs.next()) accessions += rs.getString(1) }
+        if (accessions.isEmpty()) return@transaction
+        val builder = RowBuilder(state.schema)
+        val accessionField = state.schema.index.getValue("accession")
+        val rows = releasedDataModel.getReleasedData(Organism(organism), accessions).map(builder::build)
+            .groupBy { it.values[accessionField] as String }
+        val connection = TransactionManager.current().connection.connection as java.sql.Connection
+        connection.prepareStatement(
+            "insert into query_accessions values (?, ?, nextval('query_seq'), ?::jsonb) " +
+                "on conflict (organism, accession) do update set seq = excluded.seq, rows = excluded.rows " +
+                "where query_accessions.rows is distinct from excluded.rows",
+        ).use { insert ->
+            for (accession in accessions) {
+                insert.setString(1, organism)
+                insert.setString(2, accession)
+                insert.setString(
+                    3,
+                    objectMapper.writeValueAsString(
+                        rows[accession].orEmpty().map {
+                            it.toJson(state.schema)
+                        },
+                    ),
+                )
+                insert.addBatch()
+            }
+            insert.executeBatch()
+        }
+        log.info { "Query engine: projected ${accessions.size} accessions of $organism" }
+    }
+
+    private fun follow(organism: String, state: OrganismState) {
+        val builder = RowBuilder(state.schema)
+        val changed = mutableMapOf<String, List<Row>>()
+        transaction {
+            exec(
+                "select accession, seq, rows::text from query_accessions where organism = ? and seq > ? order by seq",
+                listOf(TextColumnType() to organism, LongColumnType() to state.lastSeq),
+            ) { rs ->
+                while (rs.next()) {
+                    changed[rs.getString(1)] = objectMapper.readTree(rs.getString(3)).map(builder::fromJson)
+                    state.lastSeq = rs.getLong(2)
+                }
+            }
+        }
+        val data = state.data
+        if (changed.isEmpty() && data != null) return
+        val version = System.currentTimeMillis() / 1000
+        val updated = (data ?: OrganismData(state.schema, emptyList(), version))
+            .replaceAccessions(changed.keys, changed.values.flatten(), version)
+        val pipelineVersion = { d: OrganismData? ->
+            state.schema.index["pipelineVersion"]?.let { i ->
+                d?.rows?.maxOfOrNull {
+                    it.values[i] as Long?
+                        ?: 0
+                }
+            }
+        }
+        val unknownLineage = updated.lineages.any { (field, index) ->
+            val i = state.schema.index.getValue(field)
+            changed.values.flatten().any { row ->
+                (row.values[i] as String?)?.let {
+                    index.resolve(it) !in
+                        index.definition
+                } ==
+                    true
+            }
+        }
+        state.data = if (data == null || unknownLineage || pipelineVersion(data) != pipelineVersion(updated)) {
+            OrganismData(state.schema, updated.rows, version, loadLineages(state, updated.rows))
+        } else {
+            updated
+        }
+        log.info { "Query engine: ${changed.size} accessions of $organism changed, ${state.data!!.rows.size} rows" }
+    }
 
     /** the lineage index of every lineage field, by field name */
     private fun loadLineages(state: OrganismState, rows: List<Row>): Map<String, LineageIndex> {
@@ -261,7 +329,10 @@ class QueryEngineService(
         }
 
     companion object {
-        const val MAX_INCREMENTAL_ACCESSIONS = 10_000
+        const val PROJECTOR_BATCH = 2000
         const val SEQUENCE_BATCH = 500
+
+        /** the version of the stored row format: a change projects everything again */
+        const val FORMAT = 1
     }
 }
