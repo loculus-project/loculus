@@ -311,6 +311,7 @@ export function backendApi(backendUrl: string, accessToken?: string) {
                 responseSchema: seqSetIdAndVersion,
             }),
 
+        /** Succeeds with an empty body if the records are valid, fails with a problem detail otherwise */
         validateSeqSetRecords: (records: ValidateSeqSetRecordsRequest) =>
             sendRequest(backendUrl, {
                 method: 'post',
