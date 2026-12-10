@@ -57,6 +57,7 @@ export class GroupPage {
         await this.page.getByLabel('Country*').selectOption(groupData.country);
 
         await this.page.getByRole('button', { name: 'Create group' }).click();
+        await this.clickThroughGroupConfirmationWizardIfShown('Create group');
 
         // Dynamic assertions using the provided groupData
         await expect(this.page.getByRole('cell', { name: groupData.institution })).toBeVisible();
@@ -189,7 +190,37 @@ export class GroupPage {
 
     async finishEditingGroup() {
         await this.page.getByRole('button', { name: 'Update group' }).click();
-        await this.page.waitForURL(/\/group\/\d+/);
+        await this.clickThroughGroupConfirmationWizardIfShown('Update group');
+        await this.page.waitForURL((url) => /^\/group\/\d+\/?$/.test(url.pathname));
+    }
+
+    /**
+     * After submitting the group form, a confirmation wizard may open: it shows a 'group name already in use'
+     * step if other groups have the same name, and an INSDC preview step if the instance deposits to ENA
+     * (e.g. preview servers). Clicks through it if it opens; otherwise waits until the group page has loaded.
+     */
+    private async clickThroughGroupConfirmationWizardIfShown(finalButtonName: string) {
+        const dialog = this.page.getByRole('dialog', { name: 'Confirm group details' });
+        const groupPageLoaded = this.page.getByRole('link', { name: 'Edit group' });
+
+        await expect(dialog.or(groupPageLoaded)).toBeVisible();
+        if (!(await dialog.isVisible())) {
+            return;
+        }
+
+        const useNameAnywayButton = dialog.getByRole('button', {
+            name: /^Use the name .* anyway$/,
+        });
+        if (await useNameAnywayButton.isVisible()) {
+            await useNameAnywayButton.click();
+            await useNameAnywayButton.waitFor({ state: 'hidden' });
+        }
+        // Without ENA deposition, the 'name already in use' step is the last one and has already submitted the form
+        const finalButton = dialog.getByRole('button', { name: finalButtonName, exact: true });
+        if (await finalButton.isVisible()) {
+            await finalButton.click();
+        }
+        await dialog.waitFor({ state: 'hidden' });
     }
 
     async verifyUserIsPresent(username: string) {

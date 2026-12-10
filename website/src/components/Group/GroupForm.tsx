@@ -1,6 +1,5 @@
 import { useState, type FC, type FormEvent } from 'react';
 
-import { ExistingGroupsModal } from './ExistingGroupsModal.tsx';
 import {
     AddressLineOneInput,
     AddressLineTwoInput,
@@ -14,22 +13,12 @@ import {
     StateInput,
     groupFromFormData,
 } from './Inputs';
+import { existingGroupNameStep, insdcPreviewStep } from './groupConfirmationSteps.tsx';
 import { type GetGroupsResult } from '../../hooks/useGroupOperations.ts';
-import { type Group, type NewGroup } from '../../types/backend';
+import { type NewGroup } from '../../types/backend';
 import { ErrorFeedback } from '../ErrorFeedback.tsx';
 import { Button } from '../common/Button';
-
-const PLACEHOLDER_NEWGROUP: NewGroup = {
-    groupName: '',
-    institution: '',
-    address: {
-        line1: '',
-        city: '',
-        postalCode: '',
-        country: '',
-    },
-    contactEmail: '',
-};
+import { type ConfirmationWizardStep, displayConfirmationWizard } from '../common/ConfirmationWizard.tsx';
 
 interface GroupFormProps {
     /**
@@ -63,6 +52,11 @@ interface GroupFormProps {
      *          is an array of existing Groups
      */
     getGroups: (groupName?: string) => Promise<GetGroupsResult>;
+    /**
+     * Whether this instance deposits to INSDC. If so, the user is shown how the group's
+     * fields will appear in INSDC records before the group is saved.
+     */
+    enableEnaDeposition?: boolean;
 }
 
 export type GroupSubmitSuccess = {
@@ -82,10 +76,8 @@ export const GroupForm: FC<GroupFormProps> = ({
     editingGroupId,
     onSubmit,
     getGroups,
+    enableEnaDeposition = false,
 }) => {
-    const [currentGroup, setCurrentGroup] = useState(PLACEHOLDER_NEWGROUP);
-    const [existingGroups, setExistingGroups] = useState<Group[]>([]);
-    const [isExistingGroupModalOpen, setIsExistingGroupModalOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined);
 
@@ -110,7 +102,6 @@ export const GroupForm: FC<GroupFormProps> = ({
         e.preventDefault();
         const formData = new FormData(e.currentTarget);
         const group = groupFromFormData(formData);
-        setCurrentGroup(group);
 
         if (group.address.country === CountryInputNoOptionChosen) {
             setErrorMessage('Please choose a country');
@@ -118,22 +109,31 @@ export const GroupForm: FC<GroupFormProps> = ({
         }
 
         const existingGroupsResult = await getGroups(group.groupName);
-        if (existingGroupsResult.succeeded) {
-            const existingGroups = existingGroupsResult.groups.filter((group) => group.groupId !== editingGroupId);
-            if (existingGroups.length === 0) {
-                await submitGroup(group);
-                return;
-            }
-            setExistingGroups(existingGroups);
-            setIsExistingGroupModalOpen(true);
-        } else {
+        if (!existingGroupsResult.succeeded) {
             setErrorMessage(existingGroupsResult.errorMessage);
+            return;
         }
-    };
 
-    const submitFromModal = async (group: NewGroup) => {
-        // Checks have already been done in `submitFromForm`, so we can just submit here
-        await submitGroup(group);
+        const confirmationSteps: ConfirmationWizardStep[] = [];
+        const existingGroups = existingGroupsResult.groups.filter((group) => group.groupId !== editingGroupId);
+        if (existingGroups.length > 0) {
+            confirmationSteps.push(existingGroupNameStep(group, existingGroups));
+        }
+        if (enableEnaDeposition) {
+            confirmationSteps.push(
+                insdcPreviewStep({ group, isEdit: editingGroupId !== undefined, confirmButtonText: buttonText }),
+            );
+        }
+
+        if (confirmationSteps.length === 0) {
+            await submitGroup(group);
+            return;
+        }
+        displayConfirmationWizard({
+            steps: confirmationSteps,
+            ariaLabel: 'Confirm group details',
+            onConfirmation: () => void submitGroup(group),
+        });
     };
 
     return (
@@ -167,15 +167,6 @@ export const GroupForm: FC<GroupFormProps> = ({
                             {buttonText}
                         </Button>
                     </div>
-                    <ExistingGroupsModal
-                        title='Group name already in use!'
-                        isOpen={isExistingGroupModalOpen}
-                        onClose={() => setIsExistingGroupModalOpen(false)}
-                        newGroup={currentGroup}
-                        existingGroups={existingGroups}
-                        submitFromModal={submitFromModal}
-                        isSubmitting={isSubmitting}
-                    />
                 </div>
             </form>
         </div>

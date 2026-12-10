@@ -11,9 +11,15 @@ interface GroupEditFormProps {
     prefetchedGroupDetails: GroupDetails;
     clientConfig: ClientConfig;
     accessToken: string;
+    enableEnaDeposition: boolean;
 }
 
-const InnerGroupEditForm: FC<GroupEditFormProps> = ({ prefetchedGroupDetails, clientConfig, accessToken }) => {
+const InnerGroupEditForm: FC<GroupEditFormProps> = ({
+    prefetchedGroupDetails,
+    clientConfig,
+    accessToken,
+    enableEnaDeposition,
+}) => {
     const { groupId, ...groupInfo } = prefetchedGroupDetails.group;
 
     const { getGroups } = useGetGroups({
@@ -49,6 +55,7 @@ const InnerGroupEditForm: FC<GroupEditFormProps> = ({ prefetchedGroupDetails, cl
             defaultGroupData={groupInfo}
             editingGroupId={groupId}
             getGroups={getGroups}
+            enableEnaDeposition={enableEnaDeposition}
         />
     );
 };

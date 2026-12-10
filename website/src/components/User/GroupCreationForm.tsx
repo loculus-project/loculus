@@ -12,6 +12,7 @@ interface GroupManagerProps {
     clientConfig: ClientConfig;
     accessToken: string;
     searchParams: string;
+    enableEnaDeposition: boolean;
 }
 
 const getContinueSubmissionFromSearchParams = (searchParamsString: string): ContinueSubmissionIntent | undefined => {
@@ -24,7 +25,12 @@ const getContinueSubmissionFromSearchParams = (searchParamsString: string): Cont
     return { organism };
 };
 
-const InnerGroupCreationForm: FC<GroupManagerProps> = ({ clientConfig, accessToken, searchParams }) => {
+const InnerGroupCreationForm: FC<GroupManagerProps> = ({
+    clientConfig,
+    accessToken,
+    searchParams,
+    enableEnaDeposition,
+}) => {
     const { getGroups } = useGetGroups({
         clientConfig,
         accessToken,
@@ -58,6 +64,7 @@ const InnerGroupCreationForm: FC<GroupManagerProps> = ({ clientConfig, accessTok
             buttonText='Create group'
             onSubmit={handleCreateGroup}
             getGroups={getGroups}
+            enableEnaDeposition={enableEnaDeposition}
         />
     );
 };
