@@ -56,7 +56,7 @@ class SeqSetCitationsControllerClient(private val mockMvc: MockMvc) {
     ): ResultActions = mockMvc.perform(
         get("/get-seqset")
             .param("seqSetId", seqSetId)
-            .param("version", seqSetVersion.toString())
+            .apply { seqSetVersion?.let { param("version", it.toString()) } }
             .withAuth(jwt),
     )
 
