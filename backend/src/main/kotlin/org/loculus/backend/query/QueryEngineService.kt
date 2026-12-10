@@ -53,6 +53,7 @@ private class OrganismState(val config: OrganismQueryConfig, val schema: QuerySc
     @Volatile var data: OrganismData? = null
     var lastSeq = -1L
     var retryAfter = 0L
+    var lineagesStale = false
 }
 
 /**
@@ -83,7 +84,10 @@ class QueryEngineService(
                 QuerySchema(config.fields(), backendConfig.getInstanceConfig(Organism(organism)).referenceGenome),
             )
         }
-    private val httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build()
+
+    // HTTP/1.1: the default HTTP/2 upgrade of a plain-http POST is refused by uvicorn (the taxonomy service) with 400
+    private val httpClient =
+        HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(30)).build()
 
     /** makes the next [refresh] read everything again, e.g. after tables were truncated (which fires no triggers) */
     fun forceFullReload() = states.values.forEach {
@@ -214,7 +218,7 @@ class QueryEngineService(
             }
         }
         val data = state.data
-        if (changed.isEmpty() && data != null) return
+        if (changed.isEmpty() && data != null && !state.lineagesStale) return
         val version = System.currentTimeMillis() / 1000
         val updated = (data ?: OrganismData(state.schema, emptyList(), version))
             .replaceAccessions(changed.keys, changed.values.flatten(), version)
@@ -236,8 +240,18 @@ class QueryEngineService(
                     true
             }
         }
-        state.data = if (data == null || unknownLineage || pipelineVersion(data) != pipelineVersion(updated)) {
-            OrganismData(state.schema, updated.rows, version, loadLineages(state, updated.rows))
+        val reloadLineages =
+            data == null || state.lineagesStale || unknownLineage || pipelineVersion(data) != pipelineVersion(updated)
+        state.data = if (reloadLineages) {
+            // a lineage service that fails must not hide the data: keep the definitions there are, and try again next time
+            val lineages = try {
+                loadLineages(state, updated.rows).also { state.lineagesStale = false }
+            } catch (e: Exception) {
+                log.error(e) { "Query engine: lineage definitions of $organism could not be loaded: $e" }
+                state.lineagesStale = true
+                updated.lineages
+            }
+            OrganismData(state.schema, updated.rows, version, lineages)
         } else {
             updated
         }

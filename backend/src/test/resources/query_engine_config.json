@@ -10,11 +10,12 @@
                     { "name": "isRevocation", "type": "boolean" },
                     { "name": "groupName", "type": "string" },
                     { "name": "pipelineVersion", "type": "int" },
-                    { "name": "country", "type": "string" },
+                    { "name": "country", "type": "string", "generateLineageIndex": "country" },
                     { "name": "date", "type": "date" },
                     { "name": "age", "type": "int" }
                 ]
             }
-        }
+        },
+        "hierarchicalFilters": { "country": "http://localhost:1" }
     }
 }
