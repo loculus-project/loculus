@@ -1,9 +1,9 @@
 ---
 import '../styles/mdcontainer.css';
-import BaseLayout from './BaseLayout.astro';
 import DocsMenu from '../components/Navigation/DocsMenu';
 import DocsSearch from '../components/Navigation/DocsSearch';
 import type { MdxPage } from '../types/mdxTypes';
+import BaseLayout from './BaseLayout.astro';
 
 const { frontmatter } = Astro.props;
 const aboutPages = Object.values(import.meta.glob<MdxPage>('../pages/about/**/*.mdx', { eager: true }));

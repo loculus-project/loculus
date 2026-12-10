@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { ToastContainer } from 'react-toastify';
 import { beforeEach, describe, expect, test } from 'vitest';
 
-import { EditPage } from './EditPage.tsx';
 import {
     defaultReviewData,
     editableEntry,
@@ -21,6 +20,7 @@ import {
 import type { InputField } from '../../types/config.ts';
 import type { SequenceEntryHistory, SequenceEntryHistoryEntry } from '../../types/lapis.ts';
 import type { ClientConfig } from '../../types/runtimeConfig.ts';
+import { EditPage } from './EditPage.tsx';
 
 const queryClient = new QueryClient();
 

@@ -1,7 +1,7 @@
 import React from 'react';
 
-import ErrorBox from './ErrorBox';
 import { routes } from '../../routes/routes';
+import ErrorBox from './ErrorBox';
 
 const RestrictedUseWarning: React.FC = () => {
     return (

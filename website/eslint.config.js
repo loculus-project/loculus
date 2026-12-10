@@ -5,15 +5,16 @@ import eslintReact from '@eslint-react/eslint-plugin';
 import parser from '@typescript-eslint/parser';
 import eslintPluginAstro from 'eslint-plugin-astro';
 import astroParser from 'astro-eslint-parser';
-import importPlugin from 'eslint-plugin-import';
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
+import importPlugin from 'eslint-plugin-import-x';
 import pluginQuery from '@tanstack/eslint-plugin-query';
 
 const importRules = {
-    'import/no-cycle': 'error',
-    'import/no-deprecated': 'error',
-    'import/no-extraneous-dependencies': 'error',
-    'import/no-internal-modules': 'off',
-    'import/order': [
+    'import-x/no-cycle': 'error',
+    'import-x/no-deprecated': 'error',
+    'import-x/no-extraneous-dependencies': 'error',
+    'import-x/no-internal-modules': 'off',
+    'import-x/order': [
         'error',
         {
             'groups': ['builtin', 'external', 'internal'],
@@ -25,7 +26,7 @@ const importRules = {
 
 const importRulesAstro = {
     ...importRules,
-    'import/no-deprecated': 'off',
+    'import-x/no-deprecated': 'off',
 };
 
 const noNativeButton = {
@@ -172,9 +173,12 @@ export default defineConfig(
                 },
             },
         },
+        settings: {
+            'import-x/resolver-next': [createTypeScriptImportResolver()],
+        },
         plugins: {
             ...eslintReact.configs['recommended-type-checked'].plugins,
-            import: importPlugin,
+            'import-x': importPlugin,
         },
         rules: {
             ...eslintReact.configs['recommended-type-checked'].rules,
@@ -210,8 +214,11 @@ export default defineConfig(
         languageOptions: {
             parser: astroParser,
         },
+        settings: {
+            'import-x/resolver-next': [createTypeScriptImportResolver()],
+        },
         plugins: {
-            import: importPlugin,
+            'import-x': importPlugin,
         },
     },
     ...pluginQuery.configs['flat/recommended'],

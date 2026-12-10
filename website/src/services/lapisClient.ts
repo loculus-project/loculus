@@ -5,8 +5,6 @@ import axios, { type AxiosError, type Method } from 'axios';
 import { err, ok, Result } from 'neverthrow';
 import { ZodSchema } from 'zod';
 
-import { lapisApi } from './lapisApi.ts';
-import { ZodiosWrapperClient } from './zodiosWrapperClient.ts';
 import { getLapisUrl, getRuntimeConfig, getSchema } from '../config.ts';
 import { getInstanceLogger, type InstanceLogger } from '../logger.ts';
 import {
@@ -29,6 +27,8 @@ import {
 } from '../types/lapis.ts';
 import { fastaEntryToString, parseFasta } from '../utils/parseFasta.ts';
 import type { BaseType } from '../utils/sequenceTypeHelpers.ts';
+import { lapisApi } from './lapisApi.ts';
+import { ZodiosWrapperClient } from './zodiosWrapperClient.ts';
 
 export class LapisClient extends ZodiosWrapperClient<typeof lapisApi> {
     constructor(

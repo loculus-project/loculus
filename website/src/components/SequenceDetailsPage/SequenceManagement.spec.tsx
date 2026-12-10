@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
-import { SequenceManagement } from './SequenceManagement';
-import type { TableDataEntry } from './types';
 import { testAccessToken, testConfig, testGroups, testOrganism } from '../../../vitest.setup.ts';
 import type { DataUseTermsHistoryEntry, Group } from '../../types/backend';
 import type { SequenceEntryHistory, SequenceEntryHistoryEntry } from '../../types/lapis';
+import { SequenceManagement } from './SequenceManagement';
+import type { TableDataEntry } from './types';
 
 const tableData: TableDataEntry[] = [
     {

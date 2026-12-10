@@ -2,11 +2,11 @@ import { snakeCase } from 'change-case';
 import Papa from 'papaparse';
 import { Fragment, type Dispatch, type FC, type SetStateAction } from 'react';
 
-import { EditableDataRow } from './DataRow.tsx';
-import type { Row } from './InputField';
 import { ACCESSION_FIELD, FASTA_IDS_FIELD, FILES_HEADER_PREFIX, SUBMISSION_ID_INPUT_FIELD } from '../../settings.ts';
 import { mapErrorsAndWarnings, type SequenceEntryToEdit } from '../../types/backend.ts';
 import type { FileCategory, InputField } from '../../types/config';
+import { EditableDataRow } from './DataRow.tsx';
+import type { Row } from './InputField';
 
 type SubtitleProps = {
     title: string;

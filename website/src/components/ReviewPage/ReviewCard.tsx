@@ -1,8 +1,5 @@
 import { type FC, useState, useRef, useEffect, useMemo } from 'react';
 
-import { FilesDialog } from './FilesDialog.tsx';
-import { RevisionDiff } from './RevisionDiff.tsx';
-import { SequencesDialog } from './SequencesDialog.tsx';
 import { backendClientHooks } from '../../services/serviceHooks.ts';
 import {
     type DataUseTerms,
@@ -27,6 +24,9 @@ import { getAccessionVersionString } from '../../utils/extractAccessionVersion.t
 import { Button } from '../common/Button';
 import { TextWithLinks } from '../common/FormattedText';
 import { Spinner } from '../common/Spinner';
+import { FilesDialog } from './FilesDialog.tsx';
+import { RevisionDiff } from './RevisionDiff.tsx';
+import { SequencesDialog } from './SequencesDialog.tsx';
 import BiTrash from '~icons/bi/trash';
 import ClarityNoteEditLine from '~icons/clarity/note-edit-line';
 import Note from '~icons/fluent/note-24-filled';

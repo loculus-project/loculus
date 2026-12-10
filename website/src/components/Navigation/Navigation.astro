@@ -1,12 +1,12 @@
 ---
+import { getWebsiteConfig } from '../../config';
+import { navigationItems } from '../../routes/navigationItems';
+import { getLoginUrl } from '../../utils/getLoginUrl';
 import AccessionSearchBox from './AccessionSearchBox.tsx';
 import { NavigationTab } from './NavigationTab.tsx';
 import { OrganismNavigation } from './OrganismNavigation.tsx';
 import { SandwichMenu } from './SandwichMenu.tsx';
 import { cleanOrganism } from './cleanOrganism';
-import { getWebsiteConfig } from '../../config';
-import { navigationItems } from '../../routes/navigationItems';
-import { getLoginUrl } from '../../utils/getLoginUrl';
 
 interface Props {
     implicitOrganism?: string;

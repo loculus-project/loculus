@@ -1,15 +1,15 @@
 import { DateTime } from 'luxon';
 import { type FC, useState, useRef } from 'react';
 
+import { backendClientHooks } from '../../services/serviceHooks';
+import { type RestrictedDataUseTerms, type DataUseTerms } from '../../types/backend.ts';
+import type { ClientConfig } from '../../types/runtimeConfig';
+import { createAuthorizationHeader } from '../../utils/createAuthorizationHeader';
 import { Button } from '../common/Button';
 import { ModalBox } from '../common/ModalBox';
 import { withQueryProvider } from './../common/withQueryProvider';
 import DataUseTermsSelector from './DataUseTermsSelector';
 import { errorToast, successToast } from './EditDataUseTermsToasts.ts';
-import { backendClientHooks } from '../../services/serviceHooks';
-import { type RestrictedDataUseTerms, type DataUseTerms } from '../../types/backend.ts';
-import type { ClientConfig } from '../../types/runtimeConfig';
-import { createAuthorizationHeader } from '../../utils/createAuthorizationHeader';
 
 type EditDataUseTermsButtonProps = {
     accessToken: string;

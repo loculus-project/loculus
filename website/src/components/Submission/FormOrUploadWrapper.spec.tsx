@@ -5,11 +5,11 @@ import { type Result } from 'neverthrow';
 import { useState } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 
-import type { FileMapping } from './FileUpload/fileMapping';
-import { FormOrUploadWrapper, type FileFactory, type InputMode, type SequenceData } from './FormOrUploadWrapper';
 import { FILES_HEADER_PREFIX, SUBMISSION_ID_INPUT_FIELD } from '../../settings';
 import type { InputField, SubmissionDataTypes } from '../../types/config';
 import { Button } from '../common/Button';
+import type { FileMapping } from './FileUpload/fileMapping';
+import { FormOrUploadWrapper, type FileFactory, type InputMode, type SequenceData } from './FormOrUploadWrapper';
 
 const DUMMY_METADATA_TEMPLATE_FIELDS = new Map<string, InputField[]>([
     [

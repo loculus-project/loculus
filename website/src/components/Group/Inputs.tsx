@@ -1,8 +1,8 @@
 import { type ComponentProps, type FC, type PropsWithChildren } from 'react';
 
-import { listOfCountries } from './listOfCountries.ts';
 import type { NewGroup } from '../../types/backend.ts';
 import { Select } from '../common/Select.tsx';
+import { listOfCountries } from './listOfCountries.ts';
 
 export const CountryInputNoOptionChosen = 'Choose a country...';
 

@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ReferenceSelector } from './ReferenceSelector.tsx';
 import { lapisClientHooks } from '../../services/serviceHooks.ts';
 import {
     MULTI_SEG_MULTI_REF_REFERENCEGENOMES,
@@ -10,6 +9,7 @@ import {
     SINGLE_SEG_SINGLE_REF_REFERENCEGENOMES,
 } from '../../types/referenceGenomes.spec.ts';
 import { MetadataFilterSchema } from '../../utils/search.ts';
+import { ReferenceSelector } from './ReferenceSelector.tsx';
 
 vi.mock('../../services/serviceHooks.ts');
 vi.mock('../../clientLogger.ts', () => ({

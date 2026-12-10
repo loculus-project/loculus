@@ -1,9 +1,9 @@
 import { err, ok, type Result } from 'neverthrow';
 import Papa from 'papaparse';
 
-import { VirtualFile, type ProcessedFile } from './fileProcessing';
 import type { InputField } from '../../../types/config';
 import stringSimilarity from '../../../utils/stringSimilarity';
+import { VirtualFile, type ProcessedFile } from './fileProcessing';
 
 export class ColumnMapping {
     private constructor(private readonly map: ReadonlyMap<string, string | null>) {}

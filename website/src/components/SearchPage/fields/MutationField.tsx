@@ -1,7 +1,6 @@
 import { Transition } from '@headlessui/react';
 import { type ChangeEvent, type FC, Fragment, useMemo, useState } from 'react';
 
-import { FloatingLabelContainer } from './FloatingLabelContainer.tsx';
 import {
     type MutationQuery,
     parseMutationsString,
@@ -12,6 +11,7 @@ import type { SingleSegmentAndGeneInfo } from '../../../utils/sequenceTypeHelper
 import { Button } from '../../common/Button';
 import { Combobox, ComboboxInput, ComboboxOption, ComboboxOptions } from '../../common/headlessui/Combobox';
 import DisplaySearchDocs from '../DisplaySearchDocs';
+import { FloatingLabelContainer } from './FloatingLabelContainer.tsx';
 
 interface MutationFieldProps {
     singleSegmentAndGeneInfo: SingleSegmentAndGeneInfo;

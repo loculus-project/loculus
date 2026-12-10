@@ -1,15 +1,15 @@
 import { useState, type Dispatch, type FC, type SetStateAction } from 'react';
 
 import { routes } from '../../../routes/routes';
+import type { InputField, SubmissionDataTypes } from '../../../types/config';
 import { Button } from '../../common/Button';
 import type { UploadAction } from '../DataUploadForm';
+import { dataUploadDocsUrl } from '../dataUploadDocsUrl';
 import { metadataFormatDocsUrl } from '../metadataFormatDocsUrl';
 import type { ColumnMapping } from './ColumnMapping';
 import { ColumnMappingModal } from './ColumnMappingModal';
 import { FileUploadComponent } from './FileUploadComponent';
 import { FASTA_FILE_KIND, METADATA_FILE_KIND, RawFile, type ProcessedFile } from './fileProcessing';
-import type { InputField, SubmissionDataTypes } from '../../../types/config';
-import { dataUploadDocsUrl } from '../dataUploadDocsUrl';
 
 type SequenceEntryUploadProps = {
     organism: string;

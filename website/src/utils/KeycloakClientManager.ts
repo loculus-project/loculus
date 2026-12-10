@@ -1,9 +1,9 @@
 import { type BaseClient, Issuer } from 'openid-client';
 
-import { getClientMetadata } from './clientMetadata.ts';
-import { realmPath } from './realmPath.ts';
 import { getRuntimeConfig } from '../config.ts';
 import { getInstanceLogger } from '../logger.ts';
+import { getClientMetadata } from './clientMetadata.ts';
+import { realmPath } from './realmPath.ts';
 
 let _keycloakClient: BaseClient | undefined;
 const logger = getInstanceLogger('KeycloakClientManager');

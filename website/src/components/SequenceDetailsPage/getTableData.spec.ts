@@ -1,8 +1,6 @@
 import { err, Result } from 'neverthrow';
 import { beforeEach, describe, expect, test } from 'vitest';
 
-import { getTableData, type GetTableDataResult } from './getTableData.ts';
-import { type TableDataEntry } from './types.ts';
 import { mockRequest, testConfig, testOrganism } from '../../../vitest.setup.ts';
 import { LapisClient } from '../../services/lapisClient.ts';
 import type { ProblemDetail } from '../../types/backend.ts';
@@ -17,6 +15,8 @@ import {
     SINGLE_SEG_MULTI_REF_REFERENCEGENOMES,
     SINGLE_SEG_SINGLE_REF_REFERENCEGENOMES,
 } from '../../types/referenceGenomes.spec.ts';
+import { getTableData, type GetTableDataResult } from './getTableData.ts';
+import { type TableDataEntry } from './types.ts';
 
 const schema: Schema = {
     organismName: 'instance name',

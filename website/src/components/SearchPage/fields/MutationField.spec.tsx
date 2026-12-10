@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 
-import { MutationField } from './MutationField.tsx';
 import type { SingleSegmentAndGeneInfo } from '../../../utils/sequenceTypeHelpers.ts';
+import { MutationField } from './MutationField.tsx';
 
 const singleReferenceSegmentAndGeneInfo: SingleSegmentAndGeneInfo = {
     nucleotideSegmentInfo: { lapisName: 'main', name: 'main' },

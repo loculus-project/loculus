@@ -4,8 +4,8 @@
 import { makeApi, makeEndpoint } from '@zodios/core';
 import z from 'zod';
 
-import { authorizationHeader, notAuthorizedError } from './commonApiTypes.ts';
 import { authorProfile, seqSets, seqSetRecords, seqSetCitations, sequenceCitations } from '../types/seqSetCitation.ts';
+import { authorizationHeader, notAuthorizedError } from './commonApiTypes.ts';
 
 const getSeqSetsOfUserEndpoint = makeEndpoint({
     method: 'get',

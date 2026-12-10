@@ -1,5 +1,9 @@
 import { useState, type FC, type FormEvent } from 'react';
 
+import { type GetGroupsResult } from '../../hooks/useGroupOperations.ts';
+import { type Group, type NewGroup } from '../../types/backend';
+import { ErrorFeedback } from '../ErrorFeedback.tsx';
+import { Button } from '../common/Button';
 import { ExistingGroupsModal } from './ExistingGroupsModal.tsx';
 import {
     AddressLineOneInput,
@@ -14,10 +18,6 @@ import {
     StateInput,
     groupFromFormData,
 } from './Inputs';
-import { type GetGroupsResult } from '../../hooks/useGroupOperations.ts';
-import { type Group, type NewGroup } from '../../types/backend';
-import { ErrorFeedback } from '../ErrorFeedback.tsx';
-import { Button } from '../common/Button';
 
 const PLACEHOLDER_NEWGROUP: NewGroup = {
     groupName: '',

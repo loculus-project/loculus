@@ -1,6 +1,5 @@
 import { type FC, useEffect, useMemo, useState } from 'react';
 
-import type { OrganismMetadata } from './OrganismMetadataTableSelector.tsx';
 import useClientFlag from '../../hooks/isClient.ts';
 import { routes } from '../../routes/routes.ts';
 import type { InputField, InputFieldOption, Metadata } from '../../types/config.ts';
@@ -8,6 +7,7 @@ import { getUrl } from '../../utils/getUrl.ts';
 import { BoxWithTabsBox, BoxWithTabsTab, BoxWithTabsTabBar } from '../common/BoxWithTabs.tsx';
 import { Button } from '../common/Button.tsx';
 import { FormattedText } from '../common/FormattedText.tsx';
+import type { OrganismMetadata } from './OrganismMetadataTableSelector.tsx';
 import IwwaArrowDown from '~icons/iwwa/arrow-down';
 
 export enum TableQueryParams {

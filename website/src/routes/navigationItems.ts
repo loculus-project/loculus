@@ -1,9 +1,9 @@
 import type { ComponentType } from 'react';
 
+import { getWebsiteConfig } from '../config.ts';
 import { bottomNavigationItems } from './bottomNavigationItems.ts';
 import { extraStaticTopNavigationItems } from './extraTopNavigationItems.js';
 import { routes } from './routes.ts';
-import { getWebsiteConfig } from '../config.ts';
 import UploadIcon from '~icons/material-symbols/upload';
 import SearchIcon from '~icons/tabler/list-search';
 

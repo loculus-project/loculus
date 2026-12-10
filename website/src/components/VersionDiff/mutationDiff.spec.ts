@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { diffMutationEntries } from './mutationDiff';
 import type { MutationBadgeData, SegmentedMutations } from '../../types/config';
 import type { TableDataEntry } from '../SequenceDetailsPage/types';
+import { diffMutationEntries } from './mutationDiff';
 
 const sub = (
     sequenceName: string | null,

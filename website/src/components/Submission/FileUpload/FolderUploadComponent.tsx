@@ -2,6 +2,14 @@ import { produce } from 'immer';
 import React, { useEffect, useState, type Dispatch, type FC, type SetStateAction } from 'react';
 import { toast } from 'react-toastify';
 
+import useClientFlag from '../../../hooks/isClient';
+import { BackendClient } from '../../../services/backendClient';
+import { type FileCategory, type FileSharingConfig } from '../../../types/config';
+import type { ClientConfig } from '../../../types/runtimeConfig';
+import { calculatePartSizeAndCount, splitFileIntoParts, uploadPart } from '../../../utils/multipartUpload';
+import { displayConfirmationDialog } from '../../ConfirmationDialog';
+import { Button } from '../../common/Button';
+import type { InputMode } from '../FormOrUploadWrapper';
 import type {
     Awaiting,
     FileUploadState,
@@ -11,14 +19,6 @@ import type {
     Uploaded,
     UploadStatus,
 } from './fileUpload';
-import useClientFlag from '../../../hooks/isClient';
-import { BackendClient } from '../../../services/backendClient';
-import { type FileCategory, type FileSharingConfig } from '../../../types/config';
-import type { ClientConfig } from '../../../types/runtimeConfig';
-import { calculatePartSizeAndCount, splitFileIntoParts, uploadPart } from '../../../utils/multipartUpload';
-import { displayConfirmationDialog } from '../../ConfirmationDialog';
-import { Button } from '../../common/Button';
-import type { InputMode } from '../FormOrUploadWrapper';
 import LucideFile from '~icons/lucide/file';
 import LucideFolderUp from '~icons/lucide/folder-up';
 import LucideLoader from '~icons/lucide/loader';

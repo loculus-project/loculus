@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { SegmentFilter } from './SegmentFilter.tsx';
 import type { MetadataFilter } from '../../types/config.ts';
 import {
     MULTI_SEG_MULTI_REF_REFERENCEGENOMES,
@@ -10,6 +9,7 @@ import {
     SINGLE_SEG_SINGLE_REF_REFERENCEGENOMES,
 } from '../../types/referenceGenomes.spec.ts';
 import { MetadataFilterSchema } from '../../utils/search.ts';
+import { SegmentFilter } from './SegmentFilter.tsx';
 
 // Schema with length_From fields for both segments (S and L)
 const lengthFields: MetadataFilter[] = [

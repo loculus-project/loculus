@@ -1,9 +1,9 @@
 import kebabCase from 'just-kebab-case';
 
-import { dataTypeForFilename, type DownloadDataType } from './DownloadDataType.ts';
-import type { SequenceFilter } from './SequenceFilters.tsx';
 import { metadataDefaultDownloadDataFormat, sequenceDefaultDownloadDataFormat } from '../../../settings.ts';
 import { NULL_QUERY_VALUE } from '../../../utils/search.ts';
+import { dataTypeForFilename, type DownloadDataType } from './DownloadDataType.ts';
+import type { SequenceFilter } from './SequenceFilters.tsx';
 
 export type Compression = 'zstd' | 'gzip' | undefined;
 

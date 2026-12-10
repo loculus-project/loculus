@@ -38,6 +38,12 @@ updates:
         versions: [">=19.0.0"] #https://github.com/loculus-project/loculus/issues/3452
       - dependency-name: "@types/react-dom"
         versions: [">=19.0.0"] #https://github.com/loculus-project/loculus/issues/3452
+      - dependency-name: "eslint"
+        versions: [">=10"] #https://github.com/loculus-project/loculus/issues/7986
+      - dependency-name: "@eslint/js"
+        versions: [">=10"] #https://github.com/loculus-project/loculus/issues/7986
+      - dependency-name: "eslint-plugin-astro"
+        versions: [">=2"] #https://github.com/loculus-project/loculus/issues/7986
     groups:
       minorAndPatch:
         update-types:

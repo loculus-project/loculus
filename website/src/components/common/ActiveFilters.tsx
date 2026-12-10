@@ -1,8 +1,8 @@
 import type { FC, ReactNode } from 'react';
 import { Fragment } from 'react';
 
-import { Button } from './Button';
 import type { SequenceFilter } from '../SearchPage/DownloadDialog/SequenceFilters';
+import { Button } from './Button';
 import MaterialSymbolsClose from '~icons/material-symbols/close';
 
 type ActiveFiltersProps = {

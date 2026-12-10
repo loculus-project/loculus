@@ -1,13 +1,13 @@
 import { noCase } from 'change-case';
 import { type FC } from 'react';
 
-import { SequenceActionButtons } from './SequenceActionButtons.tsx';
 import { getLapisUrl } from '../../../config.ts';
 import { lapisClientHooks } from '../../../services/serviceHooks.ts';
 import type { ClientConfig } from '../../../types/runtimeConfig.ts';
 import { type SequenceType } from '../../../utils/sequenceTypeHelpers.ts';
 import { FixedLengthTextViewer } from '../../common/FixedLengthTextViewer.tsx';
 import { Spinner } from '../../common/Spinner';
+import { SequenceActionButtons } from './SequenceActionButtons.tsx';
 
 const LINE_LENGTH = 100;
 

@@ -1,9 +1,9 @@
 import { useId } from 'react';
 
-import { NormalTextField } from './NormalTextField';
 import type { FieldValueUpdate, MetadataFilter, SetSomeFieldValues } from '../../../types/config.ts';
 import { NOT_NULL_QUERY_VALUE } from '../../../utils/search.ts';
 import { Checkbox } from '../../common/Checkbox.tsx';
+import { NormalTextField } from './NormalTextField';
 
 type FileListFieldProps = {
     field: MetadataFilter;

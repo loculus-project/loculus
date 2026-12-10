@@ -1,11 +1,5 @@
 import type { FC } from 'react';
 
-import DataTable from './DataTable';
-import { SequenceManagement } from './SequenceManagement.tsx';
-import { SequencesContainer } from './SequencesDisplay/SequencesContainer.tsx';
-import { getDataTableData } from './getDataTableData';
-import { isRestrictedUse } from './isRestrictedUse';
-import { type SequenceData } from './types';
 import { getGitHubReportUrl } from '../../config.ts';
 import {
     ACCESSION_VERSION_FIELD,
@@ -28,6 +22,12 @@ import { type ClientConfig } from '../../types/runtimeConfig';
 import { type SequenceCitation } from '../../types/seqSetCitation.ts';
 import { Button } from '../common/Button';
 import RestrictedUseWarning from '../common/RestrictedUseWarning';
+import DataTable from './DataTable';
+import { SequenceManagement } from './SequenceManagement.tsx';
+import { SequencesContainer } from './SequencesDisplay/SequencesContainer.tsx';
+import { getDataTableData } from './getDataTableData';
+import { isRestrictedUse } from './isRestrictedUse';
+import { type SequenceData } from './types';
 
 interface Props {
     sequenceData: SequenceData;

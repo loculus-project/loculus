@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
-import { shouldMiddlewareEnforceLogin } from './shouldMiddlewareEnforceLogin';
 import { testOrganism } from '../../vitest.setup.ts';
 import { routes } from '../routes/routes.ts';
+import { shouldMiddlewareEnforceLogin } from './shouldMiddlewareEnforceLogin';
 
 const otherOrganism = 'otherOrganism';
 const configuredOrganisms = [testOrganism, otherOrganism];

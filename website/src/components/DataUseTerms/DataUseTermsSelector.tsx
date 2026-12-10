@@ -2,7 +2,6 @@ import { Datepicker } from 'flowbite-react';
 import { DateTime } from 'luxon';
 import { useState, type FC } from 'react';
 
-import { DateChangeModal, datePickerTheme } from './DateChangeModal.tsx';
 import { getClientLogger } from '../../clientLogger.ts';
 import {
     type DataUseTermsOption,
@@ -12,6 +11,7 @@ import {
 } from '../../types/backend.ts';
 import { utcToday } from '../../utils/utcDates.ts';
 import { Button } from '../common/Button';
+import { DateChangeModal, datePickerTheme } from './DateChangeModal.tsx';
 import Locked from '~icons/fluent-emoji-high-contrast/locked';
 import Unlocked from '~icons/fluent-emoji-high-contrast/unlocked';
 

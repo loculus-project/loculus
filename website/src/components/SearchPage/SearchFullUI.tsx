@@ -1,22 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { Button } from '../common/Button';
-import { Pagination } from '../common/Pagination';
-import { DownloadDialog } from './DownloadDialog/DownloadDialog.tsx';
-import {
-    DownloadSubmittedDataButton,
-    MAX_SUBMITTED_DATA_DOWNLOAD_ENTRIES,
-} from './DownloadDialog/DownloadSubmittedDataButton.tsx';
-import { DownloadUrlGenerator } from './DownloadDialog/DownloadUrlGenerator.ts';
-import { LinkOutMenu } from './DownloadDialog/LinkOutMenu.tsx';
-import { FieldFilterSet, SequenceEntrySelection, type SequenceFilter } from './DownloadDialog/SequenceFilters.tsx';
-import { RecentSequencesBanner } from './RecentSequencesBanner.tsx';
-import { SearchForm } from './SearchForm';
-import { SeqPreviewModal } from './SeqPreviewModal';
-import { Table, type TableSequenceData } from './Table';
-import { TableColumnSelectorModal } from './TableColumnSelectorModal.tsx';
-import { useSearchPageState } from './useSearchPageState.ts';
-import { type QueryState } from './useStateSyncedWithUrlQueryParams.ts';
 import { getLapisUrl } from '../../config.ts';
 import { fetchDetailsFromLapis } from '../../services/lapisClientSideApi.ts';
 import { lapisClientHooks } from '../../services/serviceHooks.ts';
@@ -36,10 +19,27 @@ import {
 import { getSegmentAndGeneInfo } from '../../utils/sequenceTypeHelpers.ts';
 import { EditDataUseTermsModal } from '../DataUseTerms/EditDataUseTermsModal.tsx';
 import { ActiveFilters } from '../common/ActiveFilters.tsx';
+import { Button } from '../common/Button';
 import ErrorBox from '../common/ErrorBox.tsx';
 import ErrorContactMessage from '../common/ErrorContactMessage.tsx';
+import { Pagination } from '../common/Pagination';
 import { Spinner } from '../common/Spinner';
 import { withQueryProvider } from '../common/withQueryProvider.tsx';
+import { DownloadDialog } from './DownloadDialog/DownloadDialog.tsx';
+import {
+    DownloadSubmittedDataButton,
+    MAX_SUBMITTED_DATA_DOWNLOAD_ENTRIES,
+} from './DownloadDialog/DownloadSubmittedDataButton.tsx';
+import { DownloadUrlGenerator } from './DownloadDialog/DownloadUrlGenerator.ts';
+import { LinkOutMenu } from './DownloadDialog/LinkOutMenu.tsx';
+import { FieldFilterSet, SequenceEntrySelection, type SequenceFilter } from './DownloadDialog/SequenceFilters.tsx';
+import { RecentSequencesBanner } from './RecentSequencesBanner.tsx';
+import { SearchForm } from './SearchForm';
+import { SeqPreviewModal } from './SeqPreviewModal';
+import { Table, type TableSequenceData } from './Table';
+import { TableColumnSelectorModal } from './TableColumnSelectorModal.tsx';
+import { useSearchPageState } from './useSearchPageState.ts';
+import { type QueryState } from './useStateSyncedWithUrlQueryParams.ts';
 
 export interface InnerSearchFullUIProps {
     accessToken?: string;

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 
-import { DateField } from './DateField';
 import type { FieldValues, GroupedMetadataFilter, SetSomeFieldValues } from '../../../types/config';
 import { CustomTooltip } from '../../../utils/CustomTooltip';
 import { validateSingleValue } from '../../../utils/extractFieldValue';
 import { Checkbox } from '../../common/Checkbox';
+import { DateField } from './DateField';
 
 export type DateRangeFieldProps = {
     field: GroupedMetadataFilter;

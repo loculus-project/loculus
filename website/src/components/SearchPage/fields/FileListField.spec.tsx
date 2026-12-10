@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { FileListField } from './FileListField';
 import type { MetadataFilter } from '../../../types/config.ts';
 import { NOT_NULL_QUERY_VALUE } from '../../../utils/search.ts';
+import { FileListField } from './FileListField';
 
 const field: MetadataFilter = {
     name: 'rawReads',

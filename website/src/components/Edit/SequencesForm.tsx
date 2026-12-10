@@ -1,9 +1,9 @@
 import { type Dispatch, type FC, type SetStateAction } from 'react';
 
-import { EditableSequences } from './EditableSequences.ts';
 import { type SequenceEntryToEdit } from '../../types/backend.ts';
 import { FileUploadComponent } from '../Submission/FileUpload/FileUploadComponent.tsx';
 import { PLAIN_SEGMENT_KIND, VirtualPlainSegmentFile } from '../Submission/FileUpload/fileProcessing.ts';
+import { EditableSequences } from './EditableSequences.ts';
 
 function generateAndDownloadFastaFile(fastaHeader: string, sequenceData: string) {
     const trimmedHeader = fastaHeader.replace(/\s+/g, '');

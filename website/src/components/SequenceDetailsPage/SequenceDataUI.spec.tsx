@@ -1,14 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
-import { SequenceDataUI } from './SequenceDataUI';
-import type { SequenceData, TableDataEntry } from './types';
 import { testAccessToken, testConfig, testGroups, testOrganism } from '../../../vitest.setup.ts';
 import type { DataUseTermsHistoryEntry } from '../../types/backend';
 import type { Schema, SequenceFlaggingConfig } from '../../types/config';
 import type { SequenceEntryHistory, SequenceEntryHistoryEntry } from '../../types/lapis';
 import type { ReferenceGenomesInfo } from '../../types/referencesGenomes';
 import type { SequenceCitation } from '../../types/seqSetCitation';
+import { SequenceDataUI } from './SequenceDataUI';
+import type { SequenceData, TableDataEntry } from './types';
 
 const ACCESSION = 'FOO';
 const COLLECTION_COUNTRY = 'Germany';

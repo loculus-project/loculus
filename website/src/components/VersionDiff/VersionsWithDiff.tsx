@@ -1,7 +1,5 @@
 import { useState } from 'react';
 
-import { DiffTable } from './DiffTable';
-import { useVersionComparison } from './useVersionComparison';
 import { routes } from '../../routes/routes';
 import type { SequenceEntryHistoryEntry } from '../../types/lapis';
 import { getAccessionVersionString, extractAccessionVersion } from '../../utils/extractAccessionVersion';
@@ -10,6 +8,8 @@ import { Checkbox } from '../common/Checkbox';
 import ErrorBox from '../common/ErrorBox';
 import { Spinner } from '../common/Spinner';
 import { withQueryProvider } from '../common/withQueryProvider';
+import { DiffTable } from './DiffTable';
+import { useVersionComparison } from './useVersionComparison';
 
 type VersionsWithDiffProps = {
     versions: SequenceEntryHistoryEntry[];

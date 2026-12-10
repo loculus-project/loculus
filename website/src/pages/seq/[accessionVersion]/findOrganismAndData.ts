@@ -1,7 +1,7 @@
 import { err, ok } from 'neverthrow';
 
-import { getSequenceDetailsTableData } from './getSequenceDetailsTableData.ts';
 import { getConfiguredOrganisms } from '../../../config.ts';
+import { getSequenceDetailsTableData } from './getSequenceDetailsTableData.ts';
 
 export async function findOrganismAndData(accessionVersion: string) {
     const organisms = getConfiguredOrganisms();

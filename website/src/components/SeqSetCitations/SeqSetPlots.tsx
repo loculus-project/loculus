@@ -1,8 +1,8 @@
 import { DateTime } from 'luxon';
 import React from 'react';
 
-import type { AggregateRow } from './getSeqSetStatistics';
 import { BarPlot } from '../common/BarPlot';
+import type { AggregateRow } from './getSeqSetStatistics';
 
 interface SeqSetPlotProps {
     data: AggregateRow[];

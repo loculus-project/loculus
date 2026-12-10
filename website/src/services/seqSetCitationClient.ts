@@ -1,8 +1,8 @@
-import { seqSetCitationApi } from './seqSetCitationApi.ts';
-import { ZodiosWrapperClient } from './zodiosWrapperClient.ts';
 import { getRuntimeConfig } from '../config.ts';
 import { getInstanceLogger, type InstanceLogger } from '../logger.ts';
 import { createAuthorizationHeader } from '../utils/createAuthorizationHeader.ts';
+import { seqSetCitationApi } from './seqSetCitationApi.ts';
+import { ZodiosWrapperClient } from './zodiosWrapperClient.ts';
 
 const myLogger: InstanceLogger = getInstanceLogger('SeqSetCitationClient');
 
