@@ -1,9 +1,15 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { GroupForm } from './GroupForm';
-import type { GetGroupsResult } from '../../hooks/useGroupOperations';
+
+const mockLogError = vi.hoisted(() => vi.fn());
+vi.mock('../../clientLogger.ts', () => ({
+    getClientLogger: () => ({
+        error: mockLogError,
+    }),
+}));
 
 const MOCK_GROUP = {
     groupId: 1,
@@ -24,23 +30,15 @@ const noOpSubmit = () => {
     throw new Error('Not implemented');
 };
 
-// eslint-disable-next-line @typescript-eslint/require-await
-const mockGetGroupsWithNoGroups = async (_groupName?: string): Promise<GetGroupsResult> => {
-    return {
-        succeeded: true,
-        groups: [],
-    };
-};
+const mockGetGroupsWithNoGroups = (_groupName: string) => Promise.resolve([]);
 
-// eslint-disable-next-line @typescript-eslint/require-await
-const mockGetGroupsWithGroup = async (_groupName?: string): Promise<GetGroupsResult> => {
-    return {
-        succeeded: true,
-        groups: [MOCK_GROUP],
-    };
-};
+const mockGetGroupsWithGroup = (_groupName: string) => Promise.resolve([MOCK_GROUP]);
 
 describe('GroupForm', () => {
+    beforeEach(() => {
+        mockLogError.mockReset();
+    });
+
     test('test empty form', () => {
         const formTitle = 'Create group';
         const buttonText = 'Submit';
@@ -101,5 +99,76 @@ describe('GroupForm', () => {
         await userEvent.click(screen.getByRole('button', { name: buttonText }));
 
         expect(await screen.findByText(/group name already in use/i)).toBeInTheDocument();
+    });
+
+    test('shows an error and re-enables the button when creating the group fails', async () => {
+        const buttonText = 'Create group';
+        const onSubmit = vi.fn(() => Promise.reject(new Error('backend exploded')));
+        render(
+            <GroupForm
+                title=''
+                buttonText={buttonText}
+                onSubmit={onSubmit}
+                defaultGroupData={MOCK_GROUP}
+                getGroups={mockGetGroupsWithNoGroups}
+            />,
+        );
+
+        await userEvent.click(screen.getByRole('button', { name: buttonText }));
+
+        expect(await screen.findByText('Failed to create group: backend exploded')).toBeVisible();
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('button', { name: buttonText })).toBeEnabled();
+        expect(mockLogError).toHaveBeenCalledWith('Failed to create group: backend exploded');
+
+        // The form can be submitted again after the failure
+        await userEvent.click(screen.getByRole('button', { name: buttonText }));
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
+    });
+
+    test('shows an edit error when editing the group fails', async () => {
+        const buttonText = 'Update group';
+        const onSubmit = vi.fn(() => Promise.reject(new Error('backend exploded')));
+        render(
+            <GroupForm
+                title=''
+                buttonText={buttonText}
+                onSubmit={onSubmit}
+                defaultGroupData={MOCK_GROUP}
+                editingGroupId={MOCK_GROUP.groupId}
+                getGroups={mockGetGroupsWithGroup}
+            />,
+        );
+
+        await userEvent.click(screen.getByRole('button', { name: buttonText }));
+
+        expect(await screen.findByText('Failed to edit group: backend exploded')).toBeVisible();
+        expect(screen.queryByText(/group name already in use/i)).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: buttonText })).toBeEnabled();
+        expect(mockLogError).toHaveBeenCalledWith(
+            `Failed to edit group: backend exploded (groupId ${MOCK_GROUP.groupId})`,
+        );
+    });
+
+    test('shows an error and does not submit when querying existing groups fails', async () => {
+        const buttonText = 'Create group';
+        const onSubmit = vi.fn(() => Promise.resolve('/somewhere'));
+        const getGroups = vi.fn(() => Promise.reject(new Error('lookup failed')));
+        render(
+            <GroupForm
+                title=''
+                buttonText={buttonText}
+                onSubmit={onSubmit}
+                defaultGroupData={MOCK_GROUP}
+                getGroups={getGroups}
+            />,
+        );
+
+        await userEvent.click(screen.getByRole('button', { name: buttonText }));
+
+        expect(await screen.findByText('Failed to query existing groups: lookup failed')).toBeVisible();
+        expect(getGroups).toHaveBeenCalledWith(MOCK_GROUP.groupName);
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(mockLogError).toHaveBeenCalledWith('Failed to query existing groups: lookup failed');
     });
 });
