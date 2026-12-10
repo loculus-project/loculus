@@ -88,6 +88,15 @@ fileSharing:
   outputFileUrlType: website
   maxFileSizeBytes: 2147483648 # 2 GiB
 resources:
+  organismSpecific:
+    hcv:
+      ingest: # parses the whole NCBI download before subsampling
+        requests:
+          memory: "1Gi"
+          cpu: "200m"
+        limits:
+          cpu: "1000m"
+          memory: "20Gi"
   website:
     requests:
       memory: "100Mi"
@@ -179,6 +188,8 @@ defaultOrganisms:
   cchf: *fileSharingOrganismDefaults
   cchf-multi-ref: *fileSharingOrganismDefaults
   enteroviruses: *fileSharingOrganismDefaults
+  hcv:
+    enabled: true
 # Preview of the backend's query engine (branch feat/released-data-changelog): the website queries the backend
 queryEngine:
   enabled: true
