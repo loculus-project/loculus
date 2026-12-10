@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
+import { useLapisMutation, useLapisQuery } from '../../../hooks/useLapis.ts';
 import { getErrorMessage } from '../../../services/apiRequest.ts';
-import { lapisClientHooks } from '../../../services/serviceHooks.ts';
 import type { LineageDefinition } from '../../../types/lapis.ts';
 import { NULL_QUERY_VALUE } from '../../../utils/search.ts';
 import type { LapisSearchParameters } from '../DownloadDialog/SequenceFilters.tsx';
@@ -64,8 +64,8 @@ const createGenericOptionsHook = (
 
     const lapisParams = { fields: [fieldName], ...otherFields };
 
-    return function hook() {
-        const { data, isPending, error, mutate } = lapisClientHooks(lapisUrl).useAggregated();
+    return function useOptions() {
+        const { data, isPending, error, mutate } = useLapisMutation(lapisUrl, 'aggregated');
 
         const options: Option[] = (data?.data ?? [])
             .filter(
@@ -179,26 +179,19 @@ const createLineageOptionsHook = (
 
     const lapisParams = { fields: [fieldName], ...otherFields };
 
-    return function hook() {
+    return function useOptions() {
         const {
             data,
             isPending: aggregatedEndpointIsPending,
             error: aggregatedEndpointError,
             mutate,
-        } = lapisClientHooks(lapisUrl).useAggregated();
+        } = useLapisMutation(lapisUrl, 'aggregated');
 
         const {
             data: lineageDefinition,
             isLoading: definitionIsLoading,
             error: definitionEndpointError,
-        } = lapisClientHooks(lapisUrl).useLineageDefinition(
-            {
-                params: {
-                    column: fieldName,
-                },
-            },
-            {},
-        );
+        } = useLapisQuery(lapisUrl, 'lineageDefinition', { column: fieldName });
 
         const unaggregatedCounts = new Map<string, number>();
 
