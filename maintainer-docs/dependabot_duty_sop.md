@@ -61,4 +61,4 @@ If you don't finish an upgrade by the end of the week, write down the current st
 
 ## Security updates
 
-Security updates arrive whenever an advisory is published, independent of the monthly schedule. Whoever is on duty that week addresses them as they come in, irrespective of whether it's a merge or upgrade week.
+Security updates arrive whenever an advisory is published, independent of the monthly schedule. Whoever is on duty should check the [security tab](https://github.com/loculus-project/loculus/security/dependabot) at least once a week, and address advisories as they come in, irrespective of whether it's a merge or upgrade week.
