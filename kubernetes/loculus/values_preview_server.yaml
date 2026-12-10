@@ -190,6 +190,9 @@ defaultOrganisms:
   enteroviruses: *fileSharingOrganismDefaults
   hcv:
     enabled: true
+    ingest:
+      configFile:
+        subsample_fraction: 1.0 # all of NCBI's HCV, to test the query engine at scale
 # Preview of the backend's query engine (branch feat/released-data-changelog): the website queries the backend
 queryEngine:
   enabled: true
