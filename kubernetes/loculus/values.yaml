@@ -46,6 +46,10 @@ website:
     enableLoginNavigationItem: true
     enableSubmissionNavigationItem: true
     enableSubmissionPages: true
+# Answer the LAPIS API from the backend itself (in memory, kept up to date from database triggers) instead of
+# from LAPIS and SILO. The website then queries the backend.
+queryEngine:
+  enabled: false
 siloImport:
   siloTimeoutSeconds: 3600
   hardRefreshIntervalSeconds: 3600

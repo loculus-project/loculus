@@ -1,0 +1,284 @@
+package org.loculus.backend.query
+
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.module.kotlin.readValue
+import io.swagger.v3.oas.annotations.Hidden
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
+import org.apache.commons.compress.compressors.zstandard.ZstdCompressorOutputStream
+import org.loculus.backend.types.ProcessedData
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
+import org.springframework.http.MediaType
+import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestMethod
+import org.springframework.web.bind.annotation.RestController
+import java.io.OutputStream
+import java.util.UUID
+import java.util.zip.GZIPOutputStream
+
+/**
+ * The LAPIS API as the Loculus website uses it, answered from [QueryEngineService]'s in-memory data:
+ * `/{organism}/lapis/sample/{endpoint}` for GET (query string) and POST (JSON or form).
+ */
+@Hidden
+@RestController
+@ConditionalOnProperty("loculus.query-engine.enabled", havingValue = "true")
+@RequestMapping("/{organism}/lapis/sample", method = [RequestMethod.GET, RequestMethod.POST])
+class LapisController(private val engine: QueryEngineService, private val objectMapper: ObjectMapper) {
+
+    @RequestMapping("/details")
+    fun details(@PathVariable organism: String, request: HttpServletRequest, response: HttpServletResponse) =
+        table(organism, request, response) { q, r -> q.details(r) }
+
+    @RequestMapping("/aggregated")
+    fun aggregated(@PathVariable organism: String, request: HttpServletRequest, response: HttpServletResponse) =
+        table(organism, request, response) { q, r -> q.aggregated(r) }
+
+    @RequestMapping("/nucleotideMutations")
+    fun nucleotideMutations(
+        @PathVariable organism: String,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ) = table(organism, request, response) { q, r -> q.mutations(r, isNucleotide = true) }
+
+    @RequestMapping("/aminoAcidMutations")
+    fun aminoAcidMutations(@PathVariable organism: String, request: HttpServletRequest, response: HttpServletResponse) =
+        table(organism, request, response) { q, r -> q.mutations(r, isNucleotide = false) }
+
+    @RequestMapping("/nucleotideInsertions")
+    fun nucleotideInsertions(
+        @PathVariable organism: String,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ) = table(organism, request, response) { q, r -> q.insertions(r, isNucleotide = true) }
+
+    @RequestMapping("/aminoAcidInsertions")
+    fun aminoAcidInsertions(
+        @PathVariable organism: String,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ) = table(organism, request, response) { q, r -> q.insertions(r, isNucleotide = false) }
+
+    @RequestMapping("/unalignedNucleotideSequences", "/unalignedNucleotideSequences/{name}")
+    fun unaligned(
+        @PathVariable organism: String,
+        @PathVariable(required = false) name: String?,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ) = sequences(organism, name, request, response, isGene = false) { it.unalignedNucleotideSequences }
+
+    @RequestMapping("/alignedNucleotideSequences", "/alignedNucleotideSequences/{name}")
+    fun aligned(
+        @PathVariable organism: String,
+        @PathVariable(required = false) name: String?,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ) = sequences(organism, name, request, response, isGene = false) { it.alignedNucleotideSequences }
+
+    @RequestMapping("/alignedAminoAcidSequences/{name}")
+    fun aminoAcids(
+        @PathVariable organism: String,
+        @PathVariable name: String,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ) = sequences(organism, name, request, response, isGene = true) { it.alignedAminoAcidSequences }
+
+    @RequestMapping("/lineageDefinition/{field}")
+    fun lineageDefinition(@PathVariable organism: String, @PathVariable field: String, response: HttpServletResponse) {
+        val definition = engine.data(organism).lineages[field]?.definition
+            ?: throw LapisException("'$field' has no lineage definition", 404)
+        response.contentType = MediaType.APPLICATION_JSON_VALUE
+        objectMapper.writeValue(response.outputStream, definition)
+    }
+
+    @RequestMapping("/info")
+    fun info(@PathVariable organism: String) = info(engine.data(organism))
+
+    @ExceptionHandler(LapisException::class)
+    fun error(e: LapisException, response: HttpServletResponse) {
+        response.status = e.status
+        response.contentType = MediaType.APPLICATION_JSON_VALUE
+        objectMapper.writeValue(
+            response.outputStream,
+            mapOf(
+                "error" to mapOf("status" to e.status, "detail" to e.message),
+                "info" to mapOf("requestId" to UUID.randomUUID()),
+            ),
+        )
+    }
+
+    private fun info(data: OrganismData) = mapOf(
+        "dataVersion" to data.dataVersion.toString(),
+        "requestId" to UUID.randomUUID().toString(),
+        "lapisVersion" to "loculus-query-engine",
+    )
+
+    private fun parse(organism: String, request: HttpServletRequest): Pair<OrganismData, LapisRequest> {
+        val data = engine.data(organism)
+        val params: Map<String, List<Any?>> = if (request.contentType?.startsWith(MediaType.APPLICATION_JSON_VALUE) ==
+            true
+        ) {
+            objectMapper.readValue<Map<String, Any?>>(request.inputStream).mapValues { (_, v) ->
+                if (v is List<*>) v else listOf(v)
+            }
+        } else {
+            request.parameterMap.mapValues { (_, v) -> v.toList() }
+        }
+        return data to LapisRequest(params, data)
+    }
+
+    private fun table(
+        organism: String,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        query: (LapisQueries, LapisRequest) -> List<Map<String, Any?>>,
+    ) {
+        val (data, lapisRequest) = parse(organism, request)
+        val items = query(LapisQueries(data), lapisRequest)
+        val format = lapisRequest.dataFormat ?: "JSON"
+        write(response, lapisRequest, data, format) { out ->
+            writeTable(items, format, lapisRequest.fields, info(data), objectMapper, out)
+        }
+    }
+
+    private fun sequences(
+        organism: String,
+        name: String?,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        isGene: Boolean,
+        pick: (ProcessedData<String>) -> Map<String, String?>,
+    ) {
+        val (data, lapisRequest) = parse(organism, request)
+        val schema = data.schema
+        val available = if (isGene) schema.geneNames else schema.nucleotideNames
+        val names = when {
+            name != null -> listOf(
+                available.firstOrNull { it.equals(name, ignoreCase = true) }
+                    ?: throw LapisException("Unknown sequence name '$name'", 404),
+            )
+
+            else -> available
+        }
+        val format = lapisRequest.dataFormat ?: "FASTA"
+        if (format == "FASTA" && names.size > 1) throw LapisException("Choose one of $available for FASTA")
+        if (format !in setOf("FASTA", "JSON", "NDJSON")) throw LapisException("Unknown data format '$format'")
+        val rows = LapisQueries(data).page(lapisRequest)
+        write(response, lapisRequest, data, format) { out ->
+            val entries = engine.sequences(organism, rows, schema) { pick(it) }
+            writeSequences(entries, names, format, lapisRequest.fastaHeaderTemplate, data, objectMapper, out)
+        }
+    }
+
+    private fun write(
+        response: HttpServletResponse,
+        request: LapisRequest,
+        data: OrganismData,
+        format: String,
+        body: (OutputStream) -> Unit,
+    ) {
+        val extension = format.lowercase()
+        response.contentType = when (format) {
+            "JSON" -> MediaType.APPLICATION_JSON_VALUE
+            "NDJSON" -> "application/x-ndjson"
+            "CSV" -> "text/csv"
+            "TSV" -> "text/tab-separated-values"
+            else -> "text/x-fasta"
+        }
+        response.setHeader("Lapis-Data-Version", data.dataVersion.toString())
+        val suffix = when (request.compression) {
+            null -> ""
+            "gzip" -> ".gz".also { response.contentType = "application/gzip" }
+            "zstd" -> ".zst".also { response.contentType = "application/zstd" }
+            else -> throw LapisException("Unknown compression '${request.compression}'")
+        }
+        if (request.downloadAsFile) {
+            val filename = "${request.downloadFileBasename ?: "data"}.$extension$suffix"
+            response.setHeader("Content-Disposition", "attachment; filename=\"$filename\"")
+        }
+        val out = response.outputStream.let {
+            when (request.compression) {
+                "gzip" -> GZIPOutputStream(it)
+                "zstd" -> ZstdCompressorOutputStream(it)
+                else -> it
+            }
+        }
+        body(out)
+        out.close()
+    }
+}
+
+fun writeTable(
+    items: List<Map<String, Any?>>,
+    format: String,
+    fields: List<String>,
+    info: Any,
+    objectMapper: ObjectMapper,
+    out: OutputStream,
+) {
+    when (format) {
+        "JSON" -> objectMapper.writeValue(out, mapOf("data" to items, "info" to info))
+
+        "CSV", "TSV" -> {
+            val separator = if (format == "CSV") "," else "\t"
+            val quote = { value: String ->
+                if (value.contains(separator) || value.contains('"') ||
+                    value.contains('\n')
+                ) {
+                    "\"${value.replace("\"", "\"\"")}\""
+                } else {
+                    value
+                }
+            }
+            val header = items.firstOrNull()?.keys?.toList() ?: fields
+            val writer = out.bufferedWriter()
+            writer.write(header.joinToString(separator) { quote(it) } + "\n")
+            items.forEach { item ->
+                writer.write(header.joinToString(separator) { quote(item[it]?.toString() ?: "") } + "\n")
+            }
+            writer.flush()
+        }
+
+        else -> throw LapisException("Unknown data format '$format'")
+    }
+}
+
+/** FASTA (skipping missing sequences), or one JSON object per row with a key per sequence name */
+fun writeSequences(
+    entries: Sequence<Pair<Row, Map<String, String?>>>,
+    names: List<String>,
+    format: String,
+    fastaHeaderTemplate: String?,
+    data: OrganismData,
+    objectMapper: ObjectMapper,
+    out: OutputStream,
+) {
+    val primaryKey = data.schema.index.getValue("accessionVersion")
+    val template = fastaHeaderTemplate ?: "{accessionVersion}"
+    val writer = out.bufferedWriter()
+    if (format == "JSON") writer.write("[")
+    entries.forEachIndexed { i, (row, sequences) ->
+        if (format == "FASTA") {
+            val header = Regex("""\{([^}]+)}""").replace(template) { match ->
+                val key = match.groupValues[1]
+                if (key == ".segment" ||
+                    key == ".gene"
+                ) {
+                    names.single()
+                } else {
+                    data.schema.index[key]?.let { row.values[it]?.toString() } ?: ""
+                }
+            }
+            sequences[names.single()]?.let { writer.write(">$header\n$it\n") }
+        } else {
+            val item = linkedMapOf<String, Any?>("accessionVersion" to row.values[primaryKey])
+            names.forEach { item[it] = sequences[it] }
+            if (format == "JSON" && i > 0) writer.write(",")
+            writer.write(objectMapper.writeValueAsString(item) + if (format == "NDJSON") "\n" else "")
+        }
+    }
+    if (format == "JSON") writer.write("]")
+    writer.flush()
+}

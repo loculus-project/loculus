@@ -43,6 +43,7 @@ import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption.PostgreSQL.MODE
 import org.jetbrains.exposed.v1.datetime.KotlinLocalDateTimeColumnType
 import org.jetbrains.exposed.v1.datetime.dateTimeParam
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
@@ -1070,7 +1071,10 @@ class SubmissionDatabaseService(
     }
 
     // Make sure to keep in sync with countReleasedSubmissions query
-    fun streamReleasedSubmissions(organism: Organism): Sequence<RawProcessedData> = SequenceEntriesView.join(
+    fun streamReleasedSubmissions(
+        organism: Organism,
+        accessions: Collection<String>? = null,
+    ): Sequence<RawProcessedData> = SequenceEntriesView.join(
         DataUseTermsTable,
         JoinType.LEFT,
         additionalConstraint = {
@@ -1098,6 +1102,7 @@ class SubmissionDatabaseService(
                 organism,
             )
         }
+        .apply { accessions?.let { andWhere { SequenceEntriesView.accessionColumn inList it } } }
         .orderBy(
             SequenceEntriesView.accessionColumn to SortOrder.ASC,
             SequenceEntriesView.versionColumn to SortOrder.ASC,
