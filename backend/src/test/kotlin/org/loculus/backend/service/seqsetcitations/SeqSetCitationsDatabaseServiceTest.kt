@@ -21,6 +21,7 @@ import org.loculus.backend.service.submission.AccessionPreconditionValidator
 import org.loculus.backend.testutil.ALTERNATIVE_DEFAULT_USER_NAME
 import org.loculus.backend.testutil.DEFAULT_USER_NAME
 import org.loculus.backend.testutil.EndpointTest
+import org.loculus.backend.types.SubmittedSeqSet
 import org.loculus.backend.types.SubmittedSeqSetRecord
 import org.springframework.beans.factory.annotation.Autowired
 
@@ -47,7 +48,7 @@ class SeqSetCitationsDatabaseServiceTest(@Autowired private val service: SeqSetC
 
     @Test
     fun `WHEN creating a seqSet with a name and description of 255 characters THEN the seqSet is created`() {
-        val seqSet = service.createSeqSet(user, "a".repeat(255), records, "a".repeat(255))
+        val seqSet = service.createSeqSet(user, SubmittedSeqSet("a".repeat(255), "a".repeat(255), records))
 
         assertEquals(1, seqSet.seqSetVersion)
     }
@@ -60,7 +61,7 @@ class SeqSetCitationsDatabaseServiceTest(@Autowired private val service: SeqSetC
         description: String?,
     ) {
         val exception = assertThrows<UnprocessableEntityException> {
-            service.createSeqSet(user, name, records, description)
+            service.createSeqSet(user, SubmittedSeqSet(name, description, records))
         }
         assertThat(exception.message, containsString(field))
     }
@@ -72,10 +73,10 @@ class SeqSetCitationsDatabaseServiceTest(@Autowired private val service: SeqSetC
         name: String,
         description: String?,
     ) {
-        val seqSetId = service.createSeqSet(user, SEQSET_NAME, records, null).seqSetId
+        val seqSetId = service.createSeqSet(user, SubmittedSeqSet(SEQSET_NAME, null, records)).seqSetId
 
         val exception = assertThrows<UnprocessableEntityException> {
-            service.updateSeqSet(user, seqSetId, name, records, description)
+            service.updateSeqSet(user, seqSetId, SubmittedSeqSet(name, description, records))
         }
         assertThat(exception.message, containsString(field))
     }
@@ -85,7 +86,7 @@ class SeqSetCitationsDatabaseServiceTest(@Autowired private val service: SeqSetC
     fun `GIVEN a seqSet WHEN another user calls a function requiring the creator THEN it is forbidden`(
         scenario: Scenario,
     ) {
-        val seqSetId = service.createSeqSet(user, SEQSET_NAME, records, null).seqSetId
+        val seqSetId = service.createSeqSet(user, SubmittedSeqSet(SEQSET_NAME, null, records)).seqSetId
 
         val exception = assertThrows<ForbiddenException> { scenario.call(service, seqSetId, otherUser) }
         assertEquals(
@@ -102,7 +103,7 @@ class SeqSetCitationsDatabaseServiceTest(@Autowired private val service: SeqSetC
 
     @Test
     fun `GIVEN a seqSet version with a DOI WHEN creating a DOI for it again THEN it is rejected`() {
-        val seqSetId = service.createSeqSet(user, SEQSET_NAME, records, null).seqSetId
+        val seqSetId = service.createSeqSet(user, SubmittedSeqSet(SEQSET_NAME, null, records)).seqSetId
         service.createSeqSetDOI(user, seqSetId, 1)
 
         val exception = assertThrows<UnprocessableEntityException> { service.createSeqSetDOI(user, seqSetId, 1) }
@@ -128,7 +129,7 @@ class SeqSetCitationsDatabaseServiceTest(@Autowired private val service: SeqSetC
         @JvmStatic
         fun functionsRequiringCreator(): List<Scenario> = listOf(
             Scenario("updateSeqSet") { service, seqSetId, user ->
-                service.updateSeqSet(user, seqSetId, "new name", records, null)
+                service.updateSeqSet(user, seqSetId, SubmittedSeqSet("new name", null, records))
             },
             Scenario("createSeqSetDOI") { service, seqSetId, user -> service.createSeqSetDOI(user, seqSetId, 1) },
             Scenario("deleteSeqSet") { service, seqSetId, user -> service.deleteSeqSet(user, seqSetId, 1) },
