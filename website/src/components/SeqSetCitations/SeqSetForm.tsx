@@ -70,12 +70,10 @@ export const SeqSetForm: FC<SeqSetFormProps> = ({ clientConfig, accessToken, edi
                 },
                 onError: (error) => {
                     if (!isLatestRequest()) return;
+                    const message = getErrorMessage(error);
+                    void logger.info(`Failed to validate seqSet records: ${message}`);
                     setRecordValidationState('invalid');
-                    void logger.info(`Failed to validate seqSet records. Error: '${JSON.stringify(error)}'`);
-                    if (error instanceof AxiosError && error.response?.data !== undefined) {
-                        const responseData = error.response.data as ProblemDetail;
-                        setSeqSetRecordValidation(`${responseData.title}. ${responseData.detail}`);
-                    }
+                    setSeqSetRecordValidation(message);
                 },
             });
         }, 1000);
@@ -246,13 +244,7 @@ export const SeqSetForm: FC<SeqSetFormProps> = ({ clientConfig, accessToken, edi
     );
 };
 
-function useActionHooks(
-    clientConfig: ClientConfig,
-    accessToken: string,
-    openErrorFeedback: (message: string) => void,
-    setSeqSetRecordValidation: (message: string) => void,
-    setRecordValidationState: (state: RecordValidationState) => void,
-) {
+function useActionHooks(clientConfig: ClientConfig, accessToken: string, openErrorFeedback: (message: string) => void) {
     const context = { clientConfig, accessToken };
     const create = useBackendMutation(context, 'createSeqSet', {
         onSuccess: async (response) => {
@@ -278,16 +270,8 @@ function useActionHooks(
             openErrorFeedback(message);
         },
     });
-    const validateRecords = useBackendMutation(context, 'validateSeqSetRecords', {
-        onSuccess: () => {
-            setSeqSetRecordValidation('');
-        },
-        onError: async (error) => {
-            const message = getErrorMessage(error);
-            await logger.info(`Failed to validate seqSet records: ${message}`);
-            setSeqSetRecordValidation(message);
-        },
-    });
+    // Callbacks are passed per call to mutate(), so they only run for the latest validation request
+    const validateRecords = useBackendMutation(context, 'validateSeqSetRecords');
     return {
         createSeqSet: create.mutate,
         updateSeqSet: update.mutate,

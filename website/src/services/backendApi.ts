@@ -317,7 +317,6 @@ export function backendApi(backendUrl: string, accessToken?: string) {
                 path: '/validate-seqset-records',
                 data: records,
                 headers,
-                responseSchema: z.object({ valid: z.boolean() }),
             }),
 
         createSeqSetDOI: ({ seqSetId, version }: SeqSetVersion) =>
