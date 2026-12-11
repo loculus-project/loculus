@@ -58,4 +58,5 @@ enum class Operator {
     GREATER_THAN_OR_EQUAL,
     IN,
     NOT_IN,
+    IS_NULL,
 }
