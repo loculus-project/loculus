@@ -17,24 +17,24 @@ class LapisQueryRenderer {
         val field = node.field
         val value = node.values.first()
         return when (node.operator) {
-            Operator.EQUAL -> equal(field, value)
-            Operator.NOT_EQUAL -> "!${equal(field, value)}"
+            Operator.EQUAL -> renderEquals(field, value)
+            Operator.NOT_EQUAL -> "!${renderEquals(field, value)}"
             Operator.GREATER_THAN_OR_EQUAL -> "$field>=$value"
             Operator.LESS_THAN_OR_EQUAL -> "$field<=$value"
-            Operator.GREATER_THAN -> "($field>=$value & !${equal(field, value)})"
-            Operator.LESS_THAN -> "($field<=$value & !${equal(field, value)})"
-            Operator.IN -> anyEqual(field, node.values)
-            Operator.NOT_IN -> "!${anyEqual(field, node.values)}"
-            Operator.IS_NULL -> if (value.toBoolean()) isnull(field) else "!${isnull(field)}"
+            Operator.GREATER_THAN -> "($field>=$value & !${renderEquals(field, value)})"
+            Operator.LESS_THAN -> "($field<=$value & !${renderEquals(field, value)})"
+            Operator.IN -> renderIn(field, node.values)
+            Operator.NOT_IN -> "!${renderIn(field, node.values)}"
+            Operator.IS_NULL -> if (value.toBoolean()) renderIsNull(field) else "!${renderIsNull(field)}"
         }
     }
 
-    private fun equal(field: String, value: String) = "($field='${escape(value)}')"
+    private fun renderEquals(field: String, value: String) = "($field='${escape(value)}')"
 
-    private fun anyEqual(field: String, values: List<String>) =
-        values.joinToString(" | ", prefix = "(", postfix = ")") { equal(field, it) }
+    private fun renderIn(field: String, values: List<String>) =
+        values.joinToString(" | ", prefix = "(", postfix = ")") { renderEquals(field, it) }
 
-    private fun isnull(field: String) = "IsNull($field)"
+    private fun renderIsNull(field: String) = "IsNull($field)"
 
     private fun escape(value: String) = value.replace("\\", "\\\\").replace("'", "\\'")
 }
