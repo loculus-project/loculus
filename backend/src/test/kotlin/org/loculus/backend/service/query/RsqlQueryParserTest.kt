@@ -11,8 +11,8 @@ import org.loculus.backend.types.Comparison
 import org.loculus.backend.types.Operator
 import org.loculus.backend.types.Or
 
-class QueryParserTest {
-    private val parser = QueryParser()
+class RsqlQueryParserTest {
+    private val parser = RsqlQueryParser()
 
     @Test
     fun `parses a single comparison`() {
