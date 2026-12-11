@@ -28,11 +28,13 @@ import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerA
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Profile
+import org.springframework.http.client.SimpleClientHttpRequestFactory
 import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 import org.springframework.web.filter.CommonsRequestLoggingFilter
 import java.io.File
+import java.time.Duration
 import javax.sql.DataSource
 
 object BackendSpringProperty {
@@ -102,7 +104,14 @@ class BackendSpringConfig {
     ): BackendConfig = readBackendConfig(objectMapper, configPath)
 
     @Bean
-    fun restClient(): RestClient = RestClient.create()
+    fun restClient(): RestClient = RestClient.builder()
+        .requestFactory(
+            SimpleClientHttpRequestFactory().apply {
+                setConnectTimeout(Duration.ofSeconds(10))
+                setReadTimeout(Duration.ofSeconds(60))
+            },
+        )
+        .build()
 
     @Bean
     fun openApi(backendConfig: BackendConfig) = buildOpenApiSchema(backendConfig)
