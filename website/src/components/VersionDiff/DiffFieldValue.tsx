@@ -1,5 +1,5 @@
-import { FileListComponent, parseMutations } from '../SequenceDetailsPage/DataTableEntryValue';
 import { CommaSeparatedLinks } from '../SequenceDetailsPage/CommaSeparatedLinks';
+import { FileListComponent, parseMutations } from '../SequenceDetailsPage/DataTableEntryValue';
 import { LinkWithMenuComponent } from '../SequenceDetailsPage/LinkWithMenuComponent';
 import {
     MutationStringContainers,
