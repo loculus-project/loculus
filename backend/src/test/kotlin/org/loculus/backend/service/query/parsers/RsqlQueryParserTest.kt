@@ -8,8 +8,12 @@ import org.junit.jupiter.api.assertThrows
 import org.loculus.backend.errors.BadRequestException
 import org.loculus.backend.types.And
 import org.loculus.backend.types.Comparison
+import org.loculus.backend.types.MutationComparison
+import org.loculus.backend.types.MutationOperator
 import org.loculus.backend.types.Operator
 import org.loculus.backend.types.Or
+import org.loculus.backend.types.SequenceSelector
+import org.loculus.backend.types.SequenceType
 
 class RsqlQueryParserTest {
     private val parser = RsqlQueryParser()
@@ -136,6 +140,65 @@ class RsqlQueryParserTest {
     @Test
     fun `rejects malformed queries`() {
         listOf("geoLocCountry==", "(a==1", "a==1;", "").forEach { q ->
+            assertThrows<BadRequestException>(q) { parser.parse(q) }
+        }
+    }
+
+    @Test
+    fun `parses mutation operators`() {
+        val nuc = SequenceSelector(SequenceType.NUCLEOTIDE, segment = null, reference = null, gene = null)
+        val aa = SequenceSelector(SequenceType.AMINO_ACID, segment = null, reference = null, gene = "S")
+        val mutations = listOf("D614G", "N501Y")
+
+        assertThat(
+            parser.parse("nuc=has=A300T"),
+            `is`(MutationComparison(nuc, MutationOperator.HAS, listOf("A300T"))),
+        )
+        assertThat(
+            parser.parse("aa[gene:S]=hasall=(D614G,N501Y)"),
+            `is`(MutationComparison(aa, MutationOperator.HAS_ALL, mutations)),
+        )
+        assertThat(
+            parser.parse("aa[gene:S]=hasany=(D614G,N501Y)"),
+            `is`(MutationComparison(aa, MutationOperator.HAS_ANY, mutations)),
+        )
+        assertThat(
+            parser.parse("aa[gene:S]=hasnone=(D614G,N501Y)"),
+            `is`(MutationComparison(aa, MutationOperator.HAS_NONE, mutations)),
+        )
+    }
+
+    @Test
+    fun `parses selector keys in any order`() {
+        val expected = MutationComparison(
+            SequenceSelector(SequenceType.AMINO_ACID, segment = "M", reference = "ref1", gene = "GPC"),
+            MutationOperator.HAS,
+            listOf("D614G"),
+        )
+
+        assertThat(parser.parse("aa[seg:M][ref:ref1][gene:GPC]=has=D614G"), `is`(expected))
+        assertThat(parser.parse("aa[gene:GPC][seg:M][ref:ref1]=has=D614G"), `is`(expected))
+    }
+
+    @Test
+    fun `parses fields that only start with nuc or aa as metadata`() {
+        assertThat(
+            parser.parse("nucleotideCount==3"),
+            `is`(Comparison("nucleotideCount", Operator.EQUAL, listOf("3"))),
+        )
+    }
+
+    @Test
+    fun `rejects invalid mutation queries`() {
+        listOf(
+            "aa[gene:S]==D614G",
+            "country=has=Switzerland",
+            "nuc[gene:S]=has=A300T",
+            "nuc[seg:L][seg:M]=has=A300T",
+            "nuc[seg:L=has=A300T",
+            "nuc[seg]=has=A300T",
+            "nuc=has=(A300T,A200G)",
+        ).forEach { q ->
             assertThrows<BadRequestException>(q) { parser.parse(q) }
         }
     }
