@@ -1,20 +1,26 @@
 package org.loculus.backend.service.query.connectors.lapis
 
+import org.loculus.backend.config.ReferenceGenome
 import org.loculus.backend.errors.UnprocessableEntityException
 import org.loculus.backend.types.And
 import org.loculus.backend.types.Comparison
+import org.loculus.backend.types.MutationComparison
+import org.loculus.backend.types.MutationOperator
 import org.loculus.backend.types.Operator
 import org.loculus.backend.types.Or
 import org.loculus.backend.types.QueryNode
+import org.loculus.backend.types.SequenceSelector
+import org.loculus.backend.types.SequenceType
 
 // Regex test for values written into the LAPIS query unquoted
 private val UNQUOTED_VALUE_REGEX = Regex("[A-Za-z0-9_.*-]+")
 
-class LapisQueryRenderer {
+class LapisQueryRenderer(private val referenceGenome: ReferenceGenome) {
     fun render(node: QueryNode): String = when (node) {
         is And -> node.children.joinToString(" & ") { "(${render(it)})" }
         is Or -> node.children.joinToString(" | ") { "(${render(it)})" }
         is Comparison -> renderComparison(node)
+        is MutationComparison -> renderMutationComparison(node)
     }
 
     private fun renderComparison(node: Comparison): String {
@@ -34,6 +40,17 @@ class LapisQueryRenderer {
         }
     }
 
+    private fun renderMutationComparison(node: MutationComparison): String {
+        val prefix = renderMutationPrefix(node.sequence)
+        val mutations = node.values.map { "$prefix$it" }
+        return when (node.operator) {
+            MutationOperator.HAS -> mutations.single()
+            MutationOperator.HAS_ALL -> mutations.joinToString(" & ", prefix = "(", postfix = ")")
+            MutationOperator.HAS_ANY -> mutations.joinToString(" | ", prefix = "(", postfix = ")")
+            MutationOperator.HAS_NONE -> "!" + mutations.joinToString(" | ", prefix = "(", postfix = ")")
+        }
+    }
+
     private fun renderEquals(field: String, value: String) = "($field=${renderQuotedValue(value)})"
 
     private fun renderIn(field: String, values: List<String>) =
@@ -50,4 +67,40 @@ class LapisQueryRenderer {
     // Unquoted values must pass a stricter regex
     private fun renderUnquotedValue(value: String) = value.takeIf { UNQUOTED_VALUE_REGEX.matches(it) }
         ?: throw UnprocessableEntityException("q: $value contains invalid characters")
+
+    private fun renderMutationPrefix(sequence: SequenceSelector): String = when (sequence.type) {
+        SequenceType.NUCLEOTIDE -> {
+            val name = getNucleotideSequenceName(sequence)
+            if (referenceGenome.nucleotideSequences.size == 1) "" else "$name:"
+        }
+
+        SequenceType.AMINO_ACID -> "${getGeneName(sequence)}:"
+    }
+
+    private fun getNucleotideSequenceName(sequence: SequenceSelector): String {
+        val name = if (sequence.segment != null && sequence.reference != null) {
+            "${sequence.segment}-${sequence.reference}"
+        } else {
+            sequence.reference ?: sequence.segment ?: "main"
+        }
+        if (referenceGenome.nucleotideSequences.none { it.name == name }) {
+            throw UnprocessableEntityException("q: No nucleotide sequence matches ${describeSequence(sequence)}")
+        }
+        return name
+    }
+
+    private fun getGeneName(sequence: SequenceSelector): String {
+        val gene = sequence.gene ?: throw UnprocessableEntityException("q: aa requires a gene, e.g. aa[gene:S]")
+        val name = sequence.reference?.let { "$gene-$it" } ?: gene
+        if (referenceGenome.genes.none { it.name == name }) {
+            throw UnprocessableEntityException("q: No gene matches ${describeSequence(sequence)}")
+        }
+        return name
+    }
+
+    private fun describeSequence(sequence: SequenceSelector): String {
+        val prefix = if (sequence.type == SequenceType.NUCLEOTIDE) "nuc" else "aa"
+        val keys = listOf("seg" to sequence.segment, "ref" to sequence.reference, "gene" to sequence.gene)
+        return prefix + keys.filter { it.second != null }.joinToString("") { "[${it.first}:${it.second}]" }
+    }
 }
