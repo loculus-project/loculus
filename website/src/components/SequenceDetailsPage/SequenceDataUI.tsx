@@ -90,6 +90,7 @@ export const SequenceDataUI: FC<Props> = ({
                 dataUseTermsHistory={dataUseTermsHistory}
                 referenceGenomesInfo={referenceGenomesInfo}
                 sequenceCitations={isRevocation ? undefined : sequenceCitations}
+                isRestricted={isRestricted}
             />
             {schema.submissionDataTypes.consensusSequences && !isRevocation && (
                 <div className='mt-10'>

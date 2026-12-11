@@ -22,6 +22,7 @@ interface Props {
     referenceGenomesInfo: ReferenceGenomesInfo;
     segmentReferences?: SegmentReferenceSelections;
     sequenceCitations?: SequenceCitation[];
+    isRestricted?: boolean;
 }
 
 const ReferenceDisplay = ({ reference }: { reference: ReferenceAccession[] }) => {
@@ -46,6 +47,7 @@ const DataTableComponent: React.FC<Props> = ({
     referenceGenomesInfo,
     segmentReferences,
     sequenceCitations,
+    isRestricted = false,
 }) => {
     const references = getInsdcAccessionsFromSegmentReferences(referenceGenomesInfo, segmentReferences);
     const hasReferenceAccession = references.filter((item) => item.insdcAccessionFull !== undefined).length > 0;
@@ -101,6 +103,7 @@ const DataTableComponent: React.FC<Props> = ({
                                         data={entry}
                                         dataUseTermsHistory={dataUseTermsHistory}
                                         referenceGenomesInfo={referenceGenomesInfo}
+                                        isRestricted={isRestricted}
                                     />
                                 ))}
                             </div>
@@ -150,6 +153,7 @@ const DataTableComponent: React.FC<Props> = ({
                                         data={entry}
                                         dataUseTermsHistory={dataUseTermsHistory}
                                         referenceGenomesInfo={referenceGenomesInfo}
+                                        isRestricted={isRestricted}
                                     />
                                 ))}
                             </div>
@@ -189,6 +193,7 @@ const DataTableComponent: React.FC<Props> = ({
                                         data={entry}
                                         dataUseTermsHistory={dataUseTermsHistory}
                                         referenceGenomesInfo={referenceGenomesInfo}
+                                        isRestricted={isRestricted}
                                     />
                                 ))}
                             </div>

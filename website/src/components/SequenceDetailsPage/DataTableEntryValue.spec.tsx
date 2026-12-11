@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import CustomDisplayComponent from './DataTableEntryValue';
+import CustomDisplayComponent, { FileListComponent } from './DataTableEntryValue';
 import type { TableDataEntry } from './types';
 import type { ReferenceGenomesInfo } from '../../types/referencesGenomes';
 
@@ -90,5 +91,55 @@ describe('VariantReferenceComponent', () => {
 
         expect(screen.getByText('Reference A')).toBeInTheDocument();
         expect(screen.queryByText(/variant/)).not.toBeInTheDocument();
+    });
+});
+
+describe('FileListComponent', () => {
+    const FILE_URL = 'https://files.example.com/raw_reads.fastq.gz';
+    const files = JSON.stringify([{ fileId: 'file-1', name: 'raw_reads.fastq.gz', url: FILE_URL }]);
+    const assign = vi.fn();
+
+    beforeEach(() => {
+        vi.stubGlobal('location', { assign });
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => Promise.resolve(new Response(null, { headers: [['Content-Length', '1000']] }))),
+        );
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        assign.mockReset();
+    });
+
+    it('downloads open-use files without a confirmation dialog', async () => {
+        render(<FileListComponent jsonString={files} />);
+
+        await userEvent.click(screen.getByRole('link', { name: 'raw_reads.fastq.gz' }));
+
+        expect(screen.queryByText(/Restricted Use Terms/)).not.toBeInTheDocument();
+        expect(assign).not.toHaveBeenCalled();
+    });
+
+    it('asks for agreement to the Restricted Use Terms before downloading restricted files', async () => {
+        render(<FileListComponent jsonString={files} isRestricted />);
+
+        await userEvent.click(screen.getByRole('link', { name: 'raw_reads.fastq.gz' }));
+
+        expect(screen.getByText(/By downloading it, you agree to follow the/)).toBeVisible();
+        expect(assign).not.toHaveBeenCalled();
+
+        await userEvent.click(screen.getByRole('button', { name: 'I agree, download' }));
+
+        expect(assign).toHaveBeenCalledWith(FILE_URL);
+    });
+
+    it('does not download restricted files when the dialog is cancelled', async () => {
+        render(<FileListComponent jsonString={files} isRestricted />);
+
+        await userEvent.click(screen.getByRole('link', { name: 'raw_reads.fastq.gz' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+        expect(assign).not.toHaveBeenCalled();
     });
 });
