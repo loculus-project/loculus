@@ -42,3 +42,23 @@ enum class Operator {
     NOT_IN,
     IS_NULL,
 }
+
+data class MutationComparison(
+    val sequence: SequenceSelector,
+    val operator: MutationOperator,
+    val values: List<String>,
+) : QueryNode
+
+data class SequenceSelector(val type: SequenceType, val segment: String?, val reference: String?, val gene: String?)
+
+enum class SequenceType {
+    NUCLEOTIDE,
+    AMINO_ACID,
+}
+
+enum class MutationOperator {
+    HAS,
+    HAS_ALL,
+    HAS_ANY,
+    HAS_NONE,
+}
