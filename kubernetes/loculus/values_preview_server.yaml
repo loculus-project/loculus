@@ -196,3 +196,5 @@ defaultOrganisms:
 # Preview of the backend's query engine (branch feat/released-data-changelog): the website queries the backend
 queryEngine:
   enabled: true
+# keep the databases across commits: refilling all of HCV takes about 15 hours
+developmentDatabasePersistence: true
