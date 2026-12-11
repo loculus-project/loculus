@@ -32,9 +32,9 @@ class QueryService(
             )
         }
 
-        // Check that sort field is known on the metadata schema
+        // Check that sort field is a field that can be queried
         val sort = params.sort ?: return
-        val fields = backendConfig.getInstanceConfig(params.organism).schema.metadata.map { it.name }
+        val fields = backendConfig.getInstanceConfig(params.organism).schema.queryMetadata.map { it.name }
         if (sort.field !in fields) {
             throw UnprocessableEntityException("sort: Invalid field: ${sort.field}, possible values are: $fields")
         }
