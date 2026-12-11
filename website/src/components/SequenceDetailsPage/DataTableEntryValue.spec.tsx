@@ -92,3 +92,42 @@ describe('VariantReferenceComponent', () => {
         expect(screen.queryByText(/variant/)).not.toBeInTheDocument();
     });
 });
+
+describe('CommaSeparatedLinks', () => {
+    const renderCommaSeparatedLinks = (value: string) =>
+        render(
+            <CustomDisplayComponent
+                data={makeData(
+                    {},
+                    {
+                        value,
+                        customDisplay: {
+                            type: 'commaSeparatedLinks',
+                            url: 'https://www.ncbi.nlm.nih.gov/sra/?term=__value__',
+                        },
+                    },
+                )}
+                dataUseTermsHistory={[]}
+                referenceGenomesInfo={singleSegInfo}
+            />,
+        );
+
+    it('renders one link per comma-separated accession', () => {
+        renderCommaSeparatedLinks('ERR9912327, ERR9814353');
+
+        const links = screen.getAllByRole('link');
+        expect(links).toHaveLength(2);
+        expect(links[0]).toHaveTextContent('ERR9912327');
+        expect(links[0]).toHaveAttribute('href', 'https://www.ncbi.nlm.nih.gov/sra/?term=ERR9912327');
+        expect(links[1]).toHaveTextContent('ERR9814353');
+        expect(links[1]).toHaveAttribute('href', 'https://www.ncbi.nlm.nih.gov/sra/?term=ERR9814353');
+    });
+
+    it('renders a single link for a single accession', () => {
+        renderCommaSeparatedLinks('ERR17356121');
+
+        const link = screen.getByRole('link');
+        expect(link).toHaveTextContent('ERR17356121');
+        expect(link).toHaveAttribute('href', 'https://www.ncbi.nlm.nih.gov/sra/?term=ERR17356121');
+    });
+});
