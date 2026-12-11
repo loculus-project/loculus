@@ -45,7 +45,9 @@ class QueryParser {
 
     private fun toQueryNode(node: Node): QueryNode = when (node) {
         is AndNode -> And(node.children.map(::toQueryNode))
+
         is OrNode -> Or(node.children.map(::toQueryNode))
+
         is ComparisonNode -> {
             val operator = OPERATORS.getValue(node.operator)
             if (operator == Operator.IS_NULL && node.arguments.first().toBooleanStrictOrNull() == null) {
@@ -53,6 +55,7 @@ class QueryParser {
             }
             Comparison(node.selector, operator, node.arguments)
         }
+
         else -> throw IllegalStateException("Unexpected RSQL node: $node")
     }
 }
