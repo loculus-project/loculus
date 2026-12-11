@@ -1,0 +1,21 @@
+{
+    "dummyOrganism": {
+        "databaseConfig": {
+            "schema": {
+                "metadata": [
+                    { "name": "accessionVersion", "type": "string" },
+                    { "name": "accession", "type": "string" },
+                    { "name": "version", "type": "int" },
+                    { "name": "versionStatus", "type": "string" },
+                    { "name": "isRevocation", "type": "boolean" },
+                    { "name": "groupName", "type": "string" },
+                    { "name": "pipelineVersion", "type": "int" },
+                    { "name": "country", "type": "string", "generateLineageIndex": "country" },
+                    { "name": "date", "type": "date" },
+                    { "name": "age", "type": "int" }
+                ]
+            }
+        },
+        "hierarchicalFilters": { "country": "http://localhost:1" }
+    }
+}

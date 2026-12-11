@@ -7,7 +7,8 @@ import org.springframework.web.servlet.HandlerInterceptor
 
 class ReadOnlyModeInterceptor(private val backendConfig: BackendConfig) : HandlerInterceptor {
     override fun preHandle(request: HttpServletRequest, response: HttpServletResponse, handler: Any): Boolean {
-        if (backendConfig.readOnlyMode && isWriteMethod(request.method)) {
+        // the query engine's LAPIS endpoints take queries as POST bodies, but only read
+        if (backendConfig.readOnlyMode && isWriteMethod(request.method) && !request.requestURI.contains("/lapis/")) {
             throw ServiceUnavailableException(
                 "This Loculus instance is in read-only mode; write requests are disabled.",
             )

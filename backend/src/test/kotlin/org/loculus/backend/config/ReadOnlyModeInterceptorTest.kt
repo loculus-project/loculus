@@ -52,9 +52,18 @@ class ReadOnlyModeInterceptorTest {
         }
     }
 
-    private fun request(method: String): HttpServletRequest {
+    @Test
+    fun `GIVEN readOnlyMode enabled THEN query engine POST queries pass`() {
+        val interceptor = ReadOnlyModeInterceptor(backendConfig(readOnly = true))
+
+        val query = request("POST", "/dummyOrganism/lapis/sample/aggregated")
+        assertThat(interceptor.preHandle(query, response, handler), `is`(true))
+    }
+
+    private fun request(method: String, uri: String = "/dummyOrganism/submit"): HttpServletRequest {
         val request: HttpServletRequest = mockk()
         every { request.method } returns method
+        every { request.requestURI } returns uri
         return request
     }
 

@@ -46,6 +46,10 @@ website:
     enableLoginNavigationItem: true
     enableSubmissionNavigationItem: true
     enableSubmissionPages: true
+# Answer the LAPIS API from the backend itself (in memory, kept up to date from database triggers) instead of
+# from LAPIS and SILO. The website then queries the backend.
+queryEngine:
+  enabled: false
 siloImport:
   siloTimeoutSeconds: 3600
   hardRefreshIntervalSeconds: 3600
@@ -2556,6 +2560,117 @@ defaultOrganisms:
             genes:
               - name: NP
                 sequence: "[[URL:https://corneliusroemer.github.io/seqs/artefacts/cchf/S/OL774851/NP.fasta]]"
+  # Hepatitis C virus, from pathoplexus/pathoplexus#1237. Off by default; enabled on previews (values_preview_server.yaml).
+  hcv:
+    <<: *defaultOrganismConfig
+    enabled: false
+    schema:
+      <<: *schema
+      organismName: "Hepatitis C Virus"
+      linkOuts:
+        - name: "Nextclade"
+          url: "https://clades.nextstrain.org/?input-fasta={{[unalignedNucleotideSequences+rich|fasta]}}&dataset-name=nextstrain/hcv/NC_004102"
+      extraInputFields:
+        - <<: *hostConfig
+          desired: false
+          required: true
+      metadataAdd:
+        - <<: *hostTaxonIdConfig
+          required: true
+          hierarchicalFilter: *taxonomy_service_url
+          hierarchicalSearchLabel: "include subtaxa"
+          initiallyVisible: true
+        - name: clade
+          displayName: Genotype
+          definition: "Genotype assigned by Nextclade (nextstrain/hcv/NC_004102)."
+          isSequenceFilter: true
+          header: "Genotype & Subtype"
+          generateIndex: true
+          autocomplete: true
+          initiallyVisible: true
+          includeInDownloadsByDefault: true
+          noInput: true
+          preprocessing:
+            inputs: {input: nextclade.clade}
+        - name: subtype
+          displayName: Subtype
+          definition: "Subtype assigned by Nextclade (subtype of the nearest neighbour in the reference tree)."
+          isSequenceFilter: true
+          header: "Genotype & Subtype"
+          generateIndex: true
+          autocomplete: true
+          initiallyVisible: true
+          includeInDownloadsByDefault: true
+          noInput: true
+          preprocessing:
+            inputs: {input: nextclade.customNodeAttributes.subtype}
+      website:
+        <<: *website
+        tableColumns:
+          - sampleCollectionDate
+          - ncbiReleaseDate
+          - authors
+          - authorAffiliations
+          - geoLocCountry
+          - geoLocAdmin1
+          - length
+          - clade
+          - subtype
+        defaultOrderBy: sampleCollectionDate
+        defaultOrder: descending
+    preprocessing:
+      - <<: *preprocessing
+        version: 1
+        configFile:
+          <<: *preprocessingConfigFile
+          segments:
+            - name: main
+              references:
+                - name: singleReference
+                  nextclade_dataset_name: nextstrain/hcv/NC_004102
+                  nextclade_dataset_tag: "2026-11-24--15-17-06Z"
+                  genes: [core, E1, E2, p7, NS2, NS3, NS4A, NS4B, NS5A, NS5B]
+          scientific_name: "Hepatitis C virus"
+          molecule_type: "genomic RNA"
+    ingest:
+      <<: *ingest
+      configFile:
+        <<: *defaultIngestConfigFile
+        taxon_id: 3052230
+        subsample_fraction: 0.1 # NCBI has a very large number of HCV sequences
+    enaDeposition:
+      singleReference:
+        configFile:
+          taxon_id: 11103
+          scientific_name: "Hepatitis C virus"
+          molecule_type: "genomic RNA"
+    referenceGenomes:
+      - name: main
+        references:
+          - name: singleReference
+            sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/hcv/reference.fasta]]"
+            insdcAccessionFull: NC_004102.1
+            genes:
+              - name: core
+                sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/hcv/core.fasta]]"
+              - name: E1
+                sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/hcv/E1.fasta]]"
+              - name: E2
+                sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/hcv/E2.fasta]]"
+              - name: p7
+                sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/hcv/p7.fasta]]"
+              - name: NS2
+                sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/hcv/NS2.fasta]]"
+              - name: NS3
+                sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/hcv/NS3.fasta]]"
+              - name: NS4A
+                sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/hcv/NS4A.fasta]]"
+              - name: NS4B
+                sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/hcv/NS4B.fasta]]"
+              - name: NS5A
+                sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/hcv/NS5A.fasta]]"
+              - name: NS5B
+                sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/hcv/NS5B.fasta]]"
   enteroviruses:
     <<: *defaultOrganismConfig
     enabled: true

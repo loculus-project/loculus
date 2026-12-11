@@ -6,3 +6,7 @@ metadata:
 data:
   backend_config.json: |
     {{ include "loculus.generateBackendConfig" . | fromYaml | toJson }}
+  {{- if .Values.queryEngine.enabled }}
+  query_engine_config.json: |
+    {{ include "loculus.queryEngineConfig" . | fromYaml | toJson }}
+  {{- end }}
