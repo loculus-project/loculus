@@ -4,6 +4,7 @@ import cz.jirutka.rsql.parser.RSQLParser
 import cz.jirutka.rsql.parser.RSQLParserException
 import cz.jirutka.rsql.parser.ast.AndNode
 import cz.jirutka.rsql.parser.ast.ComparisonNode
+import cz.jirutka.rsql.parser.ast.ComparisonOperator
 import cz.jirutka.rsql.parser.ast.Node
 import cz.jirutka.rsql.parser.ast.OrNode
 import cz.jirutka.rsql.parser.ast.RSQLOperators
@@ -25,6 +26,7 @@ private val OPERATORS = mapOf(
     RSQLOperators.GREATER_THAN_OR_EQUAL to Operator.GREATER_THAN_OR_EQUAL,
     RSQLOperators.IN to Operator.IN,
     RSQLOperators.NOT_IN to Operator.NOT_IN,
+    ComparisonOperator("=isnull=") to Operator.IS_NULL,
 )
 
 @Component
@@ -44,7 +46,13 @@ class QueryParser {
     private fun toQueryNode(node: Node): QueryNode = when (node) {
         is AndNode -> And(node.children.map(::toQueryNode))
         is OrNode -> Or(node.children.map(::toQueryNode))
-        is ComparisonNode -> Comparison(node.selector, OPERATORS.getValue(node.operator), node.arguments)
+        is ComparisonNode -> {
+            val operator = OPERATORS.getValue(node.operator)
+            if (operator == Operator.IS_NULL && node.arguments.first().toBooleanStrictOrNull() == null) {
+                throw BadRequestException("q: =isnull= must be a true/false value")
+            }
+            Comparison(node.selector, operator, node.arguments)
+        }
         else -> throw IllegalStateException("Unexpected RSQL node: $node")
     }
 }

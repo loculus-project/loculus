@@ -108,6 +108,25 @@ class QueryParserTest {
     }
 
     @Test
+    fun `parses isnull with true or false`() {
+        assertThat(
+            parser.parse("country=isnull=true"),
+            `is`(Comparison("country", Operator.IS_NULL, listOf("true"))),
+        )
+        assertThat(
+            parser.parse("country=isnull=false"),
+            `is`(Comparison("country", Operator.IS_NULL, listOf("false"))),
+        )
+    }
+
+    @Test
+    fun `rejects isnull with a value other than true or false`() {
+        listOf("country=isnull=othervalue", "country=isnull=TRUE", "country=isnull=(true,false)").forEach { q ->
+            assertThrows<BadRequestException>(q) { parser.parse(q) }
+        }
+    }
+
+    @Test
     fun `rejects unknown operators`() {
         val exception = assertThrows<BadRequestException> { parser.parse("geoLocCountry=like=Switz") }
 
