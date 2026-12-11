@@ -29,6 +29,8 @@ import org.loculus.backend.auth.AuthenticatedUser
 import org.loculus.backend.config.BackendConfig
 import org.loculus.backend.errors.ForbiddenException
 import org.loculus.backend.errors.NotFoundException
+import org.loculus.backend.errors.ServiceUnavailableException
+import org.loculus.backend.errors.TooManyRequestsException
 import org.loculus.backend.errors.UnprocessableEntityException
 import org.loculus.backend.service.crossref.CrossRefService
 import org.loculus.backend.service.crossref.DoiEntry
@@ -98,6 +100,7 @@ class SeqSetCitationsDatabaseService(
         log.info { "Create seqSet $seqSetName, user ${authenticatedUser.username}" }
 
         validateSeqSetName(seqSetName)
+        validateSeqSetDescription(seqSetDescription)
         validateSeqSetRecords(seqSetRecords)
 
         val seqsetIdNumber = getNextSequenceNumber("seqset_id_sequence")
@@ -129,7 +132,9 @@ class SeqSetCitationsDatabaseService(
         val username = authenticatedUser.username
         log.info { "Update seqSet $seqSetId, user $username" }
 
+        validateUserIsCreator(username, seqSetId)
         validateSeqSetName(seqSetName)
+        validateSeqSetDescription(seqSetDescription)
         validateSeqSetRecords(seqSetRecords)
 
         val maxVersion = SeqSetsTable
@@ -260,6 +265,8 @@ class SeqSetCitationsDatabaseService(
         val username = authenticatedUser.username
         log.info { "Delete seqSet $seqSetId, version $version, user $username" }
 
+        validateUserIsCreator(username, seqSetId, version)
+
         val seqSetDOI = SeqSetsTable
             .selectAll()
             .where {
@@ -283,15 +290,10 @@ class SeqSetCitationsDatabaseService(
     fun validateCreateSeqSetDOI(username: String, seqSetId: String, version: Long) {
         log.info { "Validate create DOI for seqSet $seqSetId, version $version, user $username" }
 
-        if (SeqSetsTable
-                .selectAll()
-                .where {
-                    (SeqSetsTable.seqSetId eq seqSetId) and (SeqSetsTable.seqSetVersion eq version) and
-                        (SeqSetsTable.createdBy eq username)
-                }
-                .empty()
-        ) {
-            throw NotFoundException("SeqSet $seqSetId, version $version does not exist")
+        validateUserIsCreator(username, seqSetId, version)
+
+        if (getSeqSet(seqSetId, version).first().seqSetDOI != null) {
+            throw UnprocessableEntityException("SeqSet $seqSetId, version $version already has a DOI")
         }
 
         val now = dateProvider.getCurrentInstant()
@@ -304,22 +306,23 @@ class SeqSetCitationsDatabaseService(
             }
             .count()
         if (count >= SeqSetCitationsConstants.DOI_WEEKLY_RATE_LIMIT) {
-            throw UnprocessableEntityException(
+            throw TooManyRequestsException(
                 "User exceeded limit of ${SeqSetCitationsConstants.DOI_WEEKLY_RATE_LIMIT} DOIs created per week.",
             )
         }
     }
 
+    @Transactional(rollbackFor = [Exception::class])
     fun createSeqSetDOI(authenticatedUser: AuthenticatedUser, seqSetId: String, version: Long): ResponseSeqSet {
         val username = authenticatedUser.username
         log.info { "Create DOI for seqSet $seqSetId, version $version, user $username" }
 
         if (!crossRefService.isActive) {
-            throw ForbiddenException("The crossref service is not active, so creating DOIs is forbidden.")
+            throw ServiceUnavailableException("The crossref service is not active, so DOIs cannot be created.")
         }
 
         if (!crossRefService.isWriteEnabled) {
-            throw ForbiddenException("The crossref service is not write-enabled, so creating DOIs is forbidden.")
+            throw ServiceUnavailableException("The crossref service is not write-enabled, so DOIs cannot be created.")
         }
 
         validateCreateSeqSetDOI(username, seqSetId, version)
@@ -642,9 +645,41 @@ class SeqSetCitationsDatabaseService(
         }
     }
 
+    private fun validateUserIsCreator(username: String, seqSetId: String, version: Long? = null) {
+        val query = SeqSetsTable
+            .select(SeqSetsTable.createdBy)
+            .where { SeqSetsTable.seqSetId eq seqSetId }
+
+        if (version != null) {
+            query.andWhere { SeqSetsTable.seqSetVersion eq version }
+        }
+
+        val creators = query.map { it[SeqSetsTable.createdBy] }
+
+        if (creators.isEmpty()) {
+            throw NotFoundException("SeqSet $seqSetId${version?.let { ", version $it" } ?: ""} does not exist")
+        }
+        if (creators.any { it != username }) {
+            throw ForbiddenException("User $username is not the creator of SeqSet $seqSetId. Action not allowed.")
+        }
+    }
+
     fun validateSeqSetName(name: String) {
         if (name.isBlank()) {
             throw UnprocessableEntityException("SeqSet name must not be empty")
+        }
+        if (name.length > SeqSetCitationsConstants.MAX_FIELD_LENGTH) {
+            throw UnprocessableEntityException(
+                "SeqSet name must not be longer than ${SeqSetCitationsConstants.MAX_FIELD_LENGTH} characters",
+            )
+        }
+    }
+
+    fun validateSeqSetDescription(description: String?) {
+        if (description != null && description.length > SeqSetCitationsConstants.MAX_FIELD_LENGTH) {
+            throw UnprocessableEntityException(
+                "SeqSet description must not be longer than ${SeqSetCitationsConstants.MAX_FIELD_LENGTH} characters",
+            )
         }
     }
 
