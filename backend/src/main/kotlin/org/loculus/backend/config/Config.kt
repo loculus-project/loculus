@@ -67,6 +67,7 @@ data class Schema(
     val organismName: String,
     val metadata: List<Metadata>,
     val externalMetadata: List<ExternalMetadata> = emptyList(),
+    val queryMetadata: List<QueryMetadata> = emptyList(),
     val earliestReleaseDate: EarliestReleaseDate = EarliestReleaseDate(false, emptyList()),
     val submissionDataTypes: SubmissionDataTypes = SubmissionDataTypes(),
     val files: List<FileCategory> = emptyList(), // Allowed file categories for output files
@@ -108,6 +109,9 @@ enum class MetadataType {
     @JsonProperty("authors")
     AUTHORS,
 
+    @JsonProperty("timestamp")
+    TIMESTAMP,
+
     ;
 
     override fun toString(): String = lowerCase(name)
@@ -132,5 +136,7 @@ data class ExternalMetadata(
     override val type: MetadataType,
     override val required: Boolean = false,
 ) : BaseMetadata()
+
+data class QueryMetadata(val name: String, val type: MetadataType)
 
 data class EarliestReleaseDate(val enabled: Boolean = false, val externalFields: List<String>)

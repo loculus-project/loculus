@@ -487,6 +487,26 @@ fields:
 {{- end}}
 {{- end}}
 
+{{/* Fields that can be queried: common and organism metadata (expanded per segment) and files */}}
+{{- define "loculus.queryMetadata" }}
+{{- $rawUniqueSegments := (include "loculus.getNucleotideSegmentNames" .referenceGenomes | fromYaml).segments }}
+{{- $isSegmented := gt (len $rawUniqueSegments) 1 }}
+fields:
+{{- range (concat .commonMetadata .schema.metadata) }}
+{{- $currentItem := . }}
+{{- if and $isSegmented .perSegment }}
+{{- range $segment := $rawUniqueSegments }}
+  - {{ set (deepCopy $currentItem) "name" (printf "%s_%s" $currentItem.name $segment) | toJson }}
+{{- end }}
+{{- else }}
+  - {{ toJson $currentItem }}
+{{- end }}
+{{- end }}
+{{- range .schema.files }}
+  - {{ dict "name" .name "type" "string" | toJson }}
+{{- end }}
+{{- end }}
+
 {{/* Generate backend config from passed config object */}}
 {{- define "loculus.generateBackendConfig" }}
 accessionPrefix: {{ quote $.Values.accessionPrefix }}
@@ -503,6 +523,7 @@ fileSharing:
 websiteUrl: {{ include "loculus.websiteUrl" . }}
 backendUrl: {{ include "loculus.backendUrl" . }}
 lapisUrls: {{ include "loculus.generateInternalLapisUrls" . | fromYaml | toJson }}
+{{- $commonMetadata := (include "loculus.commonMetadata" . | fromYaml).fields }}
 organisms:
   {{- range $_, $item := (include "loculus.enabledOrganisms" . | fromJson).organisms }}
 {{- $key := $item.key }}
@@ -524,6 +545,12 @@ organisms:
         {{- $args := dict "metadata" (include "loculus.patchMetadataSchema" . | fromYaml).metadata "referenceGenomes" $instance.referenceGenomes }}
         {{- $metadata := include "loculus.generateBackendExternalMetadata" $args | fromYaml }}
         {{ $metadata.fields | default list | toYaml | nindent 8 }}
+      queryMetadata:
+        {{- $args := dict "schema" (include "loculus.patchMetadataSchema" . | fromYaml) "commonMetadata" $commonMetadata "referenceGenomes" $instance.referenceGenomes }}
+        {{- range (include "loculus.queryMetadata" $args | fromYaml).fields }}
+        - name: {{ quote .name }}
+          type: {{ .type | default "string" | quote }}
+        {{- end }}
       earliestReleaseDate:
       {{- if .earliestReleaseDate }}
         {{ .earliestReleaseDate | toYaml | nindent 8 }}
