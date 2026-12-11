@@ -90,6 +90,8 @@ updates:
       # Only use LTS, see https://github.com/loculus-project/loculus/issues/7989
       - dependency-name: "eclipse-temurin"
         versions: [">= 26, < 29"]
+      - dependency-name: "python"
+        versions: [">=3.15"] # loculus-silo: no zstandard wheel for 3.15, see https://github.com/loculus-project/loculus/issues/8117
     groups:
       minorAndPatch:
         update-types:
@@ -199,6 +201,8 @@ updates:
       # Only use LTS, see https://github.com/loculus-project/loculus/issues/7989
       - dependency-name: "openjdk"
         versions: [">= 26, < 29"]
+      - dependency-name: "uv"
+        versions: [">=0.13.13"] # needs zstd >=1.6, conflicts with htslib on arm64, see https://github.com/loculus-project/loculus/issues/8117
     groups:
       minorAndPatch:
         update-types:
