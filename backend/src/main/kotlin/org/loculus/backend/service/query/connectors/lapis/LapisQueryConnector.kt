@@ -1,4 +1,4 @@
-package org.loculus.backend.service.query.lapis
+package org.loculus.backend.service.query.connectors.lapis
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.loculus.backend.config.BackendConfig
