@@ -46,6 +46,12 @@ class LapisQueryRendererTest {
     }
 
     @Test
+    fun `renders isnull`() {
+        assertThat(renderer.render(Comparison("country", Operator.IS_NULL, listOf("true"))), `is`("IsNull(country)"))
+        assertThat(renderer.render(Comparison("country", Operator.IS_NULL, listOf("false"))), `is`("!IsNull(country)"))
+    }
+
+    @Test
     fun `renders nested logical operators`() {
         val node = And(
             listOf(

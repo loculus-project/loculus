@@ -25,6 +25,7 @@ class LapisQueryRenderer {
             Operator.LESS_THAN -> "($field<=$value & !${equal(field, value)})"
             Operator.IN -> anyEqual(field, node.values)
             Operator.NOT_IN -> "!${anyEqual(field, node.values)}"
+            Operator.IS_NULL -> if (value.toBoolean()) isnull(field) else "!${isnull(field)}"
         }
     }
 
@@ -32,6 +33,8 @@ class LapisQueryRenderer {
 
     private fun anyEqual(field: String, values: List<String>) =
         values.joinToString(" | ", prefix = "(", postfix = ")") { equal(field, it) }
+
+    private fun isnull(field: String) = "IsNull($field)"
 
     private fun escape(value: String) = value.replace("\\", "\\\\").replace("'", "\\'")
 }
