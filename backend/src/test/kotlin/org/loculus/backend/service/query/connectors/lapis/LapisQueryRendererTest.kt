@@ -1,4 +1,4 @@
-package org.loculus.backend.service.query.lapis
+package org.loculus.backend.service.query.connectors.lapis
 
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.`is`
