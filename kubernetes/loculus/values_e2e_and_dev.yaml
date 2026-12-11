@@ -43,6 +43,17 @@ defaultOrganisms:
           displayName: Annotations
         - name: rawReads
           displayName: Raw reads
+          linkOuts:
+            - name: View in DeeperSeq
+              regex: '\.(fastq|fq)(\.gz)?$'
+              per: entry
+              numberOfFiles: 2 # paired-end reads
+              url: "https://deeperseq.genomium.org/?url=__url1__&url2=__url2__"
+            - name: View in DeeperSeq
+              regex: '\.(fastq|fq)(\.gz)?$'
+              per: entry
+              numberOfFiles: 1
+              url: "https://deeperseq.genomium.org/?url=__url1__"
   west-nile: *fileSharingOrganismDefaults
   not-aligned-organism: *fileSharingOrganismDefaults
   cchf: *fileSharingOrganismDefaults

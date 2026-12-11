@@ -211,7 +211,7 @@ function toTableData(
         aminoAcidInsertions: InsertionCount[];
     },
 ): TableDataEntry[] {
-    const data = getMetadataTableData(config.metadata, details);
+    const data = getMetadataTableData(config.metadata, details, config.files);
 
     if (config.submissionDataTypes.consensusSequences) {
         const mutations = mutationDetails(

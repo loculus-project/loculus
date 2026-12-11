@@ -564,6 +564,52 @@
                     "groups": ["schema"],
                     "type": "boolean",
                     "description": "TODO"
+                  },
+                  "linkOuts": {
+                    "groups": ["schema"],
+                    "type": "array",
+                    "description": "Links to external tools for the files of this category, shown on the sequence details page, e.g. to view raw reads.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "description": "Display name for the link, e.g. 'View in DeeperSeq'."
+                        },
+                        "regex": {
+                          "type": "string",
+                          "description": "JavaScript regular expression tested against the file names; only matching files are used. Example: '\\.(fastq|fq)(\\.gz)?$'."
+                        },
+                        "per": {
+                          "type": "string",
+                          "enum": ["file", "entry"],
+                          "default": "file",
+                          "description": "`file`: a link next to each matching file. `entry`: one link for all matching files of the sequence entry, sorted by file name."
+                        },
+                        "numberOfFiles": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "Only for `per: entry`: show the link only if exactly this many files match, e.g. 2 for paired reads and 1 for single-end reads."
+                        },
+                        "url": {
+                          "type": "string",
+                          "description": "URL template. For `per: file`, `__url__` and `__name__` are replaced with the URL-encoded file URL and file name. For `per: entry`, `__url1__`, `__name1__`, `__url2__`, ... refer to the first, second, ... matching file (or nothing if there is no such file). Example: 'https://deeperseq.genomium.org/?url=__url1__&url2=__url2__&ref=NC_063383'."
+                        }
+                      },
+                      "required": ["name", "regex", "url"],
+                      "if": {
+                        "required": ["numberOfFiles"]
+                      },
+                      "then": {
+                        "properties": {
+                          "per": {
+                            "const": "entry"
+                          }
+                        },
+                        "required": ["per"]
+                      },
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "additionalProperties": false
