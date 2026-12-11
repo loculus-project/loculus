@@ -7,16 +7,19 @@ import { LinkWithMenuComponent } from './LinkWithMenuComponent';
 import { MutationStringContainers, SubstitutionsContainer, SubstitutionsContainers } from './MutationBadge';
 import { PlainValueDisplay } from './PlainValueDisplay.tsx';
 import { type TableDataEntry } from './types.ts';
+import useClientFlag from '../../hooks/isClient.ts';
 import { type DataUseTermsHistoryEntry } from '../../types/backend.ts';
 import type { MutationBadgeData } from '../../types/config.ts';
 import type { FileEntry } from '../../types/lapis.ts';
 import type { ReferenceGenomesInfo } from '../../types/referencesGenomes.ts';
 import { getReferenceDisplayNameMap } from '../../utils/sequenceTypeHelpers.ts';
+import { useRestrictedUseDownloadConfirmation } from '../common/RestrictedUseDownloadDialog.tsx';
 
 interface Props {
     data: TableDataEntry;
     dataUseTermsHistory: DataUseTermsHistoryEntry[];
     referenceGenomesInfo: ReferenceGenomesInfo;
+    isRestricted?: boolean;
 }
 
 const GroupComponent: React.FC<{ jsonString: string }> = ({ jsonString }) => {
@@ -120,20 +123,32 @@ const VariantReferenceComponent: React.FC<{ jsonString: string; referenceGenomes
     return <>{referenceDisplayName ?? reference ?? 'N/A'}</>;
 };
 
-export const FileListComponent: React.FC<{ jsonString: string }> = ({ jsonString }) => {
+export const FileListComponent: React.FC<{ jsonString: string; isRestricted?: boolean }> = ({
+    jsonString,
+    isRestricted = false,
+}) => {
     const fileEntries = JSON.parse(jsonString) as FileEntry[];
+    const isClient = useClientFlag();
+    const { onDownloadLinkClick, confirmationDialog } = useRestrictedUseDownloadConfirmation(isRestricted);
+
+    // Until hydration the click handler isn't attached, so a restricted file could be downloaded
+    // without confirmation. Block clicks until then.
+    const linkClassName = `underline mr-2 ${isRestricted && !isClient ? 'pointer-events-none cursor-wait' : ''}`;
 
     return (
-        <ul>
-            {fileEntries.map((fileEntry) => (
-                <li key={fileEntry.fileId}>
-                    <a href={fileEntry.url} className='underline mr-2'>
-                        {fileEntry.name}
-                    </a>
-                    <FileSizeComponent url={fileEntry.url} />
-                </li>
-            ))}
-        </ul>
+        <>
+            <ul>
+                {fileEntries.map((fileEntry) => (
+                    <li key={fileEntry.fileId}>
+                        <a href={fileEntry.url} className={linkClassName} onClick={onDownloadLinkClick}>
+                            {fileEntry.name}
+                        </a>
+                        <FileSizeComponent url={fileEntry.url} />
+                    </li>
+                ))}
+            </ul>
+            {confirmationDialog}
+        </>
     );
 };
 
@@ -187,7 +202,12 @@ export function parseMutations(input: string): MutationBadgeData[] {
         .filter((m): m is MutationBadgeData => m !== null);
 }
 
-const CustomDisplayComponent: React.FC<Props> = ({ data, dataUseTermsHistory, referenceGenomesInfo }) => {
+const CustomDisplayComponent: React.FC<Props> = ({
+    data,
+    dataUseTermsHistory,
+    referenceGenomesInfo,
+    isRestricted = false,
+}) => {
     const { value, customDisplay } = data;
 
     return (
@@ -258,7 +278,7 @@ const CustomDisplayComponent: React.FC<Props> = ({ data, dataUseTermsHistory, re
                     <VariantReferenceComponent jsonString={value} referenceGenomesInfo={referenceGenomesInfo} />
                 )}
                 {customDisplay?.type === 'fileList' && typeof value == 'string' && (
-                    <FileListComponent jsonString={value} />
+                    <FileListComponent jsonString={value} isRestricted={isRestricted} />
                 )}
             </div>
         </div>

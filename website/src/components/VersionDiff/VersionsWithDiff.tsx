@@ -104,6 +104,7 @@ function VersionsWithDiffInner({ versions, accession }: VersionsWithDiffProps) {
                                     hideUnchangedFields={hideUnchangedFields}
                                     mutationsDiffOnly={mutationsDiffOnly}
                                     setMutationsDiffOnly={setMutationsDiffOnly}
+                                    isRestricted={comparison.isRestricted}
                                 />
                             </div>
                             {isFetching && (
