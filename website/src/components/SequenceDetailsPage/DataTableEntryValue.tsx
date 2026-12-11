@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import sanitizeHtml from 'sanitize-html';
 
+import { CommaSeparatedLinks } from './CommaSeparatedLinks';
 import { DataUseTermsHistoryModal } from './DataUseTermsHistoryModal';
 import { LinkWithMenuComponent } from './LinkWithMenuComponent';
 import { MutationStringContainers, SubstitutionsContainer, SubstitutionsContainers } from './MutationBadge';
@@ -242,6 +243,9 @@ const CustomDisplayComponent: React.FC<Props> = ({
                         {value}
                     </a>
                 )}
+                {customDisplay?.type === 'commaSeparatedLinks' &&
+                    customDisplay.url !== undefined &&
+                    typeof value === 'string' && <CommaSeparatedLinks value={value} url={customDisplay.url} />}
 
                 {customDisplay?.type === 'linkWithMenu' && customDisplay.linkMenuItems !== undefined && (
                     <LinkWithMenuComponent value={value} linkMenuItems={customDisplay.linkMenuItems} />
