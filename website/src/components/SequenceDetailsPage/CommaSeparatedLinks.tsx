@@ -14,7 +14,7 @@ export const CommaSeparatedLinks: React.FC<CommaSeparatedLinksProps> = ({ value,
     return (
         <>
             {items.map((item, index) => (
-                <React.Fragment key={item}>
+                <React.Fragment key={`${item}-${index}`}>
                     {index > 0 && ', '}
                     <a href={url.replace('__value__', item)} target='_blank' className='underline'>
                         {item}
