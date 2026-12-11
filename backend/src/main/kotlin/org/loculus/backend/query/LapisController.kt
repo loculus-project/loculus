@@ -1,5 +1,6 @@
 package org.loculus.backend.query
 
+import com.fasterxml.jackson.core.JsonGenerator
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
 import io.swagger.v3.oas.annotations.Hidden
@@ -227,12 +228,24 @@ class LapisController(private val engine: QueryEngineService, private val object
 /** JSON `{"data": [...], "info": ...}`, CSV or TSV, written item by item */
 fun writeTable(table: Table, format: String, info: Any, objectMapper: ObjectMapper, out: OutputStream) {
     if (format == "JSON") {
-        val json = objectMapper.factory.createGenerator(out)
+        // ObjectMapper flushes after each value it writes: kept off the response, which would send each as a chunk
+        val json = objectMapper.factory.createGenerator(out).disable(JsonGenerator.Feature.FLUSH_PASSED_TO_STREAM)
         json.writeStartObject()
         json.writeArrayFieldStart("data")
         table.rows.forEach { row ->
             json.writeStartObject()
-            table.header.forEachIndexed { i, name -> json.writeObjectField(name, row[i]) }
+            table.header.forEachIndexed { i, name ->
+                json.writeFieldName(name)
+                when (val value = row[i]) {
+                    null -> json.writeNull()
+                    is String -> json.writeString(value)
+                    is Int -> json.writeNumber(value)
+                    is Long -> json.writeNumber(value)
+                    is Double -> json.writeNumber(value)
+                    is Boolean -> json.writeBoolean(value)
+                    else -> json.writeObject(value)
+                }
+            }
             json.writeEndObject()
         }
         json.writeEndArray()
