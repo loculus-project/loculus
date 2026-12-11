@@ -28,7 +28,7 @@ dependencies:
   - pytz=2026.6
   - ruff=0.17.6 # if changing update .pre-commit-config.yaml as well
   - tenacity=9.2.1
-  - types-pytz=2026.6.0.20261202
+  - types-pytz=2026.6.0.20261206
   - types-psycopg2=2.9.21.20261206
   - types-requests=2.33.0.20261030
   - types-pyyaml=6.0.12.20261206
