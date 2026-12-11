@@ -1,4 +1,4 @@
-package org.loculus.backend.service.query
+package org.loculus.backend.service.query.parsers
 
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.containsString
