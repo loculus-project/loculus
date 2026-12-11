@@ -36,29 +36,27 @@ const titleRight = titleSide === 'right';
         <div class='mt-2 leading-normal'>{description}</div>
     </div>
     <div class='flex flex-1 flex-wrap justify-center gap-6'>
-        {
-            displayMembers.map((member) => (
-                <ConditionalLink link={member.link}>
+        {displayMembers.map((member) => (
+            <ConditionalLink link={member.link}>
+                <div
+                    class={`group mx-2 !mt-0 flex w-38 flex-col items-center text-center ${small ? 'md:w-32' : 'md:w-44'}`}
+                >
+                    <img
+                        class='rounded-full'
+                        src={member.picture}
+                        alt={'Picture of ' + member.name}
+                        width={140}
+                        height={140}
+                    />
                     <div
-                        class={`group mx-2 !mt-0 flex w-38 flex-col items-center text-center ${small ? 'md:w-32' : 'md:w-44'}`}
+                        class='!mt-0 text-lg font-semibold'
+                        class:list={[{ 'group-hover:underline': member.link !== undefined }]}
                     >
-                        <img
-                            class='rounded-full'
-                            src={member.picture}
-                            alt={'Picture of ' + member.name}
-                            width={140}
-                            height={140}
-                        />
-                        <div
-                            class='!mt-0 text-lg font-semibold'
-                            class:list={[{ 'group-hover:underline': member.link !== undefined }]}
-                        >
-                            {member.name}
-                        </div>
-                        <div class='!mt-0'>{member.description}</div>
+                        {member.name}
                     </div>
-                </ConditionalLink>
-            ))
-        }
+                    <div class='!mt-0'>{member.description}</div>
+                </div>
+            </ConditionalLink>
+        ))}
     </div>
 </div>

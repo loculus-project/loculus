@@ -105,10 +105,10 @@ class SeqSetEndpointsTest(@Autowired private val client: SeqSetCitationsControll
     @Test
     fun `WHEN calling get seqSet records THEN returns focal records first, then by accession ascending`() {
         val records = """[
-            { "accession": "ACC_D.1", "type": "loculus", "isFocal": false },
-            { "accession": "ACC_C.1", "type": "loculus", "isFocal": true },
-            { "accession": "ACC_B.1", "type": "loculus", "isFocal": false },
-            { "accession": "ACC_A.1", "type": "loculus", "isFocal": true }
+            { "accession": "ACC_D.1", "isFocal": false },
+            { "accession": "ACC_C.1", "isFocal": true },
+            { "accession": "ACC_B.1", "isFocal": false },
+            { "accession": "ACC_A.1", "isFocal": true }
         ]"""
         val result = client.createSeqSet(seqSetRecords = records)
             .andExpect(status().isOk)
@@ -126,6 +126,48 @@ class SeqSetEndpointsTest(@Autowired private val client: SeqSetCitationsControll
             .andExpect(jsonPath("\$[2].isFocal").value(false))
             .andExpect(jsonPath("\$[3].accession").value("ACC_D.1"))
             .andExpect(jsonPath("\$[3].isFocal").value(false))
+    }
+
+    @Test
+    fun `WHEN creating seqSet with versioned and unversioned records THEN returns them as submitted`() {
+        val records = """[
+            { "accession": "$MOCK_SEQ_ACCESSION", "isFocal": true },
+            { "accession": "$MOCK_SEQ_ACCESSION-other.2", "isFocal": false }
+        ]"""
+        val result = client.createSeqSet(seqSetRecords = records)
+            .andExpect(status().isOk)
+            .andReturn()
+        val seqSetId = JsonPath.read<String>(result.response.contentAsString, "$.seqSetId")
+
+        client.getSeqSetRecords(seqSetId, 1)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.length()").value(2))
+            .andExpect(jsonPath("\$[?(@.isFocal == true)].accession").value(MOCK_SEQ_ACCESSION))
+            .andExpect(jsonPath("\$[?(@.isFocal == false)].accession").value("$MOCK_SEQ_ACCESSION-other.2"))
+    }
+
+    @Test
+    fun `WHEN calling get seqSet records without version THEN returns records of latest version`() {
+        val result = client.createSeqSet()
+            .andExpect(status().isOk)
+            .andReturn()
+        val seqSetId = JsonPath.read<String>(result.response.contentAsString, "$.seqSetId")
+
+        val updatedRecords = """[{ "accession": "$MOCK_SEQ_ACCESSION-other.2", "isFocal": false }]"""
+        client.updateSeqSet(seqSetId, seqSetRecords = updatedRecords)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.seqSetVersion").value(2))
+
+        client.getSeqSetRecords(seqSetId, null)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.length()").value(1))
+            .andExpect(jsonPath("\$[0].accession").value("$MOCK_SEQ_ACCESSION-other.2"))
+    }
+
+    @Test
+    fun `WHEN calling get seqSet records without version for non-existent seqSet THEN returns not found`() {
+        client.getSeqSetRecords("non-existent-id", null)
+            .andExpect(status().isNotFound)
     }
 
     @Test
@@ -209,6 +251,48 @@ class SeqSetEndpointsTest(@Autowired private val client: SeqSetCitationsControll
 
         client.deleteSeqSet(seqSetId, 2)
             .andExpect(status().isOk)
+    }
+
+    @Test
+    fun `GIVEN same accession in two seqSets WHEN updating one of them THEN both keep their records`() {
+        val sharedRecords = """[{ "accession": "ACC_SHARED.1", "isFocal": true }]"""
+
+        val firstResult = client.createSeqSet(seqSetRecords = sharedRecords)
+            .andExpect(status().isOk)
+            .andReturn()
+        val firstSeqSetId = JsonPath.read<String>(firstResult.response.contentAsString, "$.seqSetId")
+
+        val secondResult = client.createSeqSet(seqSetRecords = sharedRecords)
+            .andExpect(status().isOk)
+            .andReturn()
+        val secondSeqSetId = JsonPath.read<String>(secondResult.response.contentAsString, "$.seqSetId")
+
+        val updatedRecords = """[
+            { "accession": "ACC_SHARED.1", "isFocal": true },
+            { "accession": "ACC_OTHER.1", "isFocal": false }
+        ]"""
+        client.updateSeqSet(firstSeqSetId, seqSetRecords = updatedRecords)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.seqSetVersion").value(2))
+
+        client.getSeqSetRecords(firstSeqSetId, 2)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.length()").value(2))
+            .andExpect(jsonPath("\$[0].accession").value("ACC_SHARED.1"))
+            .andExpect(jsonPath("\$[0].isFocal").value(true))
+            .andExpect(jsonPath("\$[1].accession").value("ACC_OTHER.1"))
+            .andExpect(jsonPath("\$[1].isFocal").value(false))
+
+        client.getSeqSetRecords(firstSeqSetId, 1)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.length()").value(1))
+            .andExpect(jsonPath("\$[0].accession").value("ACC_SHARED.1"))
+
+        client.getSeqSetRecords(secondSeqSetId, 1)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.length()").value(1))
+            .andExpect(jsonPath("\$[0].accession").value("ACC_SHARED.1"))
+            .andExpect(jsonPath("\$[0].isFocal").value(true))
     }
 
     @Test

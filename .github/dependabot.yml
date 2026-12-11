@@ -27,7 +27,7 @@ updates:
         versions: [">=5.0.0"]
       - dependency-name: "@mui/material" #https://github.com/loculus-project/loculus/issues/1548
       - dependency-name: "@types/node"
-        versions: [">=23"] # Increase when we update node version in .nvmrc
+        versions: [">=27"] # Increase when we update node version in .nvmrc
       - dependency-name: "zod"
         versions: [">=4.0.0"] #https://github.com/loculus-project/loculus/issues/3295
       - dependency-name: "react"
@@ -101,6 +101,9 @@ updates:
       default-days: 10
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "@types/node"
+        versions: [">=27"] # Increase when we update node version in .nvmrc
     groups:
       minorAndPatch:
         update-types:
@@ -128,20 +131,9 @@ updates:
     ignore:
       - dependency-name: "nextclade"  # https://github.com/loculus-project/loculus/issues/7784
     groups:
-      major:
-        update-types:
-          - "major"
-      minorAndPatch:
-        # No update-types filter, so typeshed stubs' date-only bumps (types-*=x.y.z.<date>) are caught too
+      typeshed:
         patterns:
-          - "*"
-  - package-ecosystem: pip
-    directory: preprocessing/nextclade
-    cooldown:
-      default-days: 10
-    schedule:
-      interval: monthly
-    groups:
+          - "types-*"
       minorAndPatch:
         update-types:
           - "minor"
@@ -190,13 +182,13 @@ updates:
     schedule:
       interval: monthly
     groups:
-      major:
-        update-types:
-          - "major"
-      minorAndPatch:
-        # No update-types filter, so typeshed stubs' date-only bumps (types-*=x.y.z.<date>) are caught too
+      typeshed:
         patterns:
-          - "*"
+          - "types-*"
+      minorAndPatch:
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: conda
     directory: raw-reads-processing
     cooldown:
@@ -223,10 +215,8 @@ updates:
         update-types:
           - "minor"
           - "patch"
-  - package-ecosystem: pip
-    directory: loculus-silo
-    cooldown:
-      default-days: 10
+  - package-ecosystem: conda
+    directory: taxonomy/ncbi_tax_download
     schedule:
       interval: monthly
     groups:
@@ -234,3 +224,20 @@ updates:
         update-types:
           - "minor"
           - "patch"
+  - package-ecosystem: pip
+    directory: loculus-silo
+    cooldown:
+      default-days: 10
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "rhydb" # must match SILO_VERSION in loculus-silo/Dockerfile
+    groups:
+      minorAndPatch:
+        update-types:
+          - "minor"
+          - "patch"
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: monthly

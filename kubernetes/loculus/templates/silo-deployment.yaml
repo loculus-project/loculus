@@ -42,7 +42,7 @@ spec:
           env:
             - name: SPDLOG_LEVEL
               value: "debug"
-            - name: SILO_DATA_DIRECTORY
+            - name: RHYDB_DATA_DIRECTORY
               value: "/data/"
           ports:
             - containerPort: 8081
@@ -76,7 +76,7 @@ spec:
         - name: silo-importer
           image: "{{ $.Values.images.loculusSilo.repository }}:{{ $.Values.images.loculusSilo.tag | default $dockerTag }}"
           imagePullPolicy: "{{ $.Values.images.loculusSilo.pullPolicy }}"
-          {{- include "loculus.resources" (list "silo-importer" $.Values) | nindent 10 }}
+          {{- include "loculus.resources" (list "silo-importer" $.Values $key) | nindent 10 }}
           env:
             - name: BACKEND_BASE_URL
               {{- if $.Values.disableBackend }}
@@ -106,8 +106,6 @@ spec:
               value: {{ $.Values.siloImport.hardRefreshIntervalSeconds | quote }}
             - name: SILO_IMPORT_POLL_INTERVAL_SECONDS
               value: {{ $.Values.siloImport.pollIntervalSeconds | quote }}
-            - name: PATH_TO_SILO_BINARY
-              value: "/usr/local/bin/silo"
             - name: PREPROCESSING_CONFIG
               value: "/app/preprocessing_config.yaml"
           volumeMounts:

@@ -9,12 +9,12 @@ dependencies:
   - ca-certificates=2026.11.20 # >=2026.10.19 drops distrusted emSign ECC Root CA - G3
   - certifi=2026.11.20
   - pip=25.2
-  - uv=0.13.10
+  - uv=0.13.13
   # Extra dependencies
   - beautifulsoup4=4.15.0
   - click=8.5.1
   - ena-webin-cli=11.0.0
-  - fastapi=0.165.0
+  - fastapi=0.166.0
   - pydantic=2.14.4
   - jsonlines=4.0.0
   - pyyaml=6.0.3
@@ -28,8 +28,8 @@ dependencies:
   - pytz=2026.6
   - ruff=0.17.6 # if changing update .pre-commit-config.yaml as well
   - tenacity=9.2.1
-  - types-pytz=2026.6.0.20261122
-  - types-psycopg2=2.9.21.20261122
+  - types-pytz=2026.6.0.20261202
+  - types-psycopg2=2.9.21.20261206
   - types-requests=2.33.0.20261030
   - types-pyyaml=6.0.12.20261122
   - types-xmltodict=1.0.1.20250920

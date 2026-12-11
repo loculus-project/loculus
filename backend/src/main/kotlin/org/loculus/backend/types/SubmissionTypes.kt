@@ -56,6 +56,24 @@ data class AccessionVersion(override val accession: Accession, override val vers
     }
 }
 
+/**
+ * An accession that may or may not be pinned to a specific version.
+ * A null [version] means "the latest version of [accession]".
+ * The string form is either "accession" or "accession.version", which [parse] splits.
+ */
+data class AccessionWithOptionalVersion(val accession: Accession, val version: Version?) {
+    fun display(): String = version?.let { "$accession.$it" } ?: accession
+
+    companion object {
+        fun parse(value: String): AccessionWithOptionalVersion = if ('.' in value) {
+            val accessionVersion = AccessionVersion.fromString(value)
+            AccessionWithOptionalVersion(accessionVersion.accession, accessionVersion.version)
+        } else {
+            AccessionWithOptionalVersion(value, null)
+        }
+    }
+}
+
 data class SubmissionIdMapping(
     override val accession: Accession,
     override val version: Version,
