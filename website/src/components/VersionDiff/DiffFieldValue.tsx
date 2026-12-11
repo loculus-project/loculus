@@ -1,4 +1,5 @@
 import { FileListComponent, parseMutations } from '../SequenceDetailsPage/DataTableEntryValue';
+import { CommaSeparatedLinks } from '../SequenceDetailsPage/CommaSeparatedLinks';
 import { LinkWithMenuComponent } from '../SequenceDetailsPage/LinkWithMenuComponent';
 import {
     MutationStringContainers,
@@ -61,6 +62,12 @@ export function DiffFieldValue({ entry, blankWhenEmpty = false }: { entry: Table
                 >
                     {value}
                 </a>
+            ) : (
+                <PlainValueDisplay value={value} />
+            );
+        case 'commaSeparatedLinks':
+            return customDisplay.url !== undefined && typeof value === 'string' ? (
+                <CommaSeparatedLinks value={value} url={customDisplay.url} />
             ) : (
                 <PlainValueDisplay value={value} />
             );
