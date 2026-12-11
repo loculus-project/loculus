@@ -1,5 +1,6 @@
 package org.loculus.backend.service.seqsetcitations
 
+import jakarta.validation.Validator
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.minus
 import kotlinx.datetime.toJavaLocalDateTime
@@ -20,10 +21,10 @@ import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.batchUpsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
-import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.insertReturning
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
-import org.jetbrains.exposed.v1.jdbc.update
+import org.jetbrains.exposed.v1.jdbc.updateReturning
 import org.keycloak.representations.idm.UserRepresentation
 import org.loculus.backend.auth.AuthenticatedUser
 import org.loculus.backend.config.BackendConfig
@@ -32,6 +33,7 @@ import org.loculus.backend.errors.NotFoundException
 import org.loculus.backend.errors.ServiceUnavailableException
 import org.loculus.backend.errors.TooManyRequestsException
 import org.loculus.backend.errors.UnprocessableEntityException
+import org.loculus.backend.service.KeycloakAdapter
 import org.loculus.backend.service.crossref.CrossRefService
 import org.loculus.backend.service.crossref.DoiEntry
 import org.loculus.backend.service.submission.AccessionPreconditionValidator
@@ -42,15 +44,14 @@ import org.loculus.backend.types.AdminSeqSetCitation
 import org.loculus.backend.types.AuthorProfile
 import org.loculus.backend.types.CitationOrigin
 import org.loculus.backend.types.CitationSource
-import org.loculus.backend.types.ResponseSeqSet
 import org.loculus.backend.types.SeqSet
-import org.loculus.backend.types.SeqSetCitation
 import org.loculus.backend.types.SeqSetCitationSource
 import org.loculus.backend.types.SeqSetCitationsConstants
 import org.loculus.backend.types.SeqSetCitingSequence
 import org.loculus.backend.types.SeqSetRecord
 import org.loculus.backend.types.SequenceCitation
 import org.loculus.backend.types.Status.APPROVED_FOR_RELEASE
+import org.loculus.backend.types.SubmittedSeqSet
 import org.loculus.backend.types.SubmittedSeqSetRecord
 import org.loculus.backend.utils.DateProvider
 import org.loculus.backend.utils.getNextSequenceNumber
@@ -76,6 +77,14 @@ private fun ResultRow.toSeqSet() = SeqSet(
     seqSetDOI = this[SeqSetsTable.seqSetDOI],
 )
 
+private fun ResultRow.toCitationSource() = CitationSource(
+    sourceDOI = this[SeqSetCitationSourceTable.sourceDOI],
+    title = this[SeqSetCitationSourceTable.title],
+    year = this[SeqSetCitationSourceTable.year],
+    contributors = this[SeqSetCitationSourceTable.contributors],
+    journal = this[SeqSetCitationSourceTable.journal],
+)
+
 @Service
 @Transactional
 class SeqSetCitationsDatabaseService(
@@ -83,6 +92,8 @@ class SeqSetCitationsDatabaseService(
     private val backendConfig: BackendConfig,
     private val crossRefService: CrossRefService,
     private val dateProvider: DateProvider,
+    private val keycloakAdapter: KeycloakAdapter,
+    private val validator: Validator,
     pool: DataSource,
 ) {
     init {
@@ -91,88 +102,58 @@ class SeqSetCitationsDatabaseService(
 
     fun constructSeqsetId(seqsetIdNumber: Long): String = "${backendConfig.accessionPrefix}SS_$seqsetIdNumber"
 
-    fun createSeqSet(
-        authenticatedUser: AuthenticatedUser,
-        seqSetName: String,
-        seqSetRecords: List<SubmittedSeqSetRecord>,
-        seqSetDescription: String?,
-    ): ResponseSeqSet {
-        log.info { "Create seqSet $seqSetName, user ${authenticatedUser.username}" }
+    fun createSeqSet(authenticatedUser: AuthenticatedUser, seqSet: SubmittedSeqSet): SeqSet {
+        val username = authenticatedUser.username
+        log.info { "Create seqSet ${seqSet.name}, user $username" }
 
-        validateSeqSetName(seqSetName)
-        validateSeqSetDescription(seqSetDescription)
-        validateSeqSetRecords(seqSetRecords)
+        validateSeqSetFields(seqSet)
+        validateSeqSetRecords(seqSet.records)
 
-        val seqsetIdNumber = getNextSequenceNumber("seqset_id_sequence")
-        val insertedSet = SeqSetsTable
-            .insert {
-                it[seqSetId] = constructSeqsetId(seqsetIdNumber)
-                it[name] = seqSetName
-                it[description] = seqSetDescription ?: ""
-                it[seqSetVersion] = 1
-                it[createdAt] = dateProvider.getCurrentDateTime()
-                it[createdBy] = authenticatedUser.username
-            }
+        val seqSetId = constructSeqsetId(getNextSequenceNumber("seqset_id_sequence"))
 
-        insertSeqSetRecords(insertedSet[SeqSetsTable.seqSetId], insertedSet[SeqSetsTable.seqSetVersion], seqSetRecords)
-
-        return ResponseSeqSet(
-            insertedSet[SeqSetsTable.seqSetId],
-            insertedSet[SeqSetsTable.seqSetVersion],
-        )
+        return insertSeqSetVersion(seqSetId, 1, seqSet, username)
     }
 
-    fun updateSeqSet(
-        authenticatedUser: AuthenticatedUser,
-        seqSetId: String,
-        seqSetName: String,
-        seqSetRecords: List<SubmittedSeqSetRecord>,
-        seqSetDescription: String?,
-    ): ResponseSeqSet {
+    fun updateSeqSet(authenticatedUser: AuthenticatedUser, seqSetId: String, seqSet: SubmittedSeqSet): SeqSet {
         val username = authenticatedUser.username
         log.info { "Update seqSet $seqSetId, user $username" }
 
         validateUserIsCreator(username, seqSetId)
-        validateSeqSetName(seqSetName)
-        validateSeqSetDescription(seqSetDescription)
-        validateSeqSetRecords(seqSetRecords)
+        validateSeqSetFields(seqSet)
+        validateSeqSetRecords(seqSet.records)
 
-        val maxVersion = SeqSetsTable
-            .select(SeqSetsTable.seqSetVersion.max())
-            .where { SeqSetsTable.seqSetId eq seqSetId and (SeqSetsTable.createdBy eq username) }
-            .firstOrNull()
-            ?.get(SeqSetsTable.seqSetVersion.max())
-
-        if (maxVersion == null) {
-            throw NotFoundException("SeqSet $seqSetId does not exist")
-        }
+        val latestSeqSet = getSeqSet(seqSetId)
 
         validateUpdateSeqSetHasChanges(
-            oldSeqSet = getSeqSet(seqSetId, maxVersion).first(),
-            oldSeqSetRecords = getSeqSetRecords(seqSetId, maxVersion),
-            newSeqSetName = seqSetName,
-            newSeqSetRecords = seqSetRecords,
-            newSeqSetDescription = seqSetDescription,
+            oldSeqSet = latestSeqSet,
+            oldSeqSetRecords = getSeqSetRecords(seqSetId, latestSeqSet.seqSetVersion),
+            newSeqSet = seqSet,
         )
 
-        val newVersion = maxVersion + 1
+        return insertSeqSetVersion(seqSetId, latestSeqSet.seqSetVersion + 1, seqSet, username)
+    }
 
-        val insertedSet = SeqSetsTable
-            .insert {
+    private fun insertSeqSetVersion(
+        seqSetId: String,
+        version: Long,
+        seqSet: SubmittedSeqSet,
+        username: String,
+    ): SeqSet {
+        val insertedSeqSet = SeqSetsTable
+            .insertReturning {
                 it[SeqSetsTable.seqSetId] = seqSetId
-                it[SeqSetsTable.name] = seqSetName
-                it[SeqSetsTable.description] = seqSetDescription ?: ""
-                it[SeqSetsTable.seqSetVersion] = newVersion
+                it[SeqSetsTable.seqSetVersion] = version
+                it[SeqSetsTable.name] = seqSet.name
+                it[SeqSetsTable.description] = seqSet.description ?: ""
                 it[SeqSetsTable.createdAt] = dateProvider.getCurrentDateTime()
                 it[SeqSetsTable.createdBy] = username
             }
+            .single()
+            .toSeqSet()
 
-        insertSeqSetRecords(insertedSet[SeqSetsTable.seqSetId], newVersion, seqSetRecords)
+        insertSeqSetRecords(seqSetId, version, seqSet.records)
 
-        return ResponseSeqSet(
-            insertedSet[SeqSetsTable.seqSetId],
-            insertedSet[SeqSetsTable.seqSetVersion],
-        )
+        return insertedSeqSet
     }
 
     private fun insertSeqSetRecords(seqSetId: String, seqSetVersion: Long, seqSetRecords: List<SubmittedSeqSetRecord>) {
@@ -186,7 +167,7 @@ class SeqSetCitationsDatabaseService(
         }
     }
 
-    fun getSeqSet(seqSetId: String, version: Long?): List<SeqSet> {
+    fun getSeqSet(seqSetId: String, version: Long? = null): SeqSet {
         log.info { "Get seqSet $seqSetId, version $version" }
 
         val query = SeqSetsTable
@@ -197,33 +178,40 @@ class SeqSetCitationsDatabaseService(
             query.andWhere { SeqSetsTable.seqSetVersion eq version }
         }
 
-        if (query.empty()) {
-            throw NotFoundException("SeqSet $seqSetId, version $version does not exist")
-        }
-
-        return query.map { it.toSeqSet() }
+        return query
+            .orderBy(SeqSetsTable.seqSetVersion to SortOrder.DESC)
+            .limit(1)
+            .singleOrNull()
+            ?.toSeqSet()
+            ?: throw seqSetNotFound(seqSetId, version)
     }
 
-    fun getSeqSetRecords(seqSetId: String, version: Long?): List<SeqSetRecord> {
+    fun getSeqSetVersions(seqSetId: String): List<SeqSet> {
+        log.info { "Get versions of seqSet $seqSetId" }
+
+        val versions = SeqSetsTable
+            .selectAll()
+            .where { SeqSetsTable.seqSetId eq seqSetId }
+            .orderBy(SeqSetsTable.seqSetVersion to SortOrder.ASC)
+            .map { it.toSeqSet() }
+
+        if (versions.isEmpty()) {
+            throw seqSetNotFound(seqSetId)
+        }
+
+        return versions
+    }
+
+    fun getSeqSetRecords(seqSetId: String, version: Long? = null): List<SeqSetRecord> {
         log.info { "Get seqSet records for seqSet $seqSetId, version $version" }
 
-        var selectedVersion = version
+        val seqSet = getSeqSet(seqSetId, version)
 
-        if (selectedVersion == null) {
-            selectedVersion = SeqSetsTable
-                .select(SeqSetsTable.seqSetVersion.max())
-                .where { SeqSetsTable.seqSetId eq seqSetId }
-                .singleOrNull()?.get(SeqSetsTable.seqSetVersion.max())
-        }
-        if (selectedVersion == null) {
-            throw NotFoundException("SeqSet $seqSetId does not exist")
-        }
-
-        val selectedSeqSetRecords = SeqSetRecordsTable
+        return SeqSetRecordsTable
             .selectAll()
             .where {
-                (SeqSetRecordsTable.seqSetId eq seqSetId) and
-                    (SeqSetRecordsTable.seqSetVersion eq selectedVersion)
+                (SeqSetRecordsTable.seqSetId eq seqSet.seqSetId) and
+                    (SeqSetRecordsTable.seqSetVersion eq seqSet.seqSetVersion)
             }
             // Focal first, then by accession, then by version (with unversioned accessions first).
             // A fixed order lets LAPIS cache queries built from this list.
@@ -242,23 +230,26 @@ class SeqSetCitationsDatabaseService(
                     isFocal = it[SeqSetRecordsTable.isFocal],
                 )
             }
-
-        if (selectedSeqSetRecords.isEmpty()) {
-            throw NotFoundException("SeqSet $seqSetId, version $selectedVersion does not exist")
-        }
-
-        return selectedSeqSetRecords
     }
 
-    fun getSeqSets(authenticatedUser: AuthenticatedUser): List<SeqSet> {
+    fun getSeqSetsOfUser(authenticatedUser: AuthenticatedUser): List<SeqSet> =
+        getSeqSetVersionsOfUser(authenticatedUser)
+            .groupBy { it.seqSetId }
+            .map { (_, versions) -> versions.maxBy { it.seqSetVersion } }
+
+    fun getSeqSetVersionsOfUser(authenticatedUser: AuthenticatedUser): List<SeqSet> {
         val username = authenticatedUser.username
         log.info { "Get seqSets for user $username" }
 
-        val selectedSeqSets = SeqSetsTable
+        return SeqSetsTable
             .selectAll()
             .where { SeqSetsTable.createdBy eq username }
-
-        return selectedSeqSets.map { it.toSeqSet() }
+            .orderBy(
+                SeqSetsTable.createdAt to SortOrder.ASC,
+                SeqSetsTable.seqSetId to SortOrder.ASC,
+                SeqSetsTable.seqSetVersion to SortOrder.ASC,
+            )
+            .map { it.toSeqSet() }
     }
 
     fun deleteSeqSet(authenticatedUser: AuthenticatedUser, seqSetId: String, version: Long) {
@@ -267,23 +258,12 @@ class SeqSetCitationsDatabaseService(
 
         validateUserIsCreator(username, seqSetId, version)
 
-        val seqSetDOI = SeqSetsTable
-            .selectAll()
-            .where {
-                (SeqSetsTable.seqSetId eq seqSetId) and (SeqSetsTable.seqSetVersion eq version) and
-                    (SeqSetsTable.createdBy eq username)
-            }
-            .singleOrNull()
-            ?.get(SeqSetsTable.seqSetDOI)
-
-        if (seqSetDOI != null) {
+        if (getSeqSet(seqSetId, version).seqSetDOI != null) {
             throw UnprocessableEntityException("SeqSet $seqSetId, version $version has a DOI and cannot be deleted")
         }
 
         SeqSetsTable.deleteWhere {
-            (SeqSetsTable.seqSetId eq seqSetId) and
-                (SeqSetsTable.seqSetVersion eq version) and
-                (SeqSetsTable.createdBy eq username)
+            (SeqSetsTable.seqSetId eq seqSetId) and (SeqSetsTable.seqSetVersion eq version)
         }
     }
 
@@ -292,7 +272,7 @@ class SeqSetCitationsDatabaseService(
 
         validateUserIsCreator(username, seqSetId, version)
 
-        if (getSeqSet(seqSetId, version).first().seqSetDOI != null) {
+        if (getSeqSet(seqSetId, version).seqSetDOI != null) {
             throw UnprocessableEntityException("SeqSet $seqSetId, version $version already has a DOI")
         }
 
@@ -313,7 +293,7 @@ class SeqSetCitationsDatabaseService(
     }
 
     @Transactional(rollbackFor = [Exception::class])
-    fun createSeqSetDOI(authenticatedUser: AuthenticatedUser, seqSetId: String, version: Long): ResponseSeqSet {
+    fun createSeqSetDOI(authenticatedUser: AuthenticatedUser, seqSetId: String, version: Long): SeqSet {
         val username = authenticatedUser.username
         log.info { "Create DOI for seqSet $seqSetId, version $version, user $username" }
 
@@ -330,22 +310,19 @@ class SeqSetCitationsDatabaseService(
         val doiPrefix = crossRefService.doiPrefix ?: "no-prefix-configured"
         val seqSetDOI = "$doiPrefix/$seqSetId.$version"
 
-        val seqSet = getSeqSet(seqSetId, version)
-
-        SeqSetsTable.update(
-            {
-                (SeqSetsTable.seqSetId eq seqSetId) and
-                    (SeqSetsTable.seqSetVersion eq version) and
-                    (SeqSetsTable.createdBy eq username)
-            },
-        ) {
-            it[SeqSetsTable.seqSetDOI] = seqSetDOI
-        }
+        val seqSet = SeqSetsTable
+            .updateReturning(
+                where = { (SeqSetsTable.seqSetId eq seqSetId) and (SeqSetsTable.seqSetVersion eq version) },
+            ) {
+                it[SeqSetsTable.seqSetDOI] = seqSetDOI
+            }
+            .single()
+            .toSeqSet()
 
         val crossRefXml = crossRefService.generateCrossRefXML(
             DoiEntry(
                 LocalDate.now(),
-                "SeqSet: ${seqSet[0].name}",
+                "SeqSet: ${seqSet.name}",
                 seqSetDOI,
                 "/seqsets/$seqSetId.$version",
                 null,
@@ -354,10 +331,7 @@ class SeqSetCitationsDatabaseService(
         crossRefService.postCrossRefXML(crossRefXml)
         log.info { "Successfully created DOI $seqSetDOI for seqSet $seqSetId, version $version, user $username" }
 
-        return ResponseSeqSet(
-            seqSetId,
-            version,
-        )
+        return seqSet
     }
 
     fun updateCitationSourcesFromCrossRef(citationSources: Set<SeqSetCitationSource>): CitationSourcesUpdateResult {
@@ -411,37 +385,21 @@ class SeqSetCitationsDatabaseService(
         return CitationSourcesUpdateResult(matchedSources.mapTo(mutableSetOf()) { it.source.sourceDOI })
     }
 
-    fun getSeqSetCitations(seqSetId: String, version: Long): List<SeqSetCitation> {
+    fun getSeqSetCitations(seqSetId: String, version: Long? = null): List<CitationSource> {
         log.info { "Get seqSet citations for seqSetId $seqSetId, version $version" }
 
-        val seqSet = (
-            SeqSetsTable
-                .select(SeqSetsTable.seqSetId, SeqSetsTable.seqSetVersion)
-                .where { (SeqSetsTable.seqSetId eq seqSetId) and (SeqSetsTable.seqSetVersion eq version) }
-                .singleOrNull()
-                ?: throw NotFoundException("SeqSet $seqSetId, version $version does not exist")
-            )
+        val seqSet = getSeqSet(seqSetId, version)
 
         return SeqSetToCitationSourceTable.innerJoin(
             SeqSetCitationSourceTable,
         ).selectAll()
             .where {
-                (SeqSetToCitationSourceTable.seqSetId eq seqSet[SeqSetsTable.seqSetId]) and
-                    (SeqSetToCitationSourceTable.seqSetVersion eq seqSet[SeqSetsTable.seqSetVersion])
-            }.orderBy(SeqSetCitationSourceTable.year to SortOrder.DESC).map {
-                SeqSetCitation(
-                    source = CitationSource(
-                        it[SeqSetCitationSourceTable.sourceDOI],
-                        it[SeqSetCitationSourceTable.title],
-                        it[SeqSetCitationSourceTable.year],
-                        it[SeqSetCitationSourceTable.contributors],
-                        it[SeqSetCitationSourceTable.journal],
-                    ),
-                )
-            }
+                (SeqSetToCitationSourceTable.seqSetId eq seqSet.seqSetId) and
+                    (SeqSetToCitationSourceTable.seqSetVersion eq seqSet.seqSetVersion)
+            }.orderBy(SeqSetCitationSourceTable.year to SortOrder.DESC).map { it.toCitationSource() }
     }
 
-    fun getSequenceCitations(accession: String, version: Long?): List<SequenceCitation> {
+    fun getSequenceCitations(accession: String, version: Long? = null): List<SequenceCitation> {
         log.info { "Get sequence citations for accession ${accession}${version?.let { ", version $it" } ?: ""}" }
 
         // If a version is provided, return citations pinned to that exact accession and version
@@ -466,20 +424,12 @@ class SeqSetCitationsDatabaseService(
             .map { (_, rows) ->
                 val first = rows.first()
                 SequenceCitation(
-                    source = CitationSource(
-                        sourceDOI = first[SeqSetCitationSourceTable.sourceDOI],
-                        title = first[SeqSetCitationSourceTable.title],
-                        year = first[SeqSetCitationSourceTable.year],
-                        contributors = first[SeqSetCitationSourceTable.contributors],
-                        journal = first[SeqSetCitationSourceTable.journal],
-                    ),
+                    source = first.toCitationSource(),
                     seqSets = rows.map {
                         SeqSetCitingSequence(
-                            seqSetAccessionVersion = AccessionVersion(
-                                it[SeqSetsTable.seqSetId],
-                                it[SeqSetsTable.seqSetVersion],
-                            ).displayAccessionVersion(),
-                            sequenceAccession = AccessionWithOptionalVersion(
+                            seqSetId = it[SeqSetsTable.seqSetId],
+                            seqSetVersion = it[SeqSetsTable.seqSetVersion],
+                            accession = AccessionWithOptionalVersion(
                                 it[SeqSetRecordsTable.accession],
                                 it[SeqSetRecordsTable.version],
                             ).display(),
@@ -505,13 +455,7 @@ class SeqSetCitationsDatabaseService(
             .map { (_, rows) ->
                 val first = rows.first()
                 AdminSeqSetCitation(
-                    source = CitationSource(
-                        sourceDOI = first[SeqSetCitationSourceTable.sourceDOI],
-                        title = first[SeqSetCitationSourceTable.title],
-                        year = first[SeqSetCitationSourceTable.year],
-                        contributors = first[SeqSetCitationSourceTable.contributors],
-                        journal = first[SeqSetCitationSourceTable.journal],
-                    ),
+                    source = first.toCitationSource(),
                     seqSets = rows.map { it.toSeqSet() },
                     origin = first[SeqSetCitationSourceTable.origin],
                 )
@@ -657,28 +601,21 @@ class SeqSetCitationsDatabaseService(
         val creators = query.map { it[SeqSetsTable.createdBy] }
 
         if (creators.isEmpty()) {
-            throw NotFoundException("SeqSet $seqSetId${version?.let { ", version $it" } ?: ""} does not exist")
+            throw seqSetNotFound(seqSetId, version)
         }
         if (creators.any { it != username }) {
             throw ForbiddenException("User $username is not the creator of SeqSet $seqSetId. Action not allowed.")
         }
     }
 
-    fun validateSeqSetName(name: String) {
-        if (name.isBlank()) {
-            throw UnprocessableEntityException("SeqSet name must not be empty")
-        }
-        if (name.length > SeqSetCitationsConstants.MAX_FIELD_LENGTH) {
-            throw UnprocessableEntityException(
-                "SeqSet name must not be longer than ${SeqSetCitationsConstants.MAX_FIELD_LENGTH} characters",
-            )
-        }
-    }
+    private fun seqSetNotFound(seqSetId: String, version: Long? = null) =
+        NotFoundException("SeqSet $seqSetId${version?.let { ", version $it" } ?: ""} does not exist")
 
-    fun validateSeqSetDescription(description: String?) {
-        if (description != null && description.length > SeqSetCitationsConstants.MAX_FIELD_LENGTH) {
+    private fun validateSeqSetFields(seqSet: SubmittedSeqSet) {
+        val violations = validator.validate(seqSet)
+        if (violations.isNotEmpty()) {
             throw UnprocessableEntityException(
-                "SeqSet description must not be longer than ${SeqSetCitationsConstants.MAX_FIELD_LENGTH} characters",
+                violations.map { "${it.propertyPath}: ${it.message}" }.sorted().joinToString("; "),
             )
         }
     }
@@ -686,18 +623,26 @@ class SeqSetCitationsDatabaseService(
     fun validateUpdateSeqSetHasChanges(
         oldSeqSet: SeqSet,
         oldSeqSetRecords: List<SeqSetRecord>,
-        newSeqSetName: String,
-        newSeqSetRecords: List<SubmittedSeqSetRecord>,
-        newSeqSetDescription: String?,
+        newSeqSet: SubmittedSeqSet,
     ) {
-        val newRecords = newSeqSetRecords.map { SeqSetRecord(it.accession, it.isFocal) }
+        val newRecords = newSeqSet.records.map { SeqSetRecord(it.accession, it.isFocal) }
 
-        if (oldSeqSet.name == newSeqSetName &&
-            oldSeqSet.description.orEmpty() == newSeqSetDescription.orEmpty() &&
+        if (oldSeqSet.name == newSeqSet.name &&
+            oldSeqSet.description.orEmpty() == newSeqSet.description.orEmpty() &&
             oldSeqSetRecords.toSet() == newRecords.toSet()
         ) {
             throw UnprocessableEntityException("SeqSet update must contain at least one change")
         }
+    }
+
+    fun getSeqSetAuthor(seqSetId: String, version: Long? = null): AuthorProfile =
+        getAuthorProfile(getSeqSet(seqSetId, version).createdBy)
+
+    fun getAuthorProfile(username: String): AuthorProfile {
+        val keycloakUser = keycloakAdapter.getUsersWithName(username).firstOrNull()
+            ?: throw NotFoundException("Author profile $username does not exist")
+
+        return transformKeycloakUserToAuthorProfile(keycloakUser)
     }
 
     fun transformKeycloakUserToAuthorProfile(keycloakUser: UserRepresentation): AuthorProfile {
