@@ -11,10 +11,14 @@ spec:
   type: ClusterIP
   selector:
     app: loculus
+    {{- if ($.Values.lapisShim).enabled }}
+    component: silo-{{ $key }}
+    {{- else }}
     component: lapis-{{ $key }}
+    {{- end }}
   ports:
     - port: 8080
-      targetPort: 8080
+      targetPort: {{ ternary 8081 8080 (($.Values.lapisShim).enabled | default false) }}
       protocol: TCP
       name: http
 {{- end }}

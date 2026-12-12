@@ -44,6 +44,10 @@ spec:
               value: "debug"
             - name: RHYDB_DATA_DIRECTORY
               value: "/data/"
+            {{- if ($.Values.lapisShim).enabled }}
+            - name: LAPIS_SHIM_DATABASE_CONFIG
+              value: "/config/database_config.yaml"
+            {{- end }}
           ports:
             - containerPort: 8081
           args:
@@ -57,6 +61,11 @@ spec:
           volumeMounts:
             - name: lapis-silo-shared-data
               mountPath: /data
+            {{- if ($.Values.lapisShim).enabled }}
+            - name: lapis-silo-database-config-processed
+              mountPath: /config/database_config.yaml
+              subPath: database_config.yaml
+            {{- end }}
           readinessProbe:
             httpGet:
               path: /info

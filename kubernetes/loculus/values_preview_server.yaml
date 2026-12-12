@@ -1,3 +1,5 @@
+lapisShim:
+  enabled: true
 dateFieldForGroupGraph: earliestReleaseDate
 enableServiceMonitor: true
 createTestAccounts: true
