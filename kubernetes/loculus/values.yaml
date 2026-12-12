@@ -2870,6 +2870,9 @@ images:
     pullPolicy: IfNotPresent
 silo:
   apiThreadsForHttpConnections: 16
+lapisShim:
+  # Serve the LAPIS API from the RhyDB process (silo pod) instead of a separate LAPIS deployment
+  enabled: false
 secrets:
   smtp-password:
     type: raw
