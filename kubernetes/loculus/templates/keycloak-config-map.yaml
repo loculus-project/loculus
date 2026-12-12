@@ -210,6 +210,32 @@ data:
               ]
             }
           },
+          {
+            "username": "silo_importer",
+            "enabled": true,
+            "email": "silo_importer@void.o",
+            "emailVerified" : true,
+            "firstName": "Dummy",
+            "lastName": "SiloImporter",
+            "credentials": [
+              {
+                "type": "password",
+                "value": "[[siloImporterPassword]]"
+              }
+            ],
+            "realmRoles": [
+              "silo_importer",
+              "offline_access"
+            ],
+            "attributes": {
+              "university": "University of Test"
+            },
+            "clientRoles": {
+              "account": [
+                "manage-account"
+              ]
+            }
+          },
         {
           "username": "backend",
           "enabled": true,
@@ -253,6 +279,10 @@ data:
           {
             "name": "external_metadata_updater",
             "description": "External Submitter privileges"
+          },
+          {
+            "name": "silo_importer",
+            "description": "Privileges for the SILO importer to get released data changes"
           },
           {
             "name": "get_released_data",
