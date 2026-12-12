@@ -62,7 +62,7 @@ def make_runner(tmp_path: Path) -> ImporterRunner:
         lineage_definitions=None,
         hard_refresh_interval=1000,
         poll_interval=1,
-        silo_run_timeout=5,
+        preprocessing_timeout=5,
         root_dir=tmp_path,
         preprocessing_config=tmp_path / "config.yaml",
         hierarchical_filters={HOST_TAXON: "http://taxonomy"},
@@ -94,7 +94,7 @@ def run_cycle(
         return mock_download(url, output_path, etag, timeout)
 
     runner.download_manager = DownloadManager(download_func=download)
-    with patch.object(runner.silo, "run_preprocessing", side_effect=preprocessing) as mock:
+    with patch.object(runner.rhydb, "run_preprocessing", side_effect=preprocessing) as mock:
         runner.run_once()
     assert not remaining
     return requests, mock.call_args_list
@@ -217,7 +217,7 @@ def test_failed_update_rebuilds_in_next_cycle(tmp_path: Path) -> None:
         run_cycle(
             runner,
             [HEAD, changes('W/"2"', released({"C.1": "1"}), 3)],
-            RuntimeError("SILO preprocessing failed with exit code 1"),
+            RuntimeError("RhyDB preprocessing failed with exit code 1"),
         )
 
     assert runner.record_hashes is None
@@ -279,7 +279,7 @@ def make_database_runner(tmp_path: Path) -> ImporterRunner:
 
 def import_records(runner: ImporterRunner, etag: str, records: list[dict], total: int) -> list:
     _, preprocessing = run_cycle(
-        runner, [HEAD, changes(etag, records, total)], runner.silo.run_preprocessing
+        runner, [HEAD, changes(etag, records, total)], runner.rhydb.run_preprocessing
     )
     return preprocessing
 
@@ -318,7 +318,7 @@ def test_update_with_unexpected_row_count_saves_nothing(tmp_path: Path) -> None:
     transform_data_format(tmp_path / "changes.ndjson.zst", tmp_path / "data.ndjson.zst")
 
     with pytest.raises(RuntimeError, match="exit code 1"):
-        runner.silo.run_preprocessing(60, changes=tmp_path / "data.ndjson.zst", total_records=3)
+        runner.rhydb.run_preprocessing(60, changes=tmp_path / "data.ndjson.zst", total_records=3)
 
     assert len(list(runner.paths.output_dir.iterdir())) == 1
     assert len(read_database(runner)["rows"]) == 1

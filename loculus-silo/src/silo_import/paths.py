@@ -13,7 +13,7 @@ class ImporterPaths:
     preprocessing_dir: Path
     input_dir: Path
     output_dir: Path
-    silo_input_data_path: Path
+    rhydb_input_data_path: Path
     preprocessing_config: Path
 
     @classmethod
@@ -25,7 +25,7 @@ class ImporterPaths:
             preprocessing_dir=preprocessing_dir,
             input_dir=input_dir,
             output_dir=output_dir,
-            silo_input_data_path=input_dir / TRANSFORMED_DATA_FILENAME,
+            rhydb_input_data_path=input_dir / TRANSFORMED_DATA_FILENAME,
             preprocessing_config=preprocessing_config,
         )
 
