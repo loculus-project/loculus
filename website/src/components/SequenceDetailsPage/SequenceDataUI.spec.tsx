@@ -221,7 +221,7 @@ describe('SequenceDataUI', () => {
                 isMultiSegmented: true,
             },
         );
-        expect(screen.getByText(/ Computed with Nextclade datasets/)).toBeVisible();
+        expect(screen.getByText(/Computed with Nextclade datasets/)).toBeVisible();
         for (const segment of ['a', 'b', 'c']) {
             expect(screen.getByText(segment)).toBeVisible();
         }
