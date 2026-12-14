@@ -61,7 +61,7 @@ class SeqSetCitationsController(private val seqSetCitationsService: SeqSetCitati
     @Operation(description = "Get a list of SeqSets created by the logged-in user")
     @GetMapping("/get-seqsets-of-user")
     fun getSeqSets(@HiddenParam authenticatedUser: AuthenticatedUser): List<V0SeqSet> =
-        seqSetCitationsService.getSeqSetVersionsOfUser(authenticatedUser).map(V0SeqSet::from)
+        seqSetCitationsService.getSeqSetsOfUser(authenticatedUser, includePreviousVersions = true).map(V0SeqSet::from)
 
     @Operation(description = "Get records for a SeqSet")
     @GetMapping("/get-seqset-records")

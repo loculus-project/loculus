@@ -327,13 +327,16 @@ class SeqSetCitationsDatabaseServiceTest(@Autowired private val service: SeqSetC
     }
 
     @Test
-    fun `GIVEN seqSets of two users WHEN getting the seqSet versions of a user THEN all of them are returned`() {
+    fun `GIVEN seqSets of two users WHEN getting the seqSets of a user with previous versions THEN all are returned`() {
         val firstSeqSet = service.createSeqSet(user, seqSet)
         val secondSeqSet = service.createSeqSet(user, seqSet)
         val updatedFirstSeqSet = service.updateSeqSet(user, firstSeqSet.seqSetId, changedSeqSet)
         service.createSeqSet(otherUser, seqSet)
 
-        assertEquals(listOf(firstSeqSet, secondSeqSet, updatedFirstSeqSet), service.getSeqSetVersionsOfUser(user))
+        assertEquals(
+            listOf(firstSeqSet, secondSeqSet, updatedFirstSeqSet),
+            service.getSeqSetsOfUser(user, includePreviousVersions = true),
+        )
     }
 
     @Test

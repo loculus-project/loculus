@@ -231,16 +231,14 @@ class SeqSetCitationsDatabaseService(
             }
     }
 
-    fun getSeqSetsOfUser(authenticatedUser: AuthenticatedUser): List<SeqSet> =
-        getSeqSetVersionsOfUser(authenticatedUser)
-            .groupBy { it.seqSetId }
-            .map { (_, versions) -> versions.maxBy { it.seqSetVersion } }
-
-    fun getSeqSetVersionsOfUser(authenticatedUser: AuthenticatedUser): List<SeqSet> {
+    fun getSeqSetsOfUser(
+        authenticatedUser: AuthenticatedUser,
+        includePreviousVersions: Boolean = false,
+    ): List<SeqSet> {
         val username = authenticatedUser.username
         log.info { "Get seqSets for user $username" }
 
-        return SeqSetsTable
+        val seqSets = SeqSetsTable
             .selectAll()
             .where { SeqSetsTable.createdBy eq username }
             .orderBy(
@@ -249,6 +247,14 @@ class SeqSetCitationsDatabaseService(
                 SeqSetsTable.seqSetVersion to SortOrder.ASC,
             )
             .map { it.toSeqSet() }
+
+        if (includePreviousVersions) {
+            return seqSets
+        }
+
+        return seqSets
+            .groupBy { it.seqSetId }
+            .map { (_, versions) -> versions.maxBy { it.seqSetVersion } }
     }
 
     fun deleteSeqSet(authenticatedUser: AuthenticatedUser, seqSetId: String, version: Long) {
