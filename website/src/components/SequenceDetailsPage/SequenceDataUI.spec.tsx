@@ -196,7 +196,7 @@ describe('SequenceDataUI', () => {
             },
             `${ACCESSION}.1`,
         );
-        expect(screen.getByRole('link', { name: 'nextstrain/mpox (2025-01-01)' })).toHaveAttribute(
+        expect(screen.getByRole('link', { name: 'mpox ↗' })).toHaveAttribute(
             'href',
             'https://clades.nextstrain.org/?dataset-server=https%3A%2F%2Fexample.com&dataset-name=nextstrain%2Fmpox&dataset-tag=2025-01-01',
         );
@@ -221,8 +221,9 @@ describe('SequenceDataUI', () => {
                 isMultiSegmented: true,
             },
         );
-        expect(screen.getByText(/Metrics obtained using/)).toHaveTextContent(
-            'Metrics obtained using the following Nextclade datasets: Segment a – dsA (tagA), Segment b – dsB & Segment c – dsC',
-        );
+        expect(screen.getByText(/ Computed with Nextclade datasets/)).toBeVisible();
+        for (const segment of ['a', 'b', 'c']) {
+            expect(screen.getByText(segment)).toBeVisible();
+        }
     });
 });
