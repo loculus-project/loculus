@@ -78,22 +78,36 @@ class LapisQueryRenderer(private val referenceGenome: ReferenceGenome) {
     }
 
     private fun getNucleotideSequenceName(sequence: SequenceSelector): String {
+        val names = referenceGenome.nucleotideSequences.map { it.name }
+        if (sequence.segment == null && sequence.reference == null && names.size > 1) {
+            throw UnprocessableEntityException(
+                "q: nuc needs a segment for this organism, e.g. nuc[seg:${names.first()}]. " +
+                    "Available: ${names.joinToString()}",
+            )
+        }
         val name = if (sequence.segment != null && sequence.reference != null) {
             "${sequence.segment}-${sequence.reference}"
         } else {
             sequence.reference ?: sequence.segment ?: "main"
         }
-        if (referenceGenome.nucleotideSequences.none { it.name == name }) {
-            throw UnprocessableEntityException("q: No nucleotide sequence matches ${describeSequence(sequence)}")
+        if (name !in names) {
+            throw UnprocessableEntityException(
+                "q: No nucleotide sequence matches ${describeSequence(sequence)}. Available: ${names.joinToString()}",
+            )
         }
         return name
     }
 
     private fun getGeneName(sequence: SequenceSelector): String {
-        val gene = sequence.gene ?: throw UnprocessableEntityException("q: aa requires a gene, e.g. aa[gene:S]")
+        val names = referenceGenome.genes.map { it.name }
+        val gene = sequence.gene ?: throw UnprocessableEntityException(
+            "q: aa needs a gene, e.g. aa[gene:${names.firstOrNull() ?: "S"}]. Available: ${names.joinToString()}",
+        )
         val name = sequence.reference?.let { "$gene-$it" } ?: gene
-        if (referenceGenome.genes.none { it.name == name }) {
-            throw UnprocessableEntityException("q: No gene matches ${describeSequence(sequence)}")
+        if (name !in names) {
+            throw UnprocessableEntityException(
+                "q: No gene matches ${describeSequence(sequence)}. Available: ${names.joinToString()}",
+            )
         }
         return name
     }
