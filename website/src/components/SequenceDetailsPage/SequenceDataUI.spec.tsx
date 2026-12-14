@@ -200,6 +200,7 @@ describe('SequenceDataUI', () => {
             'href',
             'https://clades.nextstrain.org/?dataset-server=https%3A%2F%2Fexample.com&dataset-name=nextstrain%2Fmpox&dataset-tag=2025-01-01',
         );
+        expect(screen.getByText(/Computed with Nextclade dataset:/)).toBeVisible();
     });
 
     test('lists the Nextclade datasets of multiple segments', () => {
@@ -221,7 +222,7 @@ describe('SequenceDataUI', () => {
                 isMultiSegmented: true,
             },
         );
-        expect(screen.getByText(/Computed with Nextclade datasets/)).toBeVisible();
+        expect(screen.getByText(/Computed with Nextclade datasets:/)).toBeVisible();
         for (const segment of ['a', 'b', 'c']) {
             expect(screen.getByText(segment)).toBeVisible();
         }

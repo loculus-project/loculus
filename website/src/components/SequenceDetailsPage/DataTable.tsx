@@ -165,7 +165,7 @@ const DataTableComponent: React.FC<Props> = ({
                     {nextcladeDatasets !== undefined && nextcladeDatasets.length > 0 && (
                         <p className='text-xs text-gray-500'>
                             <AkarInfo className='inline-block h-4 w-4 mr-1 -mt-0.5' />
-                            Computed with Nextclade datasets:
+                            Computed with Nextclade dataset{nextcladeDatasets.length > 1 ? 's' : ''}:
                             <NextcladeDatasetDisplay
                                 datasets={nextcladeDatasets}
                                 showSegment={Object.keys(referenceGenomesInfo.segmentReferenceGenomes).length > 1}
