@@ -53,6 +53,7 @@ const NextcladeDatasetDisplay = ({
     datasets.map((dataset) => {
         const label = showSegment ? dataset.segment : dataset.name.split('/').pop();
         const tooltip = dataset.tag !== undefined ? `${dataset.name}\nTag: ${dataset.tag}` : dataset.name;
+        const description = dataset.tag !== undefined ? `${dataset.name}, tag ${dataset.tag}` : dataset.name;
         const url = getNextcladeDatasetUrl(dataset);
         const className = 'ml-1.5 rounded border border-primary-200 bg-primary-50 px-2 font-semibold text-primary-700';
         return (
@@ -63,11 +64,15 @@ const NextcladeDatasetDisplay = ({
                         target='_blank'
                         rel='noopener noreferrer'
                         href={url}
+                        aria-label={description}
                     >
                         {label} ↗
                     </a>
                 ) : (
-                    <span className={className}>{label}</span>
+                    <span className={className}>
+                        {label}
+                        <span className='sr-only'>{description}</span>
+                    </span>
                 )}
             </HoverTooltip>
         );

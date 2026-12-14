@@ -196,7 +196,7 @@ describe('SequenceDataUI', () => {
             },
             `${ACCESSION}.1`,
         );
-        expect(screen.getByRole('link', { name: 'mpox ↗' })).toHaveAttribute(
+        expect(screen.getByRole('link', { name: 'nextstrain/mpox, tag 2025-01-01' })).toHaveAttribute(
             'href',
             'https://clades.nextstrain.org/?dataset-server=https%3A%2F%2Fexample.com&dataset-name=nextstrain%2Fmpox&dataset-tag=2025-01-01',
         );
@@ -226,5 +226,7 @@ describe('SequenceDataUI', () => {
         for (const segment of ['a', 'b', 'c']) {
             expect(screen.getByText(segment)).toBeVisible();
         }
+        expect(screen.getByText('dsA, tag tagA')).toBeInTheDocument();
+        expect(screen.getByText('dsB')).toBeInTheDocument();
     });
 });
