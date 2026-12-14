@@ -116,6 +116,29 @@ class SeqSetValidationEndpointsTest(
     }
 
     @Test
+    fun `WHEN creating seqSet with different versions of the same accession THEN returns ok`() {
+        val accessions = submissionConvenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease()
+        submissionConvenienceClient.reviseAndProcessDefaultSequenceEntries(accessions.map { it.accession })
+        val accession = accessions.first().accession
+
+        client.createSeqSet(
+            seqSetRecords = """[
+                {"accession": "$accession", "isFocal": true},
+                {"accession": "$accession.1", "isFocal": false}
+            ]""",
+        )
+            .andExpect(status().isOk)
+
+        client.createSeqSet(
+            seqSetRecords = """[
+                {"accession": "$accession.1", "isFocal": true},
+                {"accession": "$accession.2", "isFocal": false}
+            ]""",
+        )
+            .andExpect(status().isOk)
+    }
+
+    @Test
     fun `WHEN calling validate seqSet records with valid accessions THEN returns ok`() {
         val accessions = submissionConvenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease()
         val validAccession = accessions.first().accession
