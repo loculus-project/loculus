@@ -633,6 +633,7 @@ class SeqSetCitationsDatabaseService(
         val accessionVersionsToCheck = seqSetRecords
             .map { AccessionWithOptionalVersion.parse(it.accession) }
             .map { AccessionVersion(it.accession, it.version ?: 1) }
+            .distinct()
 
         for (chunk in accessionVersionsToCheck.chunked(1000)) {
             accessionPreconditionValidator.validate {
