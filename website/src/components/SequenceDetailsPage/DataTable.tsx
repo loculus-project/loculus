@@ -14,8 +14,8 @@ import {
     getInsdcAccessionsFromSegmentReferences,
     type SegmentReferenceSelections,
 } from '../../utils/sequenceTypeHelpers';
-import { HoverTooltip } from '../common/HoverTooltip';
 import CitationList from '../SeqSetCitations/CitationList';
+import { HoverTooltip } from '../common/HoverTooltip';
 import AkarInfo from '~icons/ri/information-line';
 
 interface Props {
