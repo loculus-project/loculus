@@ -1621,6 +1621,8 @@ defaultOrganismConfig: &defaultOrganismConfig
         header: "INSDC"
         orderOnDetailsPage: 1120
         ingest: ncbiSraAccessions
+      # nextcladeDataset Name, Tag, and Server field names are hardcoded in the website (settings.ts)
+      # Ensure to also update settings.ts when changing these field names
       - name: nextcladeDatasetName
         type: string
         header: "Alignment and QC metrics"

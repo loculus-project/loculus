@@ -55,8 +55,17 @@ describe('getNextcladeDatasetUrl', () => {
         expect(url.searchParams.get('dataset-tag')).toBe('t');
     });
 
-    test('returns undefined when tag or server are missing', () => {
+    test('does not include tag when it is missing', () => {
+        const url = new URL(
+            getNextcladeDatasetUrl({ segment: 'main', name: 'a/b', server: 'https://example.com/v3' })!,
+        );
+
+        expect(url.searchParams.get('dataset-server')).toBe('https://example.com/v3');
+        expect(url.searchParams.get('dataset-name')).toBe('a/b');
+        expect(url.searchParams.has('dataset-tag')).toBe(false);
+    });
+
+    test('returns undefined when server is missing', () => {
         expect(getNextcladeDatasetUrl({ segment: 'main', name: 'a/b', tag: 't' })).toBeUndefined();
-        expect(getNextcladeDatasetUrl({ segment: 'main', name: 'a/b', server: 'https://example.com' })).toBeUndefined();
     });
 });
