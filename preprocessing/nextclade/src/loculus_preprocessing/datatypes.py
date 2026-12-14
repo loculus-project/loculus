@@ -39,6 +39,18 @@ ProcessingAnnotationAlignment: Final = "alignment"
 class FileCategory(StrEnum):
     RAW_READS = "rawReads"
     ANNOTATIONS = "annotations"
+    # Derived from raw reads by the raw-reads processing service
+    ALIGNMENT = "alignment"
+    COVERAGE = "coverage"
+    READ_CONSENSUS = "readConsensus"
+
+
+# Files the raw-reads processing service writes per derived category (one upload URL each).
+DERIVED_FILE_COUNTS = {
+    FileCategory.ALIGNMENT: 2,
+    FileCategory.COVERAGE: 3,
+    FileCategory.READ_CONSENSUS: 2,
+}
 
 
 @unique
@@ -147,6 +159,8 @@ class UnprocessedAfterNextclade:
     sequenceNameToFastaId: dict[SequenceName, FastaId]  # noqa: N815
     errors: list[ProcessingAnnotation]
     warnings: list[ProcessingAnnotation]
+    # QC metrics of the raw reads, from the raw-reads processing service
+    rawReadsMetrics: dict[str, int | float | None] = field(default_factory=dict)  # noqa: N815
 
 
 @dataclass

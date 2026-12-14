@@ -13,6 +13,7 @@ from raw_reads_processing.datatypes import (
     DeaconSummary,
     FileIdAndNameAndReadUrl,
     RequestWithFiles,
+    ValidationResult,
 )
 from raw_reads_processing.errors import (
     FALSE_POSITIVE_HINT,
@@ -186,7 +187,7 @@ def test_host_reads_at_or_below_threshold_passes(tmp_path):
         files=[_file("reads.fastq.gz", url=str(reads))],
     )
     result = process_files.validate_raw_reads_submission(_config(), files)
-    assert result is None  # no error raised
+    assert result == ValidationResult()  # no error raised, nothing derived
 
 
 def test_deacon_message_states_measured_values_without_limits():

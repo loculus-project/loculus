@@ -21,7 +21,103 @@ defaultOrganisms:
           displayName: Annotations
         - name: rawReads
           displayName: Raw reads
-  west-nile: *fileSharingOrganismDefaults
+  west-nile:
+    schema:
+      submissionDataTypes:
+        files:
+          enabled: true
+          categories:
+            - name: rawReads
+              displayName: Raw reads
+      files:
+        - name: annotations
+          displayName: Annotations
+        - name: rawReads
+          displayName: Raw reads
+        # Derived from the raw reads by raw-reads-processing (experiment)
+        - name: alignment
+          displayName: Reads mapped to reference (BAM, downsampled)
+        - name: coverage
+          displayName: Read coverage
+        - name: readConsensus
+          displayName: Read-based consensus and diff
+      # QC metrics computed by raw-reads-processing when it derives the files above (experiment)
+      metadataAddExtra:
+        - name: readsCount
+          displayName: Reads
+          definition: Number of reads in the uploaded raw reads files (both mates counted for paired-end data).
+          type: int
+          header: Raw reads QC
+          noInput: true
+          rangeSearch: true
+          orderOnDetailsPage: 2900
+          preprocessing: {inputs: {input: rawReads.readsCount}}
+        - name: readsQ30Pct
+          displayName: Bases with quality ≥ Q30 (%)
+          definition: Percentage of bases with a Phred quality of at least 30, before trimming (short reads only).
+          type: float
+          header: Raw reads QC
+          noInput: true
+          rangeSearch: true
+          orderOnDetailsPage: 2910
+          preprocessing: {inputs: {input: rawReads.readsQ30Pct}}
+        - name: readsMappedPct
+          displayName: Reads mapped to reference (%)
+          definition: Percentage of reads that map to the organism's reference genome (minimap2, after adapter and quality trimming for short reads).
+          type: float
+          header: Raw reads QC
+          noInput: true
+          rangeSearch: true
+          orderOnDetailsPage: 2920
+          preprocessing: {inputs: {input: rawReads.readsMappedPct}}
+        - name: readsMeanDepth
+          displayName: Mean read depth
+          definition: Mean number of mapped reads covering a position of the reference genome, computed from the uploaded raw reads.
+          type: float
+          header: Raw reads QC
+          noInput: true
+          rangeSearch: true
+          initiallyVisible: true
+          orderOnDetailsPage: 2930
+          preprocessing: {inputs: {input: rawReads.readsMeanDepth}}
+        - name: readsCovered10xPct
+          displayName: Reference covered ≥ 10x (%)
+          definition: Percentage of reference positions covered by at least 10 mapped reads.
+          type: float
+          header: Raw reads QC
+          noInput: true
+          rangeSearch: true
+          initiallyVisible: true
+          orderOnDetailsPage: 2940
+          preprocessing: {inputs: {input: rawReads.readsCovered10xPct}}
+        - name: readsConsensusDisagreements
+          displayName: Read consensus disagreements
+          definition: Number of SNPs and indels where the consensus called from the reads differs from the submitted sequence, excluding indels flagged as likely artefacts (tandem repeats; homopolymers in long reads). Positions that are N on either side are not counted. Details in the read consensus diff file.
+          type: int
+          header: Raw reads QC
+          noInput: true
+          rangeSearch: true
+          initiallyVisible: true
+          orderOnDetailsPage: 2950
+          preprocessing: {inputs: {input: rawReads.readsConsensusDisagreements}}
+        - name: readsNsResolved
+          displayName: Submitted Ns resolved by reads
+          definition: Number of positions that are N in the submitted sequence where the consensus called from the reads has a base.
+          type: int
+          header: Raw reads QC
+          noInput: true
+          rangeSearch: true
+          orderOnDetailsPage: 2960
+          preprocessing: {inputs: {input: rawReads.readsNsResolved}}
+      website:
+        tableColumns:
+          - sampleCollectionDate
+          - geoLocCountry
+          - length
+          - lineage
+          - readsMeanDepth
+          - readsCovered10xPct
+          - readsConsensusDisagreements
   not-aligned-organism: *fileSharingOrganismDefaults
   cchf: *fileSharingOrganismDefaults
   cchf-multi-ref: *fileSharingOrganismDefaults

@@ -32,6 +32,13 @@ class Config(BaseModel):
         0.05  # relative proportion of k-mers in a read that need to map to index
     )
 
+    # derived files (alignment, coverage, read consensus); only when requested
+    derived_files_timeout_seconds: int = 300
+    derived_files_threads: int = 4
+    derived_files_view_depth: int = 200
+    derived_files_consensus_min_depth: int = 10
+    derived_files_consensus_call_fraction: float = 0.75
+
 
 def get_config(config_file: str | Path) -> Config:
     with open("config/defaults.yaml", encoding="utf-8") as f:

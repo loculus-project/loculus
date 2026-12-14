@@ -34,7 +34,7 @@ def process_files(
     payload: RequestWithFiles,
 ) -> ValidationResult:
     try:
-        validate_raw_reads_submission(
+        return validate_raw_reads_submission(
             config=app.state.config,
             request_with_files=payload,
         )
@@ -51,7 +51,6 @@ def process_files(
             status_code=500,
             detail=f"Internal error validating files ({type(e).__name__})",
         ) from e
-    return ValidationResult()
 
 
 def init_app(config: Config, deacon_process: subprocess.Popen):

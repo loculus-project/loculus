@@ -14,6 +14,7 @@ import yaml
 from pydantic import BaseModel, Field, PrivateAttr, model_validator
 
 from loculus_preprocessing.datatypes import (
+    DERIVED_FILE_COUNTS,
     FileCategory,
     FunctionArgs,
     FunctionInputs,
@@ -37,6 +38,7 @@ CLI_TYPES = [str, int, float, bool]
 PROCESSED_PREFIX = "processed."
 FILES_PREFIX = "files."
 NEXTCLADE_PREFIX = "nextclade."
+RAW_READS_PREFIX = "rawReads."  # QC metrics returned by the raw-reads processing service
 ASSIGNED_REFERENCE_PREFIX = "ASSIGNED_REFERENCE"
 LENGTH: Final = "length"
 LENGTH_PREFIX = f"{LENGTH}_"
@@ -157,6 +159,10 @@ class Config(BaseModel):
     )
     raw_reads_processing_service_url: str | None = None
     raw_reads_processing_service_timeout_seconds: int = 600
+    # Derived file categories (alignment, coverage, readConsensus) to compute from raw reads
+    derived_file_categories: list[str] = Field(default_factory=list)
+    # Reference sequences by sequence name, loaded from the Nextclade datasets at startup
+    _reference_sequences: dict[str, str] = PrivateAttr(default_factory=dict)
     _file_processing_service: FileProcessingService = PrivateAttr(
         default=FileProcessingService(None, 600)
     )
@@ -173,6 +179,11 @@ class Config(BaseModel):
 
         if not self.backend_host:  # Set here so we can use organism
             self.backend_host = f"http://127.0.0.1:8079/{self.organism}"
+
+        for category in self.derived_file_categories:
+            if FileCategory(category) not in DERIVED_FILE_COUNTS:
+                msg = f"invalid configuration: '{category}' is not a derived file category"
+                raise ValueError(msg)
 
         self._file_processing_service = FileProcessingService(
             self.raw_reads_processing_service_url, self.raw_reads_processing_service_timeout_seconds

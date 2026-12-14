@@ -583,6 +583,13 @@
               "description": "Array of [Metadata fields (type)](#metadata-type) associated with the organism, in addtion to the fields in `metadata`.",
               "items": { "$ref": "#/definitions/metadata" }
             },
+            "metadataAddExtra": {
+              "groups": ["schema"],
+              "docsIncludePrefix": false,
+              "type": "array",
+              "description": "Like `metadataAdd`, as a separate list so that a values overlay can add fields without repeating `metadataAdd`.",
+              "items": { "$ref": "#/definitions/metadata" }
+            },
             "metadataTemplate": {
               "groups": ["schema"],
               "docsIncludePrefix": false,

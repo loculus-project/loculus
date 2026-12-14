@@ -16,9 +16,33 @@ class FileIdAndNameAndReadUrl(BaseModel):
     url: FileUrl
 
 
+class UploadTarget(BaseModel):
+    fileId: FileId
+    url: FileUrl
+    headers: dict[str, str] = Field(default_factory=dict)
+
+
+class DerivedFilesRequest(BaseModel):
+    """Optional: derive files from the reads once they pass validation."""
+
+    categories: list[str]
+    reference: dict[str, str]  # reference name -> sequence
+    submitted: dict[str, str] = Field(
+        default_factory=dict
+    )  # segment -> submitted sequence
+    uploads: list[UploadTarget]  # one per derived file, in category order
+
+
 class RequestWithFiles(BaseModel):
     files: list[FileIdAndNameAndReadUrl]
     accessionVersion: str
+    derivedFiles: DerivedFilesRequest | None = None
+
+
+class DerivedFile(BaseModel):
+    category: str
+    fileId: FileId
+    name: FileName
 
 
 NULL_BYTE_PLACEHOLDER = "<NUL>"
@@ -55,6 +79,10 @@ class Annotation(BaseModel):
 
 class ValidationResult(BaseModel):
     errors: list[Annotation] = Field(default_factory=list)
+    warnings: list[Annotation] = Field(default_factory=list)
+    derivedFiles: list[DerivedFile] = Field(default_factory=list)
+    # Scalar QC metrics of the reads (derived_files.METRICS), None where not computable
+    metrics: dict[str, int | float | None] = Field(default_factory=dict)
 
 
 @dataclass
