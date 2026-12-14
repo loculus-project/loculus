@@ -68,6 +68,25 @@ class SeqSetRecordValidationTest(
     }
 
     @Test
+    fun `GIVEN two released versions of an accession WHEN validating records with both THEN they are accepted`() {
+        val accessions = submissionConvenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease()
+            .map { it.accession }
+        submissionConvenienceClient.reviseAndProcessDefaultSequenceEntries(accessions)
+        val accession = accessions.first()
+
+        assertDoesNotThrow {
+            service.validateSeqSetRecords(
+                listOf(SubmittedSeqSetRecord(accession), SubmittedSeqSetRecord("$accession.1", isFocal = false)),
+            )
+        }
+        assertDoesNotThrow {
+            service.validateSeqSetRecords(
+                listOf(SubmittedSeqSetRecord("$accession.1"), SubmittedSeqSetRecord("$accession.2", isFocal = false)),
+            )
+        }
+    }
+
+    @Test
     fun `GIVEN an accession with an unreleased second version WHEN creating a seqSet without version THEN succeeds`() {
         // A record without a version only needs version 1 to be released (issue #5113)
         val accessions = submissionConvenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease()
