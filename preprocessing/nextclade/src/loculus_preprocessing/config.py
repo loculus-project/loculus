@@ -150,6 +150,8 @@ class Config(BaseModel):
     # per Loculus accession.
     ncbi_accession_allow_list_url: str | None = None
     _ncbi_accession_allow_list: dict[str, frozenset[str]] = PrivateAttr(default_factory=dict)
+    # Tags of downloaded Nextclade datasets whose tag was not configured, per sequence name
+    _downloaded_dataset_tags: dict[SequenceName, str] = PrivateAttr(default_factory=dict)
 
     # External services
     taxonomy_service_url: str | None = None
@@ -208,6 +210,8 @@ class Config(BaseModel):
             if ds.nextclade_dataset_server is None:
                 ds.nextclade_dataset_server = self.nextclade_dataset_server
             ds.name = set_sequence_name(multi_reference, self.multi_segment, ds)
+            if ds.nextclade_dataset_tag is None:
+                ds.nextclade_dataset_tag = self._downloaded_dataset_tags.get(ds.name)
             ds.gene_suffix = ds.reference_name if multi_reference else None
             return ds
 

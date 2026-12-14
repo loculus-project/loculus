@@ -935,14 +935,7 @@ def download_nextclade_dataset(dataset_dir: str, config: Config) -> None:
             raise RuntimeError(msg)
         logger.info("Nextclade dataset downloaded successfully")
         if not sequence_and_dataset.nextclade_dataset_tag:
-            # Record the tag that was resolved, so it can be added to the metadata
-            reference = next(
-                ref
-                for segment in config.segments
-                if segment.name == sequence_and_dataset.segment
-                for ref in segment.references
-                if ref.name == sequence_and_dataset.reference_name
-            )
-            reference.nextclade_dataset_tag = read_dataset_tag(
-                f"{dataset_dir}/{sequence_and_dataset.name}"
-            )
+            # Record the tag that was downloaded, so it can be added to the metadata
+            tag = read_dataset_tag(f"{dataset_dir}/{sequence_and_dataset.name}")
+            if tag:
+                config._downloaded_dataset_tags[sequence_and_dataset.name] = tag
