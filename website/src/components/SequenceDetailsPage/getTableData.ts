@@ -81,10 +81,10 @@ export async function getTableData(
                     }
                     const segmentReferences = schema.referenceIdentifierField
                         ? getSelectedReferences({
-                            referenceGenomesInfo,
-                            referenceIdentifierField: schema.referenceIdentifierField,
-                            state: data.details,
-                        })
+                              referenceGenomesInfo,
+                              referenceIdentifierField: schema.referenceIdentifierField,
+                              state: data.details,
+                          })
                         : undefined;
 
                     return ok({
