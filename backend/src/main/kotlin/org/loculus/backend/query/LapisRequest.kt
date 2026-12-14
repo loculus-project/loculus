@@ -1,5 +1,8 @@
 package org.loculus.backend.query
 
+import com.google.re2j.Pattern
+import com.google.re2j.PatternSyntaxException
+
 class LapisException(message: String, val status: Int = 400) : RuntimeException(message)
 
 data class OrderBy(val field: String, val descending: Boolean)
@@ -25,10 +28,16 @@ class LapisRequest(val params: Map<String, List<Any?>>, private val data: Organi
 
     private fun single(name: String) = params[name]?.firstOrNull()?.toString()?.takeIf { it.isNotEmpty() }
 
+    private fun count(name: String) = single(name)?.let {
+        it.toIntOrNull()?.takeIf { n -> n >= 0 } ?: throw LapisException("$name must be a whole number >= 0, not '$it'")
+    }
+
     val fields: List<String> = strings("fields")
-    val limit = single("limit")?.toIntOrNull()
-    val offset = single("offset")?.toIntOrNull() ?: 0
-    val minProportion = single("minProportion")?.toDouble() ?: 0.05
+    val limit = count("limit")
+    val offset = count("offset") ?: 0
+    val minProportion = single("minProportion")?.let {
+        it.toDoubleOrNull() ?: throw LapisException("minProportion must be a number, not '$it'")
+    } ?: 0.05
     val dataFormat = single("dataFormat")?.uppercase()
     val downloadAsFile = single("downloadAsFile") == "true"
     val downloadFileBasename = single("downloadFileBasename")
@@ -128,12 +137,13 @@ class LapisRequest(val params: Map<String, List<Any?>>, private val data: Organi
 
     fun regexCondition(field: Field, pattern: String): (Row) -> Boolean {
         val i = schema.index.getValue(field.name)
+        // RE2, as SILO: matches in linear time, so a pattern from the request cannot tie up the backend
         val regex = try {
-            Regex(pattern)
-        } catch (e: IllegalArgumentException) {
+            Pattern.compile(pattern)
+        } catch (e: PatternSyntaxException) {
             throw LapisException("Invalid regular expression '$pattern': ${e.message}")
         }
-        return { row -> (row.values[i] as? String)?.let { regex.containsMatchIn(it) } == true }
+        return { row -> (row.values[i] as? String)?.let { regex.matcher(it).find() } == true }
     }
 
     fun isNullCondition(fieldName: String): (Row) -> Boolean {

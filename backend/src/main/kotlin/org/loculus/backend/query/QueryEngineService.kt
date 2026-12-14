@@ -2,6 +2,8 @@ package org.loculus.backend.query
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
+import jakarta.annotation.PostConstruct
+import jakarta.annotation.PreDestroy
 import mu.KotlinLogging
 import org.jetbrains.exposed.v1.core.LongColumnType
 import org.jetbrains.exposed.v1.core.TextColumnType
@@ -14,7 +16,6 @@ import org.loculus.backend.service.submission.CompressionService
 import org.loculus.backend.types.Organism
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
-import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Service
 import org.yaml.snakeyaml.Yaml
 import java.io.File
@@ -22,9 +23,13 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.security.MessageDigest
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.util.HexFormat
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 private val log = KotlinLogging.logger { }
 
@@ -49,7 +54,21 @@ data class OrganismQueryConfig(
     }
 }
 
-private class OrganismState(val config: OrganismQueryConfig, val schema: QuerySchema) {
+private class OrganismState(val config: OrganismQueryConfig, val schema: QuerySchema, objectMapper: ObjectMapper) {
+    /** what the projection is computed for: the same in every process (unlike hashCode, which differs for enums) */
+    val configHash: String = HexFormat.of().formatHex(
+        MessageDigest.getInstance("SHA-256").digest(
+            objectMapper.writeValueAsBytes(
+                listOf(
+                    schema.fields,
+                    schema.referenceGenome.nucleotideSequences,
+                    schema.referenceGenome.genes,
+                    QueryEngineService.FORMAT,
+                ),
+            ),
+        ),
+    )
+
     @Volatile var data: OrganismData? = null
     var lastSeq = -1L
     var retryAfter = 0L
@@ -76,14 +95,36 @@ class QueryEngineService(
     private val backendConfig: BackendConfig,
     private val objectMapper: ObjectMapper,
     @Value("\${loculus.query-engine.config-path}") configPath: String,
+    @Value("\${loculus.query-engine.refresh-interval-ms:1000}") private val refreshIntervalMs: Long,
 ) {
     private val states: Map<String, OrganismState> =
         objectMapper.readValue<Map<String, OrganismQueryConfig>>(File(configPath)).mapValues { (organism, config) ->
             OrganismState(
                 config,
                 QuerySchema(config.fields(), backendConfig.getInstanceConfig(Organism(organism)).referenceGenome),
+                objectMapper,
             )
         }
+
+    // its own thread: a first load or a slow lineage service must not hold up the backend's other scheduled tasks,
+    // which share Spring's single scheduler thread
+    private val scheduler =
+        Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("query-engine").factory())
+
+    @PostConstruct
+    fun start() {
+        scheduler.scheduleWithFixedDelay(
+            { runCatching { refresh() }.onFailure { log.error(it) { "Query engine: refresh failed: $it" } } },
+            0,
+            refreshIntervalMs,
+            TimeUnit.MILLISECONDS,
+        )
+    }
+
+    @PreDestroy
+    fun stop() {
+        scheduler.shutdownNow()
+    }
 
     // HTTP/1.1: the default HTTP/2 upgrade of a plain-http POST is refused by uvicorn (the taxonomy service) with 400
     private val httpClient =
@@ -108,7 +149,6 @@ class QueryEngineService(
         )
 
     @Synchronized
-    @Scheduled(fixedDelayString = "\${loculus.query-engine.refresh-interval-ms:1000}")
     fun refresh() {
         for ((organism, state) in states) {
             if (System.currentTimeMillis() < state.retryAfter) continue
@@ -133,21 +173,16 @@ class QueryEngineService(
                 rs.next() && rs.getBoolean(1)
             }
         if (locked != true) return@transaction
-        val configHash = listOf(
-            state.schema.fields,
-            state.schema.referenceGenome.nucleotideSequences,
-            state.schema.referenceGenome.genes,
-            FORMAT,
-        )
-            .hashCode().toString()
+        val configHash = state.configHash
         val (storedHash, sweptOn) = exec(
             "select config_hash, swept_on::text from query_state where organism = ?",
             listOf(text to organism),
         ) { rs ->
             if (rs.next()) rs.getString(1) to rs.getString(2) else null to null
         }!!
+        // a new config sweeps every accession again, without deleting the projection first: replicas keep serving the
+        // rows they have and see each accession's new rows (or none, for one no longer released) as it is projected
         if (storedHash != configHash) {
-            exec("delete from query_accessions where organism = ?", listOf(text to organism))
             exec(
                 "insert into query_state values (?, ?, null) on conflict (organism) do update set config_hash = excluded.config_hash, swept_on = null",
                 listOf(text to organism, text to configHash),
@@ -206,6 +241,8 @@ class QueryEngineService(
     private fun follow(organism: String, state: OrganismState) {
         val builder = RowBuilder(state.schema)
         val changed = mutableMapOf<String, List<Row>>()
+        // only moved on once the changes are in state.data: a failure in between reads them again next time
+        var lastSeq = state.lastSeq
         transaction {
             exec(
                 "select accession, seq, rows::text from query_accessions where organism = ? and seq > ? order by seq",
@@ -213,13 +250,14 @@ class QueryEngineService(
             ) { rs ->
                 while (rs.next()) {
                     changed[rs.getString(1)] = objectMapper.readTree(rs.getString(3)).map(builder::fromJson)
-                    state.lastSeq = rs.getLong(2)
+                    lastSeq = rs.getLong(2)
                 }
             }
         }
         val data = state.data
         if (changed.isEmpty() && data != null && !state.lineagesStale) return
-        val version = System.currentTimeMillis() / 1000
+        // in seconds, as LAPIS; but always growing, so that two updates within a second differ
+        val version = maxOf(System.currentTimeMillis() / 1000, (data?.dataVersion ?: 0) + 1)
         val updated = (data ?: OrganismData(state.schema, emptyList(), version))
             .replaceAccessions(changed.keys, changed.values.flatten(), version)
         val pipelineVersion = { d: OrganismData? ->
@@ -255,6 +293,7 @@ class QueryEngineService(
         } else {
             updated
         }
+        state.lastSeq = lastSeq
         log.info { "Query engine: ${changed.size} accessions of $organism changed, ${state.data!!.rows.size} rows" }
     }
 

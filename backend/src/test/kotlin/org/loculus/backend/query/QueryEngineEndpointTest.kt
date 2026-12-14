@@ -84,7 +84,14 @@ class QueryEngineEndpointTest(
 
         // a second replica gets the same rows from what the first one projected, without projecting anything itself
         val replica =
-            QueryEngineService(releasedDataModel, compressionService, backendConfig, jacksonObjectMapper, CONFIG)
+            QueryEngineService(
+                releasedDataModel,
+                compressionService,
+                backendConfig,
+                jacksonObjectMapper,
+                CONFIG,
+                3_600_000,
+            )
         replica.refresh()
         val replicaRows = LapisQueries(replica.data(DEFAULT_ORGANISM)).details(
             LapisRequest(
@@ -120,8 +127,32 @@ class QueryEngineEndpointTest(
         ).andExpect(status().isOk).andReturn().response.contentAsString
         assertThat(fasta, `is`(">$accessionVersion\n${data.first().unalignedNucleotideSequences["main"]}\n"))
 
-        mockMvc.perform(get("/$DEFAULT_ORGANISM/lapis/sample/aggregated").param("noSuchField", "x"))
-            .andExpect(status().isBadRequest)
+        val invalid = listOf(
+            "noSuchField" to "x",
+            "minProportion" to "abc",
+            "limit" to "-1",
+            "offset" to "x",
+            "country.regex" to "(",
+        )
+        for ((name, value) in invalid) {
+            mockMvc.perform(get("/$DEFAULT_ORGANISM/lapis/sample/aggregated").param(name, value))
+                .andExpect(status().isBadRequest)
+        }
+
+        val regexCount = mockMvc.perform(
+            get("/$DEFAULT_ORGANISM/lapis/sample/aggregated").param("country.regex", "^${country.take(3)}"),
+        ).andExpect(status().isOk).andReturn().response.contentAsString
+        assertThat(
+            jacksonObjectMapper.readTree(regexCount)["data"][0]["count"].asInt(),
+            `is`(data.count { it.metadata["country"]!!.asText().startsWith(country.take(3)) }),
+        )
+
+        val disposition = mockMvc.perform(
+            get("/$DEFAULT_ORGANISM/lapis/sample/details")
+                .param("downloadAsFile", "true")
+                .param("downloadFileBasename", "a\"b; c"),
+        ).andExpect(status().isOk).andReturn().response.getHeader("Content-Disposition")
+        assertThat(disposition, `is`("attachment; filename=\"a_b__c.json\""))
     }
 
     @Suppress("UNCHECKED_CAST")

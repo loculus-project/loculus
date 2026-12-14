@@ -149,16 +149,12 @@ class LapisController(private val engine: QueryEngineService, private val object
             (!request.requestURI.endsWith("/details") || (lapisRequest.limit ?: Int.MAX_VALUE) <= 1000)
         if (!cacheable) return write(response, lapisRequest, data, format, answer)
         val key = "${request.requestURI} ${objectMapper.writeValueAsString(lapisRequest.params.toSortedMap())}"
-        val body = synchronized(cache) { cache[key] }?.takeIf { it.first === data }?.second
+        val cache = data.responses
+        val body = synchronized(cache) { cache[key] }
             ?: ByteArrayOutputStream().also(answer).toByteArray().also { bytes ->
-                if (bytes.size <= MAX_CACHED_BYTES) synchronized(cache) { cache[key] = data to bytes }
+                if (bytes.size <= MAX_CACHED_BYTES) synchronized(cache) { cache[key] = bytes }
             }
         write(response, lapisRequest, data, format) { it.write(body) }
-    }
-
-    private val cache = object : LinkedHashMap<String, Pair<OrganismData, ByteArray>>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<OrganismData, ByteArray>>) =
-            size > 1000
     }
 
     private fun sequences(
@@ -210,7 +206,9 @@ class LapisController(private val engine: QueryEngineService, private val object
             else -> throw LapisException("Unknown compression '${request.compression}'")
         }
         if (request.downloadAsFile) {
-            val filename = "${request.downloadFileBasename ?: "data"}.$extension$suffix"
+            // only characters that need no quoting or encoding in the header
+            val basename = request.downloadFileBasename?.replace(Regex("[^A-Za-z0-9._-]"), "_") ?: "data"
+            val filename = "$basename.$extension$suffix"
             response.setHeader("Content-Disposition", "attachment; filename=\"$filename\"")
         }
         val out = response.outputStream.let {
@@ -291,6 +289,8 @@ fun fastaHeaderTemplate(schema: QuerySchema, kind: String, pathName: String?, re
             "{accessionVersion}"
         }
 
+private val FASTA_HEADER_PLACEHOLDER = Regex("""\{([^}]+)}""")
+
 /** FASTA (a record per sequence, skipping missing ones), or one JSON object per row with a key per sequence name */
 fun writeSequences(
     entries: Sequence<Pair<Row, Map<String, String?>>>,
@@ -308,7 +308,7 @@ fun writeSequences(
         if (format == "FASTA") {
             for (name in names) {
                 val sequence = sequences[name] ?: continue
-                val header = Regex("""\{([^}]+)}""").replace(fastaHeaderTemplate) { match ->
+                val header = FASTA_HEADER_PLACEHOLDER.replace(fastaHeaderTemplate) { match ->
                     val key = match.groupValues[1]
                     if (key == ".segment" ||
                         key == ".gene"

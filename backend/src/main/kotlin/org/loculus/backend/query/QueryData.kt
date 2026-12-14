@@ -111,6 +111,12 @@ class OrganismData(
         )
     val aminoAcid =
         SequenceKind(schema.referenceGenome.genes.map { it.sequence }, 'X', schema.geneNames, "ACDEFGHIKLMNPQRSTVWY*-")
+
+    /** small answers computed from this data, by request (see LapisController): they go when the data does */
+    val responses = object : LinkedHashMap<String, ByteArray>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ByteArray>) = size > 1000
+    }
+
     private val accessionField = schema.index.getValue("accession")
     private val versionField = schema.index.getValue("version")
     private val indices = ConcurrentHashMap<Int, Map<Any?, IntArray>>()
