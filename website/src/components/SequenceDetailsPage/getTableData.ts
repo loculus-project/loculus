@@ -1,11 +1,9 @@
 import { err, ok, Result } from 'neverthrow';
 
 import { getMetadataTableData } from './getMetadataTableData.ts';
-import type { TableDataEntry } from './types.js';
-import { type ServerLapisApi } from '../../services/serverApi.ts';
 import { getNextcladeDatasets } from './getNextcladeDatasets.ts';
 import type { NextcladeDatasetInfo, TableDataEntry } from './types.js';
-import { type LapisClient } from '../../services/lapisClient.ts';
+import { type ServerLapisApi } from '../../services/serverApi.ts';
 import type { ProblemDetail } from '../../types/backend.ts';
 import {
     DEFAULT_AA_MUTATION_DETAILS_HEADER,
