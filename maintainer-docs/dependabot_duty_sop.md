@@ -10,7 +10,7 @@ All version updates are scheduled for 01:00 Switzerland time on the first Monday
 
 ### Changing `dependabot.yml`
 
-Every change to `dependabot.yml` on `main` makes Dependabot run all updates straight away, outside the monthly schedule. To keep updates in one batch, only merge changes to it at the start of merge week (see [Merge week](#merge-week)). Outside of merge week, any proposed changes to `dependabot.yml` should be added to a PR with the `dependabot-config` label and left to be merged in merge week.
+Every change to `dependabot.yml` on `main` makes Dependabot run all updates straight away, outside the monthly schedule. To keep updates in one batch, only merge changes to it in merge week, after triage (see [Merge week](#merge-week)). Outside of merge week, any proposed changes to `dependabot.yml` should be added to a PR with the `dependabot-config` label and left to be merged in merge week.
 
 Some dependencies are pinned via `ignore:` entries. Check the issue linked in the comment before changing one of these. Ignores should be rare: post in #team-dev before adding one and add a comment linking the issue that tracks the block. For example, `org.springdoc:springdoc-openapi-starter-webmvc-ui` is ignored from `3.2.1` onwards because it needs Jackson 3 ([#5753](https://github.com/loculus-project/loculus/issues/5753)).
 
@@ -29,10 +29,9 @@ The goal of merge week is that by the end of the week, every [open Dependabot PR
 
 Work through the week in this order:
 
-1. **Merge pending config changes.** Merge any open PRs with the `dependabot-config` label (see [Changing `dependabot.yml`](#changing-dependabotyml)).
-2. **Triage.** Before merging dependabot PRs, go through all open ones and identify those that [can't be merged](#cant-be-merged).
-3. **Merge one PR with ignores.** Put all of the week's new `ignore:` entries into a single PR and merge it. This makes Dependabot run all updates again, so grouped PRs are regenerated without the ignored versions. Close any dependabot PRs for ignored versions that Dependabot doesn't close itself.
-4. **Merge the rest.** Only then start merging the remaining PRs, following the protocol below.
+1. **Triage.** Before merging dependabot PRs, go through all open ones and identify those that [can't be merged](#cant-be-merged).
+2. **Merge the config PR.** Add the week's new `ignore:` entries to the open `dependabot-config` PR (or open one with that label if there isn't one), then merge it. This merges any pending config changes and the new ignores in one go, so Dependabot reruns all updates only once and regenerates grouped PRs without the ignored versions. Close any dependabot PRs for ignored versions that Dependabot doesn't close itself.
+3. **Merge the rest.** Only then start merging the remaining PRs, following the protocol below. This includes any new PRs created by the config changes.
 
 ### CI is green
 
@@ -61,7 +60,7 @@ Sometimes updates are actually blocked: mutually incompatible versions, or major
 
 1. **Open an issue** saying what broke, what you tried and why it's blocked, and link the dependabot PR.
 2. **Add the issue to the appropriate column in [Dependency backlog project board](https://github.com/orgs/loculus-project/projects/18)**, so it becomes part of the upgrade backlog.
-3. **Add an `ignore:` entry** for the blocked versions to the week's ignores PR, following the [rules for ignores](#changing-dependabotyml).
+3. **Add an `ignore:` entry** for the blocked versions to the `dependabot-config` PR, following the [rules for ignores](#changing-dependabotyml).
 
 ## Upgrade weeks
 
