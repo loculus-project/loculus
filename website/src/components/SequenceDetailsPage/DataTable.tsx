@@ -96,6 +96,7 @@ const DataTableComponent: React.FC<Props> = ({
     const mutationSections = dataTableData.table.filter(
         ({ header }) => header === DEFAULT_NUC_MUTATION_DETAILS_HEADER || header === DEFAULT_AA_MUTATION_DETAILS_HEADER,
     );
+    const isMultiSegmented = Object.keys(referenceGenomesInfo.segmentReferenceGenomes).length > 1;
     const hasSequenceCitations = sequenceCitations !== undefined && sequenceCitations.length > 0;
 
     return (
@@ -165,12 +166,10 @@ const DataTableComponent: React.FC<Props> = ({
                     {nextcladeDatasets !== undefined && nextcladeDatasets.length > 0 && (
                         <p className='text-xs text-gray-500'>
                             <AkarInfo className='inline-block h-4 w-4 mr-1 -mt-0.5' />
-                            Computed with Nextclade dataset{nextcladeDatasets.length > 1 ? 's' : ''}:
-                            <NextcladeDatasetDisplay
-                                datasets={nextcladeDatasets}
-                                showSegment={Object.keys(referenceGenomesInfo.segmentReferenceGenomes).length > 1}
-                            />{' '}
-                            Nextclade dataset{nextcladeDatasets.length > 1 ? 's' : ''}
+                            {isMultiSegmented
+                                ? `Computed with Nextclade ${nextcladeDatasets.length > 1 ? 'datasets for segments' : 'dataset for segment'}:`
+                                : 'Computed with Nextclade dataset:'}
+                            <NextcladeDatasetDisplay datasets={nextcladeDatasets} showSegment={isMultiSegmented} />
                         </p>
                     )}
                 </div>
