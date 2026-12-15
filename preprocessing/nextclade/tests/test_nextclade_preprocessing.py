@@ -40,6 +40,7 @@ from loculus_preprocessing.embl import (
     get_seq_features,
     reformat_authors_from_loculus_to_embl_style,
 )
+from loculus_preprocessing.nextclade import read_dataset_tag
 from loculus_preprocessing.nextclade_annotation import GffAttributes, NextcladeAnnotation
 from loculus_preprocessing.prepro import get_nested_metadata, process_all, unpack_annotations
 from loculus_preprocessing.processing_functions import (
@@ -90,6 +91,16 @@ def test_get_nested_metadata_uses_simple_dot_paths():
 
     metadata_with_zero = {"qc": {"score": 0}}
     assert get_nested_metadata(metadata_with_zero, "qc.score") == 0
+
+
+def test_read_dataset_tag(tmp_path: Path):
+    tag = "2024-01-01--00-00-00Z"
+    (tmp_path / "pathogen.json").write_text(json.dumps({"version": {"tag": tag}}))
+    assert read_dataset_tag(str(tmp_path)) == tag
+
+    # Test datasets have no version in pathogen.json
+    assert read_dataset_tag(EBOLA_SUDAN_DATASET + "/main") is None
+    assert read_dataset_tag(str(tmp_path / "missing")) is None
 
 
 def consensus_sequence(
