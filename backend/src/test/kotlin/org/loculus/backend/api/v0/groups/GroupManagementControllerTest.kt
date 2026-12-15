@@ -56,7 +56,7 @@ class GroupManagementControllerTest(@Autowired private val client: GroupManageme
     fun `WHEN creating a group with invalid fields THEN expect error`() {
         client.createNewGroupWithBody("{}")
             .andExpect(status().isBadRequest)
-            .andExpect(jsonPath("\$.detail", containsString("value failed for JSON property groupName")))
+            .andExpect(jsonPath("\$.detail", containsString("`groupName` is required and must not be null.")))
     }
 
     @Test

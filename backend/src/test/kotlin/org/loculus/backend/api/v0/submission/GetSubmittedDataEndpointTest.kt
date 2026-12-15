@@ -82,7 +82,9 @@ class GetSubmittedDataEndpointTest(
 
         submissionControllerClient.getSubmittedDataWithBody(body = """{"groupId": $groupId}""")
             .andExpect(status().isBadRequest)
-            .andExpect(jsonPath("\$.detail", containsString("value failed for JSON property accessionVersionsFilter")))
+            .andExpect(
+                jsonPath("\$.detail", containsString("`accessionVersionsFilter` is required and must not be null.")),
+            )
     }
 
     @Test
@@ -94,7 +96,9 @@ class GetSubmittedDataEndpointTest(
             body = """{"groupId": $groupId, "accessionsFilter": ["${accessionVersions.first().accession}"]}""",
         )
             .andExpect(status().isBadRequest)
-            .andExpect(jsonPath("\$.detail", containsString("value failed for JSON property accessionVersionsFilter")))
+            .andExpect(
+                jsonPath("\$.detail", containsString("`accessionVersionsFilter` is required and must not be null.")),
+            )
     }
 
     @Test

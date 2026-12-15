@@ -111,7 +111,7 @@ class ExceptionHandlerTest(@Autowired val mockMvc: MockMvc) {
             .andExpect(status().isBadRequest)
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.title").value("Bad Request"))
-            .andExpect(jsonPath("$.detail", containsString("for creator parameter scope which is a non-nullable type")))
+            .andExpect(jsonPath("$.detail").value("JSON parse error: `scope` is required and must not be null."))
     }
 }
 

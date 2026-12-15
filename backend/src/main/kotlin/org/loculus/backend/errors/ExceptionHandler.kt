@@ -1,5 +1,9 @@
 package org.loculus.backend.errors
 
+import com.fasterxml.jackson.core.JsonToken
+import com.fasterxml.jackson.databind.exc.InvalidFormatException
+import com.fasterxml.jackson.databind.exc.InvalidNullException
+import com.fasterxml.jackson.databind.exc.MismatchedInputException
 import jakarta.validation.ConstraintViolationException
 import mu.KotlinLogging
 import org.springframework.http.HttpHeaders
@@ -158,8 +162,30 @@ class ExceptionHandler : ResponseEntityExceptionHandler() {
         status: HttpStatusCode,
         request: WebRequest,
     ): ResponseEntity<Any>? {
-        val body = createProblemDetail(ex, status, ex.message ?: "Failed to read request", null, null, request)
+        val detail = when (val cause = ex.cause) {
+            null -> "Required request body is missing."
+            is InvalidNullException -> "JSON parse error: `${cause.fieldPath()}` is required and must not be null."
+            is MismatchedInputException ->
+                cause.problem()?.let { "JSON parse error: `${cause.fieldPath()}` $it." } ?: ex.message
+            else -> ex.message
+        } ?: "Failed to read request"
+        val body = createProblemDetail(ex, status, detail, null, null, request)
         return handleExceptionInternal(ex, body, headers, status, request)
+    }
+
+    private fun MismatchedInputException.fieldPath() = path
+        .joinToString("") { it.fieldName?.let { name -> ".$name" } ?: "[${it.index}]" }
+        .removePrefix(".")
+        .ifEmpty { "request body" }
+
+    private fun MismatchedInputException.problem(): String? {
+        val type: Class<*> = targetType ?: return null
+        val expected = type.enumConstants?.let { "one of ${it.contentToString()}" } ?: "of type ${type.simpleName}"
+        return when (currentToken) {
+            JsonToken.END_OBJECT -> "is required"
+            JsonToken.VALUE_NULL -> "must not be null"
+            else -> "must be $expected, got ${if (this is InvalidFormatException) "\"$value\"" else currentToken}"
+        }
     }
 }
 
