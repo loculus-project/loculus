@@ -30,7 +30,7 @@
         "@types/react-dom": "^18.3.1",
         "@vitejs/plugin-react": "^6.3.0",
         "prettier": "3.10.1",
-        "storybook": "^10.6.9",
+        "storybook": "^11.0.2",
         "typescript": "^6.0.3",
         "vite": "^8.4.0"
     },
