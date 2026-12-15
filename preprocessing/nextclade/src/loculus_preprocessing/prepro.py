@@ -41,7 +41,6 @@ from .datatypes import (
     GeneName,
     InputData,
     InputMetadata,
-    NextcladeDatasetInfo,
     NucleotideInsertion,
     NucleotideSequence,
     ProcessedData,
@@ -236,35 +235,28 @@ def add_assigned_reference(
     return InputData(datum=reference)
 
 
-def get_nextclade_dataset_info(
-    spec: ProcessingSpec, unprocessed: UnprocessedAfterNextclade, config: Config
-) -> NextcladeDatasetInfo | None:
-    """Returns the Nextclade dataset that produced the results for the segment in spec args"""
-    if not unprocessed.nextcladeMetadata:
-        return None
-    segment = spec.args.get("segment", "main") if spec.args else "main"
-    if not isinstance(segment, str):
-        msg = f"get_nextclade_dataset_info: segment must be str, got {type(segment)}"
-        raise TypeError(msg)
-    if not (name := get_dataset_name(segment, unprocessed.nextcladeMetadata, config)):
-        return None
-    return unprocessed.nextcladeDatasets.get(name)
-
-
 def add_nextclade_dataset_field(
     spec: ProcessingSpec,
     unprocessed: UnprocessedAfterNextclade,
     input_path: str,
     config: Config,
 ) -> InputData:
-    if not (dataset := get_nextclade_dataset_info(spec, unprocessed, config)):
+    if not unprocessed.unalignedNucleotideSequences:
         return InputData(datum=None)
+    segment = spec.args.get("segment", "main") if spec.args else "main"
+    if not isinstance(segment, str):
+        msg = f"add_nextclade_dataset_field: segment must be str, got {type(segment)}"
+        raise TypeError(msg)
+    name = get_dataset_name(segment, unprocessed.unalignedNucleotideSequences, config)
+    if not name:
+        return InputData(datum=None)
+    dataset = config.get_dataset_by_name(name)
     if input_path == NEXTCLADE_DATASET_SERVER_PREFIX:
-        return InputData(datum=dataset.server)
+        return InputData(datum=dataset.nextclade_dataset_server)
     if input_path == NEXTCLADE_DATASET_NAME_PREFIX:
-        return InputData(datum=dataset.name)
+        return InputData(datum=dataset.nextclade_dataset_name)
     if input_path == NEXTCLADE_DATASET_TAG_PREFIX:
-        return InputData(datum=dataset.tag)
+        return InputData(datum=dataset.nextclade_dataset_tag)
     msg = f"add_nextclade_dataset_field: unknown input_path {input_path}"
     raise ValueError(msg)
 

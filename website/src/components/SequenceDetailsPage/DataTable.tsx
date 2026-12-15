@@ -15,6 +15,7 @@ import {
     type SegmentReferenceSelections,
 } from '../../utils/sequenceTypeHelpers';
 import CitationList from '../SeqSetCitations/CitationList';
+import { HoverTooltip } from '../common/HoverTooltip';
 import AkarInfo from '~icons/ri/information-line';
 
 interface Props {
@@ -48,31 +49,34 @@ const NextcladeDatasetDisplay = ({
 }: {
     datasets: NextcladeDatasetInfo[];
     showSegment: boolean;
-}) => {
-    const datasetsLength = datasets.length;
-    return datasets.map((dataset, index) => {
-        const displayText = dataset.tag !== undefined ? `${dataset.name} (${dataset.tag})` : dataset.name;
+}) =>
+    datasets.map((dataset) => {
+        const label = showSegment ? dataset.segment : dataset.name.split('/').pop();
+        const tooltip = dataset.tag !== undefined ? `${dataset.name}\nTag: ${dataset.tag}` : dataset.name;
+        const description = dataset.tag !== undefined ? `${dataset.name}, tag ${dataset.tag}` : dataset.name;
         const url = getNextcladeDatasetUrl(dataset);
+        const className = 'ml-1.5 rounded border border-primary-200 bg-primary-50 px-2 font-semibold text-primary-700';
         return (
-            <React.Fragment key={dataset.segment}>
-                {showSegment && `Segment ${dataset.segment} – `}
+            <HoverTooltip key={dataset.segment} content={tooltip}>
                 {url !== undefined ? (
                     <a
-                        className='underline hover:text-primary-500'
+                        className={`${className} hover:bg-primary-100`}
                         target='_blank'
                         rel='noopener noreferrer'
                         href={url}
+                        aria-label={description}
                     >
-                        {displayText}
+                        {label} ↗
                     </a>
                 ) : (
-                    displayText
+                    <span className={className}>
+                        {label}
+                        <span className='sr-only'>{description}</span>
+                    </span>
                 )}
-                {index < datasetsLength - 2 ? ', ' : index === datasetsLength - 2 ? ' & ' : ''}
-            </React.Fragment>
+            </HoverTooltip>
         );
     });
-};
 
 const DataTableComponent: React.FC<Props> = ({
     dataTableData,
@@ -97,6 +101,7 @@ const DataTableComponent: React.FC<Props> = ({
     const mutationSections = dataTableData.table.filter(
         ({ header }) => header === DEFAULT_NUC_MUTATION_DETAILS_HEADER || header === DEFAULT_AA_MUTATION_DETAILS_HEADER,
     );
+    const isMultiSegmented = Object.keys(referenceGenomesInfo.segmentReferenceGenomes).length > 1;
     const hasSequenceCitations = sequenceCitations !== undefined && sequenceCitations.length > 0;
 
     return (
@@ -166,12 +171,10 @@ const DataTableComponent: React.FC<Props> = ({
                     {nextcladeDatasets !== undefined && nextcladeDatasets.length > 0 && (
                         <p className='text-xs text-gray-500'>
                             <AkarInfo className='inline-block h-4 w-4 mr-1 -mt-0.5' />
-                            Metrics obtained using the following Nextclade dataset
-                            {nextcladeDatasets.length > 1 ? 's' : ''}:{' '}
-                            <NextcladeDatasetDisplay
-                                datasets={nextcladeDatasets}
-                                showSegment={Object.keys(referenceGenomesInfo.segmentReferenceGenomes).length > 1}
-                            />
+                            {isMultiSegmented
+                                ? `Computed with Nextclade ${nextcladeDatasets.length > 1 ? 'datasets for segments' : 'dataset for segment'}:`
+                                : 'Computed with Nextclade dataset:'}
+                            <NextcladeDatasetDisplay datasets={nextcladeDatasets} showSegment={isMultiSegmented} />
                         </p>
                     )}
                 </div>

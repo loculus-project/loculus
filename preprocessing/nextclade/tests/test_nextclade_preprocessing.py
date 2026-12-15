@@ -26,6 +26,8 @@ from factory_methods import (
 from loculus_preprocessing.config import (
     AlignmentRequirement,
     Config,
+    Reference,
+    Segment,
     get_config,
     get_processing_order,
 )
@@ -94,13 +96,31 @@ def test_get_nested_metadata_uses_simple_dot_paths():
 
 
 def test_read_dataset_tag(tmp_path: Path):
-    tag = "2024-01-01--00-00-00Z"
-    (tmp_path / "pathogen.json").write_text(json.dumps({"version": {"tag": tag}}))
-    assert read_dataset_tag(str(tmp_path)) == tag
-
-    # Test datasets have no version in pathogen.json
-    assert read_dataset_tag(EBOLA_SUDAN_DATASET + "/main") is None
+    assert read_dataset_tag(EBOLA_SUDAN_DATASET + "/main") == "2026-01-14--08-53-00Z"
+    # No version in pathogen.json
+    assert read_dataset_tag(EBOLA_ZAIRE_DATASET + "/main") is None
     assert read_dataset_tag(str(tmp_path / "missing")) is None
+
+
+def test_downloaded_dataset_tags_fill_in_unconfigured_tags():
+    config = Config(
+        segments=[
+            Segment(name="L", references=[Reference(nextclade_dataset_name="ds/L")]),
+            Segment(
+                name="S",
+                references=[
+                    Reference(nextclade_dataset_name="ds/S", nextclade_dataset_tag="pinned")
+                ],
+            ),
+        ]
+    )
+    config._downloaded_dataset_tags["L"] = "downloaded"
+    config._downloaded_dataset_tags["S"] = "other"
+
+    assert config.get_dataset_by_name("L").nextclade_dataset_tag == "downloaded"
+    assert config.get_dataset_by_name("S").nextclade_dataset_tag == "pinned"
+    # The configured values are left as the user wrote them
+    assert config.segments[0].references[0].nextclade_dataset_tag is None
 
 
 def consensus_sequence(

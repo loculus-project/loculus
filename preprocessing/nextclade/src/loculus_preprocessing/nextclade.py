@@ -28,7 +28,6 @@ from .datatypes import (
     FastaId,
     GeneName,
     GenericSequence,
-    NextcladeDatasetInfo,
     NucleotideInsertion,
     NucleotideSequence,
     ProcessingAnnotation,
@@ -808,9 +807,6 @@ def enrich_with_nextclade(  # noqa: PLR0914
     segment_assignment_map = batch.sequenceNameToFastaId
     alerts: Alerts = batch.alerts
 
-    nextclade_datasets: dict[AccessionVersion, dict[SequenceName, NextcladeDatasetInfo]] = (
-        defaultdict(dict)
-    )
     aligned_nucleotide_sequences: dict[
         AccessionVersion, dict[SegmentName, NucleotideSequence | None]
     ] = defaultdict(dict)
@@ -832,26 +828,15 @@ def enrich_with_nextclade(  # noqa: PLR0914
             result_dir_seg = result_dir + "/" + name
             input_file = result_dir_seg + "/input.fasta"
             os.makedirs(os.path.dirname(input_file), exist_ok=True)
-            ids_in_input: list[AccessionVersion] = []
+            is_empty: bool = True
             with open(input_file, "w", encoding="utf-8") as f:
                 for id, seg_dict in unaligned_nucleotide_sequences.items():
                     if name in seg_dict and seg_dict[name] is not None:
                         f.write(f">{id}\n")
                         f.write(f"{seg_dict[name]}\n")
-                        ids_in_input.append(id)
-            if not ids_in_input:
+                        is_empty = False
+            if is_empty:
                 continue
-
-            if sequence_and_dataset.nextclade_dataset_name:
-                dataset = NextcladeDatasetInfo(
-                    server=sequence_and_dataset.nextclade_dataset_server
-                    or config.nextclade_dataset_server,
-                    name=sequence_and_dataset.nextclade_dataset_name,
-                    tag=read_dataset_tag(f"{dataset_dir}/{name}")
-                    or sequence_and_dataset.nextclade_dataset_tag,
-                )
-                for id in ids_in_input:
-                    nextclade_datasets[id][name] = dataset
 
             if config.require_nextclade_sort_match:
                 alerts = check_nextclade_sort_matches(
@@ -912,7 +897,6 @@ def enrich_with_nextclade(  # noqa: PLR0914
             metadata=dict(entry.metadata),
             context=entry.context,
             files=entry.files,
-            nextcladeDatasets=nextclade_datasets[id],
             nextcladeMetadata=nextclade_metadata[id],
             unalignedNucleotideSequences=unaligned_nucleotide_sequences[id],
             alignedNucleotideSequences=aligned_nucleotide_sequences[id],
@@ -950,3 +934,8 @@ def download_nextclade_dataset(dataset_dir: str, config: Config) -> None:
             msg = "Dataset download failed"
             raise RuntimeError(msg)
         logger.info("Nextclade dataset downloaded successfully")
+        if not sequence_and_dataset.nextclade_dataset_tag:
+            # Record the tag that was downloaded, so it can be added to the metadata
+            tag = read_dataset_tag(f"{dataset_dir}/{sequence_and_dataset.name}")
+            if tag:
+                config._downloaded_dataset_tags[sequence_and_dataset.name] = tag
