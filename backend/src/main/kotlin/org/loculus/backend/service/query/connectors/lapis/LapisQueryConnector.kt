@@ -48,6 +48,7 @@ class LapisQueryConnector(
                 QueryFormat.TSV -> "TSV"
             },
         )
+        params.fields?.let { put("fields", it) }
         params.limit?.let { put("limit", it) }
         params.offset?.let { put("offset", it) }
         params.sort?.let {

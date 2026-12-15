@@ -32,11 +32,20 @@ class QueryService(
             )
         }
 
-        // Check that sort field is a field that can be queried
-        val sort = params.sort ?: return
-        val fields = backendConfig.getInstanceConfig(params.organism).schema.queryMetadata.map { it.name }
-        if (sort.field !in fields) {
-            throw UnprocessableEntityException("sort: Invalid field: ${sort.field}, possible values are: $fields")
+        // Check that sort and fields arguments only use fields that can be queried
+        val queryFields = backendConfig.getInstanceConfig(params.organism).schema.queryMetadata.map { it.name }
+        params.sort?.let {
+            if (it.field !in queryFields) {
+                throw UnprocessableEntityException(
+                    "sort: Invalid field: ${it.field}, possible values are: $queryFields",
+                )
+            }
+        }
+        val unknownFields = params.fields.orEmpty().filter { it !in queryFields }
+        if (unknownFields.isNotEmpty()) {
+            throw UnprocessableEntityException(
+                "fields: Invalid fields: ${unknownFields.joinToString()}, possible values are: $queryFields",
+            )
         }
     }
 }

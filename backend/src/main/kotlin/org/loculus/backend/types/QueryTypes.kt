@@ -13,9 +13,10 @@ data class QueryParams(
     @field:Min(0)
     val offset: Int?,
     val sort: Sort?,
+    val fields: List<String>?,
+    val format: QueryFormat,
     val includePreviousVersions: Boolean,
     val includeRevocations: Boolean,
-    val format: QueryFormat,
 )
 
 enum class QueryFormat(val value: String) {

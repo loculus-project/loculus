@@ -41,18 +41,20 @@ class QueryController(private val queryService: QueryService) {
         @RequestParam(required = false) limit: Int?,
         @RequestParam(required = false) offset: Int?,
         @RequestParam(required = false) sort: Sort?,
+        @RequestParam(required = false) fields: List<String>?,
+        @RequestParam(defaultValue = "json") format: QueryFormat,
         @RequestParam(defaultValue = "false") includePreviousVersions: Boolean,
         @RequestParam(defaultValue = "false") includeRevocations: Boolean,
-        @RequestParam(defaultValue = "json") format: QueryFormat,
     ): ResponseEntity<StreamingResponseBody> = queryService.metadata(
         QueryParams(
             organism,
             limit,
             offset,
             sort,
+            fields,
+            format,
             includePreviousVersions,
             includeRevocations,
-            format,
         ),
     )
 }
