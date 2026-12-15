@@ -141,6 +141,15 @@ class SeqSetsControllerTest(
     }
 
     @ParameterizedTest
+    @MethodSource("endpointsRequiringSuperuser")
+    fun `WHEN a user that is not a superuser calls an endpoint requiring a superuser THEN returns 403`(
+        scenario: Scenario,
+    ) {
+        scenario.call(client, NON_EXISTENT_SEQSET_ID, jwtForDefaultUser)
+            .andExpect(status().isForbidden)
+    }
+
+    @ParameterizedTest
     @MethodSource("endpointsWithSeqSetId")
     fun `WHEN the SeqSet does not exist THEN returns 404`(scenario: Scenario) {
         scenario.call(client, scenario.pathId(NON_EXISTENT_SEQSET_ID), jwtForDefaultUser)
@@ -182,12 +191,18 @@ class SeqSetsControllerTest(
     fun `WHEN a list in the request body contains null THEN returns 400`() {
         val seqSetId = client.createSeqSet().andGetSeqSetId()
         val seqSetWithNullRecord = """{"name": "v1SeqSet", "records": [null]}"""
+        val source = """{"doi": "10.5678/v1", "title": "v1", "year": 2026, "contributors": []}"""
+        val sourceWithNullContributor = """{"doi": "10.5678/v1", "title": "v1", "year": 2026, "contributors": [null]}"""
 
         client.createSeqSet(body = seqSetWithNullRecord)
             .andExpect(status().isBadRequest)
         client.updateSeqSet(seqSetId, body = seqSetWithNullRecord)
             .andExpect(status().isBadRequest)
         client.validateSeqSetRecords(body = "[null]")
+            .andExpect(status().isBadRequest)
+        client.addSeqSetCitation(emptyList(), body = """{"source": $source, "seqSetIds": [null]}""")
+            .andExpect(status().isBadRequest)
+        client.addSeqSetCitation(emptyList(), body = """{"source": $sourceWithNullContributor, "seqSetIds": []}""")
             .andExpect(status().isBadRequest)
     }
 
@@ -422,6 +437,124 @@ class SeqSetsControllerTest(
             .andExpect(status().isUnprocessableContent)
     }
 
+    @Test
+    fun `GIVEN a SeqSet WHEN adding a citation source THEN returns it with the cited SeqSet`() {
+        val seqSetId = client.createSeqSet().andGetSeqSetId()
+
+        client.addSeqSetCitation(listOf("$seqSetId.1"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.source.doi").value(V1_CITATION_SOURCE.doi))
+            .andExpect(jsonPath("\$.source.title").value(V1_CITATION_SOURCE.title))
+            .andExpect(jsonPath("\$.source.year").value(V1_CITATION_SOURCE.year))
+            .andExpect(jsonPath("\$.source.contributors[0].givenName").value("Jane"))
+            .andExpect(jsonPath("\$.source.contributors[0].surname").value("Doe"))
+            .andExpect(jsonPath("\$.source.journal").value(V1_CITATION_SOURCE.journal))
+            .andExpect(jsonPath("\$.seqSets.size()", `is`(1)))
+            .andExpect(jsonPath("\$.seqSets[0].seqSetId").value(seqSetId))
+            .andExpect(jsonPath("\$.seqSets[0].version").value(1))
+            .andExpect(jsonPath("\$.seqSets[0].doi", `is`(nullValue())))
+            .andExpect(jsonPath("\$.origin").value("CURATED"))
+    }
+
+    @Test
+    fun `WHEN adding a citation source for a SeqSet that does not exist THEN returns 404`() {
+        client.addSeqSetCitation(listOf("$NON_EXISTENT_SEQSET_ID.1"))
+            .andExpect(status().isNotFound)
+    }
+
+    @Test
+    fun `GIVEN a SeqSet WHEN adding a citation source with an unversioned SeqSet ID THEN returns 422`() {
+        val seqSetId = client.createSeqSet().andGetSeqSetId()
+
+        client.addSeqSetCitation(listOf(seqSetId))
+            .andExpect(status().isUnprocessableContent)
+    }
+
+    @Test
+    fun `GIVEN a citation source WHEN listing all citation sources THEN returns it with the cited SeqSet`() {
+        val seqSetId = createSeqSetWithTwoVersions()
+        client.addSeqSetCitation(listOf("$seqSetId.1"))
+
+        client.getAllSeqSetCitations()
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.size()", `is`(1)))
+            .andExpect(jsonPath("\$[0].source.doi").value(V1_CITATION_SOURCE.doi))
+            .andExpect(jsonPath("\$[0].seqSets.size()", `is`(1)))
+            .andExpect(jsonPath("\$[0].seqSets[0].seqSetId").value(seqSetId))
+            .andExpect(jsonPath("\$[0].seqSets[0].version").value(1))
+            .andExpect(jsonPath("\$[0].origin").value("CURATED"))
+    }
+
+    @Test
+    fun `GIVEN a cited SeqSet version WHEN getting citations THEN returns those of the requested or latest version`() {
+        val seqSetId = createSeqSetWithTwoVersions()
+        val latestSource = V1_CITATION_SOURCE.copy(doi = "10.5678/v1LatestCitationSource")
+        client.addSeqSetCitation(listOf("$seqSetId.1"))
+            .andExpect(status().isOk)
+        client.addSeqSetCitation(listOf("$seqSetId.2"), source = latestSource)
+            .andExpect(status().isOk)
+
+        client.getSeqSetCitations("$seqSetId.1")
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.size()", `is`(1)))
+            .andExpect(jsonPath("\$[0].doi").value(V1_CITATION_SOURCE.doi))
+            .andExpect(jsonPath("\$[0].title").value(V1_CITATION_SOURCE.title))
+            .andExpect(jsonPath("\$[0].year").value(V1_CITATION_SOURCE.year))
+            .andExpect(jsonPath("\$[0].contributors[0].givenName").value("Jane"))
+            .andExpect(jsonPath("\$[0].contributors[0].surname").value("Doe"))
+            .andExpect(jsonPath("\$[0].journal").value(V1_CITATION_SOURCE.journal))
+        client.getSeqSetCitations(seqSetId)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.size()", `is`(1)))
+            .andExpect(jsonPath("\$[0].doi").value(latestSource.doi))
+    }
+
+    @Test
+    fun `GIVEN a citation source WHEN deleting it THEN returns 204 and it is gone`() {
+        val seqSetId = client.createSeqSet().andGetSeqSetId()
+        client.addSeqSetCitation(listOf("$seqSetId.1"))
+
+        client.deleteSeqSetCitation()
+            .andExpect(status().isNoContent)
+        client.getAllSeqSetCitations()
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.size()", `is`(0)))
+    }
+
+    @Test
+    fun `WHEN deleting a citation source without giving its DOI THEN returns 400`() {
+        client.deleteSeqSetCitation(sourceDOI = null)
+            .andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `WHEN deleting a citation source that does not exist THEN returns 404`() {
+        client.deleteSeqSetCitation()
+            .andExpect(status().isNotFound)
+    }
+
+    @Test
+    fun `GIVEN a cited SeqSet WHEN getting the citations of one of its sequence entries THEN returns the source`() {
+        val seqSetId = client.createSeqSet().andGetSeqSetId()
+        client.addSeqSetCitation(listOf("$seqSetId.1"))
+
+        client.getSequenceCitations("LOC_000001")
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.size()", `is`(1)))
+            .andExpect(jsonPath("\$[0].source.doi").value(V1_CITATION_SOURCE.doi))
+            .andExpect(jsonPath("\$[0].seqSets.size()", `is`(1)))
+            .andExpect(jsonPath("\$[0].seqSets[0].seqSetId").value(seqSetId))
+            .andExpect(jsonPath("\$[0].seqSets[0].version").value(1))
+            .andExpect(jsonPath("\$[0].seqSets[0].accession").value("LOC_000001.1"))
+    }
+
+    @Test
+    fun `WHEN getting the citations of a sequence entry with a versioned accession THEN returns 400`() {
+        client.getSequenceCitations("LOC_000001.1")
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("\$.detail").value("Accession LOC_000001.1 must not include a version."))
+    }
+
     private fun createSeqSetWithTwoVersions(): String {
         val seqSetId = client.createSeqSet().andGetSeqSetId()
         client.updateSeqSet(seqSetId, UPDATED_SEQSET)
@@ -461,6 +594,9 @@ class SeqSetsControllerTest(
         private val getSeqSetRecords = Scenario("getSeqSetRecords") { client, seqSetId, jwt ->
             client.getSeqSetRecords(seqSetId, jwt = jwt)
         }
+        private val getSeqSetCitations = Scenario("getSeqSetCitations") { client, seqSetId, jwt ->
+            client.getSeqSetCitations(seqSetId, jwt = jwt)
+        }
         private val getSeqSetVersions = Scenario("getSeqSetVersions") { client, seqSetId, jwt ->
             client.getSeqSetVersions(seqSetId, jwt = jwt)
         }
@@ -481,6 +617,18 @@ class SeqSetsControllerTest(
         private val validateSeqSetRecords = Scenario("validateSeqSetRecords") { client, _, jwt ->
             client.validateSeqSetRecords(jwt = jwt)
         }
+        private val getAllSeqSetCitations = Scenario("getAllSeqSetCitations") { client, _, jwt ->
+            client.getAllSeqSetCitations(jwt = jwt)
+        }
+        private val addSeqSetCitation = Scenario("addSeqSetCitation") { client, seqSetId, jwt ->
+            client.addSeqSetCitation(listOf("$seqSetId.1"), jwt = jwt)
+        }
+        private val deleteSeqSetCitation = Scenario("deleteSeqSetCitation") { client, _, jwt ->
+            client.deleteSeqSetCitation(jwt = jwt)
+        }
+        private val getSequenceCitations = Scenario("getSequenceCitations") { client, _, jwt ->
+            client.getSequenceCitations("LOC_000001", jwt = jwt)
+        }
 
         @JvmStatic
         fun endpointsRequiringAuthentication(): List<Scenario> = listOf(
@@ -490,15 +638,26 @@ class SeqSetsControllerTest(
             createSeqSetDOI,
             deleteSeqSet,
             validateSeqSetRecords,
+            getAllSeqSetCitations,
+            addSeqSetCitation,
+            deleteSeqSetCitation,
         )
 
         @JvmStatic
-        fun publicEndpoints(): List<Scenario> = listOf(getSeqSet, getSeqSetRecords, getSeqSetVersions, getSeqSetAuthor)
+        fun publicEndpoints(): List<Scenario> = listOf(
+            getSeqSet,
+            getSeqSetRecords,
+            getSeqSetCitations,
+            getSeqSetVersions,
+            getSeqSetAuthor,
+            getSequenceCitations,
+        )
 
         @JvmStatic
         fun endpointsWithSeqSetId(): List<Scenario> = listOf(
             getSeqSet,
             getSeqSetRecords,
+            getSeqSetCitations,
             getSeqSetVersions,
             getSeqSetAuthor,
             updateSeqSet,
@@ -514,10 +673,14 @@ class SeqSetsControllerTest(
 
         @JvmStatic
         fun endpointsAcceptingVersionedSeqSetId(): List<Scenario> =
-            listOf(getSeqSet, getSeqSetRecords, getSeqSetAuthor, createSeqSetDOI, deleteSeqSet)
+            listOf(getSeqSet, getSeqSetRecords, getSeqSetCitations, getSeqSetAuthor, createSeqSetDOI, deleteSeqSet)
 
         @JvmStatic
         fun endpointsRequiringCreator(): List<Scenario> = listOf(updateSeqSet, createSeqSetDOI, deleteSeqSet)
+
+        @JvmStatic
+        fun endpointsRequiringSuperuser(): List<Scenario> =
+            listOf(getAllSeqSetCitations, addSeqSetCitation, deleteSeqSetCitation)
 
         private val createSeqSetWithBody = BodyScenario("createSeqSet") { client, _, body, contentType ->
             client.createSeqSet(body = body, contentType = contentType)
@@ -530,9 +693,17 @@ class SeqSetsControllerTest(
                 client.validateSeqSetRecords(body = body, contentType = contentType)
             }
 
+        private val addSeqSetCitationWithBody = BodyScenario("addSeqSetCitation") { client, _, body, contentType ->
+            client.addSeqSetCitation(emptyList(), body = body, contentType = contentType)
+        }
+
         @JvmStatic
-        fun endpointsWithRequestBody(): List<BodyScenario> =
-            listOf(createSeqSetWithBody, updateSeqSetWithBody, validateSeqSetRecordsWithBody)
+        fun endpointsWithRequestBody(): List<BodyScenario> = listOf(
+            createSeqSetWithBody,
+            updateSeqSetWithBody,
+            validateSeqSetRecordsWithBody,
+            addSeqSetCitationWithBody,
+        )
 
         @JvmStatic
         fun endpointsWithSeqSetRequestBody(): List<BodyScenario> = listOf(createSeqSetWithBody, updateSeqSetWithBody)

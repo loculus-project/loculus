@@ -40,6 +40,7 @@ private object StatusDescriptions {
     const val VERSION_NOT_ALLOWED = "`seqSetId` includes a version."
     const val VERSION_REQUIRED = "`seqSetId` does not include a version."
     const val USER_NOT_CREATOR = "The requesting user is not the creator of the SeqSet."
+    const val USER_NOT_SUPERUSER = "The requesting user is not a superuser."
     const val SEQSET_NOT_FOUND = "The SeqSet could not be found."
     const val SEQSET_VERSION_NOT_FOUND = "The SeqSet or SeqSet version could not be found."
 }
@@ -69,7 +70,10 @@ private fun requireUnversionedSeqSetId(seqSetId: String) {
     }
 }
 
-@Tag(name = "SeqSets", description = "Create, update, get and delete SeqSets, and create DOIs for them.")
+@Tag(
+    name = "SeqSets",
+    description = "Create, update, get and delete SeqSets, create DOIs for them, and list and manage their citations.",
+)
 @RestController
 @RequestMapping("/$V1_API_VERSION")
 @SecurityRequirement(name = "bearerAuth")
@@ -106,6 +110,22 @@ class SeqSetsController(private val seqSetCitationsService: SeqSetCitationsDatab
     ): List<V1SeqSetRecord> {
         val (id, version) = parseSeqSetId(seqSetId)
         return seqSetCitationsService.getSeqSetRecords(id, version).map(V1SeqSetRecord::from)
+    }
+
+    @Operation(summary = "List the citations of a SeqSet", description = "List the citations of a SeqSet.")
+    @ApiResponse(responseCode = "200", description = "Returns the citations of the requested SeqSet.")
+    @ApiResponse(responseCode = "400", description = StatusDescriptions.INVALID_VERSION)
+    @ApiResponse(responseCode = "401", description = StatusDescriptions.TOKEN_INVALID_EXPIRED)
+    @ApiResponse(responseCode = "404", description = StatusDescriptions.SEQSET_VERSION_NOT_FOUND)
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/seqsets/{seqSetId}/citations", produces = [MediaType.APPLICATION_JSON_VALUE])
+    fun getSeqSetCitations(
+        @Parameter(
+            description = SEQSET_ID_DESCRIPTION,
+        ) @PathVariable seqSetId: String,
+    ): List<V1CitationSource> {
+        val (id, version) = parseSeqSetId(seqSetId)
+        return seqSetCitationsService.getSeqSetCitations(id, version).map(V1CitationSource::from)
     }
 
     @Operation(summary = "List the versions of a SeqSet", description = "List the versions of a SeqSet.")
@@ -317,4 +337,94 @@ class SeqSetsController(private val seqSetCitationsService: SeqSetCitationsDatab
     ) = seqSetCitationsService.validateSeqSetRecords(
         records.map { it?.toServiceSubmittedSeqSetRecord() ?: throw BadRequestException("Records must not be null.") },
     )
+
+    @Operation(
+        summary = "List the citation sources of all SeqSets",
+        description = "List the citation sources of all SeqSets. The requesting user must be a superuser.",
+    )
+    @ApiResponse(
+        responseCode = "200",
+        description = "Returns the citation sources of all SeqSets, each with a list of the SeqSets that were cited.",
+    )
+    @ApiResponse(responseCode = "401", description = StatusDescriptions.UNAUTHORIZED)
+    @ApiResponse(responseCode = "403", description = StatusDescriptions.USER_NOT_SUPERUSER)
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/admin/seqsets/citations", produces = [MediaType.APPLICATION_JSON_VALUE])
+    fun getAllSeqSetCitations(): List<V1AdminSeqSetCitation> =
+        seqSetCitationsService.getAllSeqSetCitations().map(V1AdminSeqSetCitation::from)
+
+    @Operation(
+        summary = "Add a citation source",
+        description =
+        "Add a publication or other source as citing one or more SeqSet versions. " +
+            "If a manually added citation source with the same DOI already exists, it is updated and " +
+            "the SeqSet versions are added to it. The requesting user must be a superuser.",
+    )
+    @ApiResponse(
+        responseCode = "200",
+        description = "The citation source was added. Returns the citation source, with the SeqSets it cites.",
+    )
+    @ApiResponse(responseCode = "400", description = StatusDescriptions.INVALID_REQUEST_BODY)
+    @ApiResponse(responseCode = "401", description = StatusDescriptions.UNAUTHORIZED)
+    @ApiResponse(responseCode = "403", description = StatusDescriptions.USER_NOT_SUPERUSER)
+    @ApiResponse(responseCode = "404", description = "A SeqSet or SeqSet version could not be found.")
+    @ApiResponse(responseCode = "415", description = StatusDescriptions.UNSUPPORTED_MEDIA_TYPE)
+    @ApiResponse(
+        responseCode = "422",
+        description =
+        "`doi` or `title` is empty, `seqSetIds` is empty, a SeqSet ID does not include a version, " +
+            "or a citation source with this DOI was found through CrossRef.",
+    )
+    @ApiResponse(responseCode = "503", description = StatusDescriptions.READ_ONLY)
+    @ResponseStatus(HttpStatus.OK)
+    @PostMapping("/admin/seqsets/citations", produces = [MediaType.APPLICATION_JSON_VALUE])
+    fun addSeqSetCitation(
+        @Parameter(description = "The citation source and the SeqSet versions it cites.")
+        @RequestBody
+        citation: V1AddSeqSetCitationRequest,
+    ): V1AdminSeqSetCitation = V1AdminSeqSetCitation.from(
+        seqSetCitationsService.addCuratedCitation(citation.toServiceAddSeqSetCitationRequest()),
+    )
+
+    @Operation(
+        summary = "Delete a citation source",
+        description = "Delete a manually added citation source by its DOI. The requesting user must be a superuser.",
+    )
+    @ApiResponse(responseCode = "204", description = "The citation source was deleted.")
+    @ApiResponse(responseCode = "400", description = "`sourceDOI` is missing.")
+    @ApiResponse(responseCode = "401", description = StatusDescriptions.UNAUTHORIZED)
+    @ApiResponse(responseCode = "403", description = StatusDescriptions.USER_NOT_SUPERUSER)
+    @ApiResponse(responseCode = "404", description = "The citation source could not be found.")
+    @ApiResponse(
+        responseCode = "422",
+        description = "The citation source was found through CrossRef, not added manually.",
+    )
+    @ApiResponse(responseCode = "503", description = StatusDescriptions.READ_ONLY)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @DeleteMapping("/admin/seqsets/citations")
+    fun deleteSeqSetCitation(
+        @Parameter(description = "The DOI of the citation source.")
+        @RequestParam
+        sourceDOI: String,
+    ) = seqSetCitationsService.deleteCuratedCitation(sourceDOI)
+
+    @Operation(
+        summary = "List the citations of a sequence entry",
+        description = "List citations across all versions of a sequence entry.",
+    )
+    @ApiResponse(responseCode = "200", description = "Returns the citations of the requested sequence entry.")
+    @ApiResponse(responseCode = "400", description = "`accession` includes a version.")
+    @ApiResponse(responseCode = "401", description = StatusDescriptions.TOKEN_INVALID_EXPIRED)
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/seq/{accession}/citations", produces = [MediaType.APPLICATION_JSON_VALUE])
+    fun getSequenceCitations(
+        @Parameter(
+            description = "The accession of the sequence entry. A version must not be provided.",
+        ) @PathVariable accession: String,
+    ): List<V1SequenceCitation> {
+        if ('.' in accession) {
+            throw BadRequestException("Accession $accession must not include a version.")
+        }
+        return seqSetCitationsService.getSequenceCitations(accession).map(V1SequenceCitation::from)
+    }
 }
