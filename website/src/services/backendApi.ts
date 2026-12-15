@@ -42,15 +42,14 @@ import { createAuthorizationHeader } from '../utils/createAuthorizationHeader.ts
 
 export type RequestOptions = { signal?: AbortSignal };
 
-export type GetSequencesQueries = {
-    includeReviewData?: boolean;
+export type GetReviewDataQueries = {
     /** comma separated list of group ids */
     groupIdsFilter?: string;
     statusesFilter?: string;
     processingResultFilter?: string;
     /** 0-indexed */
-    page?: number;
-    size?: number;
+    page: number;
+    size: number;
 };
 
 type Organism = { organism: string };
@@ -86,10 +85,10 @@ export function backendApi(backendUrl: string, accessToken?: string) {
                 responseSchema: sequenceEntryToEdit,
             }),
 
-        getSequences: ({ organism, ...params }: Organism & GetSequencesQueries, { signal }: RequestOptions = {}) =>
+        getReviewData: ({ organism, ...params }: Organism & GetReviewDataQueries, { signal }: RequestOptions = {}) =>
             sendRequest(backendUrl, {
                 method: 'get',
-                path: apiPath`/${organism}/get-sequences`,
+                path: apiPath`/${organism}/review-data`,
                 params,
                 headers,
                 signal,

@@ -30,13 +30,12 @@ export function useSubmissionOperations(
     const allProcessingResults = [noIssuesProcessingResult, warningsProcessingResult, errorsProcessingResult];
     const [includedStatuses, setIncludedStatuses] = useState(allRelevantStatuses);
     const [includedProcessingResults, setIncludedProcessingResults] = useState(allProcessingResults);
-    const useGetSequences = useBackendQuery(
+    const useGetReviewData = useBackendQuery(
         context,
-        'getSequences',
+        'getReviewData',
         {
             organism,
             groupIdsFilter: group.groupId.toString(),
-            includeReviewData: true,
             statusesFilter: includedStatuses.join(','),
             processingResultFilter: includedProcessingResults.join(','),
             page: pageQuery.pageOneIndexed - 1,
@@ -44,7 +43,7 @@ export function useSubmissionOperations(
         },
         {
             // eslint-disable-next-line @typescript-eslint/no-deprecated -- Supported in TanStack Query v4; move to a useEffect on `error` when upgrading to v5.
-            onError: (error) => openErrorFeedback(getSequencesErrorMessage(error)),
+            onError: (error) => openErrorFeedback(getReviewDataErrorMessage(error)),
             refetchInterval: (data) =>
                 data === undefined || data.statusCounts[receivedStatus] > 0 || data.statusCounts[inProcessingStatus] > 0
                     ? 2000
@@ -55,7 +54,7 @@ export function useSubmissionOperations(
     );
 
     const useDeleteSequenceEntries = useBackendMutation(context, 'deleteSequenceEntryVersions', {
-        onSuccess: () => useGetSequences.refetch(),
+        onSuccess: () => useGetReviewData.refetch(),
         onError: (error) => openErrorFeedback(deleteSequenceEntriesErrorMessage(error)),
     });
     const useApproveProcessedData = useBackendMutation(context, 'approveProcessedData', {
@@ -64,7 +63,7 @@ export function useSubmissionOperations(
             return { toastId };
         },
         onSuccess: (data, _variables, context) => {
-            void useGetSequences.refetch();
+            void useGetReviewData.refetch();
             const ctx = context as { toastId: string | number } | undefined;
             if (ctx?.toastId) {
                 const isBatchRelease = data.length > 1;
@@ -97,7 +96,7 @@ export function useSubmissionOperations(
             useDeleteSequenceEntries.mutate({ organism, ...filter }),
         approveProcessedData: (filter: AccessionVersionsFilterWithApprovalScope) =>
             useApproveProcessedData.mutate({ organism, ...filter }),
-        getSequences: useGetSequences,
+        getReviewData: useGetReviewData,
         includedStatuses,
         setIncludedStatuses,
         includedProcessingResults,
@@ -113,6 +112,6 @@ function approveProcessedDataErrorMessage(error: unknown) {
     return 'Failed to approve processed sequence entries: ' + getErrorMessage(error);
 }
 
-function getSequencesErrorMessage(error: unknown) {
+function getReviewDataErrorMessage(error: unknown) {
     return 'Failed to query sequences: ' + getErrorMessage(error);
 }

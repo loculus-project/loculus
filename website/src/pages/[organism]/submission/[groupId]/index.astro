@@ -17,7 +17,7 @@ const groupsResult = await getGroupsAndCurrentGroup(Astro.params, Astro.locals.s
 
 async function getSequenceCounts(organism: string, groupId: number) {
     try {
-        const response = await serverBackendApi(accessToken).getSequences({
+        const response = await serverBackendApi(accessToken).getReviewData({
             organism,
             groupIdsFilter: groupId.toString(),
             // We only need the counts, so we can set the page and size to 0
