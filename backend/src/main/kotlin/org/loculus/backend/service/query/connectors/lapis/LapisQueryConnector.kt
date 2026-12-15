@@ -31,6 +31,7 @@ class LapisQueryConnector(
     private fun buildRequestBody(params: QueryParams): Map<String, Any> = buildMap {
         when {
             !params.includePreviousVersions -> put("versionStatus", VersionStatus.LATEST_VERSION)
+
             !params.includeRevocations -> put(
                 "versionStatus",
                 listOf(VersionStatus.LATEST_VERSION, VersionStatus.REVISED),
