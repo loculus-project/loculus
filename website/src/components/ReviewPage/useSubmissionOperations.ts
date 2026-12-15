@@ -32,11 +32,10 @@ export function useSubmissionOperations(
     const [includedProcessingResults, setIncludedProcessingResults] = useState(allProcessingResults);
     const useGetSequences = useBackendQuery(
         context,
-        'getSequences',
+        'getReviewData',
         {
             organism,
             groupIdsFilter: group.groupId.toString(),
-            includeReviewData: true,
             statusesFilter: includedStatuses.join(','),
             processingResultFilter: includedProcessingResults.join(','),
             page: pageQuery.pageOneIndexed - 1,
