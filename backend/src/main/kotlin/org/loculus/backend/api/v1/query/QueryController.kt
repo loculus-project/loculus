@@ -8,6 +8,7 @@ import org.loculus.backend.auth.User
 import org.loculus.backend.config.V1_API_VERSION
 import org.loculus.backend.service.query.QueryService
 import org.loculus.backend.types.Organism
+import org.loculus.backend.types.QueryFormat
 import org.loculus.backend.types.QueryParams
 import org.loculus.backend.types.Sort
 import org.springframework.http.HttpStatus
@@ -30,12 +31,28 @@ class QueryController(private val queryService: QueryService) {
         description = "Query metadata of entries.",
     )
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping("/query/metadata", produces = [MediaType.APPLICATION_JSON_VALUE])
+    @GetMapping(
+        "/query/metadata",
+        produces = [MediaType.APPLICATION_JSON_VALUE, "text/csv", "text/tab-separated-values"],
+    )
     fun metadata(
         @HiddenParam user: User,
         @RequestParam organism: Organism,
         @RequestParam(required = false) limit: Int?,
         @RequestParam(required = false) offset: Int?,
         @RequestParam(required = false) sort: Sort?,
-    ): ResponseEntity<StreamingResponseBody> = queryService.metadata(QueryParams(organism, limit, offset, sort))
+        @RequestParam(defaultValue = "false") includePreviousVersions: Boolean,
+        @RequestParam(defaultValue = "false") includeRevocations: Boolean,
+        @RequestParam(defaultValue = "json") format: QueryFormat,
+    ): ResponseEntity<StreamingResponseBody> = queryService.metadata(
+        QueryParams(
+            organism,
+            limit,
+            offset,
+            sort,
+            includePreviousVersions,
+            includeRevocations,
+            format,
+        ),
+    )
 }

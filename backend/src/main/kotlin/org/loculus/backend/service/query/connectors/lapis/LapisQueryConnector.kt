@@ -7,7 +7,9 @@ import org.loculus.backend.errors.UnprocessableEntityException
 import org.loculus.backend.service.query.QueryConnector
 import org.loculus.backend.service.query.StreamedResponse
 import org.loculus.backend.types.Organism
+import org.loculus.backend.types.QueryFormat
 import org.loculus.backend.types.QueryParams
+import org.loculus.backend.types.VersionStatus
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
@@ -27,8 +29,24 @@ class LapisQueryConnector(
     }
 
     private fun buildRequestBody(params: QueryParams): Map<String, Any> = buildMap {
-        put("versionStatus", "LATEST_VERSION")
-        put("isRevocation", false)
+        when {
+            !params.includePreviousVersions -> put("versionStatus", VersionStatus.LATEST_VERSION)
+            !params.includeRevocations -> put(
+                "versionStatus",
+                listOf(VersionStatus.LATEST_VERSION, VersionStatus.REVISED),
+            )
+        }
+        if (!params.includeRevocations) {
+            put("isRevocation", false)
+        }
+        put(
+            "dataFormat",
+            when (params.format) {
+                QueryFormat.JSON -> "JSON"
+                QueryFormat.CSV -> "CSV"
+                QueryFormat.TSV -> "TSV"
+            },
+        )
         params.limit?.let { put("limit", it) }
         params.offset?.let { put("offset", it) }
         params.sort?.let {

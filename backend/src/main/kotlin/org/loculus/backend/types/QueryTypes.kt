@@ -13,7 +13,24 @@ data class QueryParams(
     @field:Min(0)
     val offset: Int?,
     val sort: Sort?,
+    val includePreviousVersions: Boolean,
+    val includeRevocations: Boolean,
+    val format: QueryFormat,
 )
+
+enum class QueryFormat(val value: String) {
+    JSON("json"),
+    CSV("csv"),
+    TSV("tsv"),
+}
+
+@Component
+class QueryFormatConverter : Converter<String, QueryFormat> {
+    override fun convert(source: String): QueryFormat = QueryFormat.entries.firstOrNull {
+        it.value.equals(source, ignoreCase = true)
+    }
+        ?: throw IllegalArgumentException("Unknown format: $source")
+}
 
 data class Sort(val field: String, val descending: Boolean)
 
