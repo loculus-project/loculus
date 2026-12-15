@@ -8,6 +8,10 @@ import org.springframework.security.config.annotation.web.configurers.AuthorizeH
 private val getEndpointsThatArePublic = arrayOf(
     // Enables 'GET /$V1_API_VERSION/groups/{groupId}' endpoint to be public
     "/$V1_API_VERSION/groups/*",
+    "/$V1_API_VERSION/seqsets/*",
+    "/$V1_API_VERSION/seqsets/*/records",
+    "/$V1_API_VERSION/seqsets/*/versions",
+    "/$V1_API_VERSION/seqsets/*/author",
 )
 
 fun v1AccessRules(auth: AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry) {
