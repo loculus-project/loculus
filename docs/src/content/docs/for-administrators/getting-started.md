@@ -37,7 +37,7 @@ You can compile and run Loculus from source code if you do not want to use Docke
 - [Loculus website](https://github.com/loculus-project/loculus/tree/main/website)
 - [PostgreSQL](https://www.postgresql.org/docs/)
 - [Keycloak](https://www.keycloak.org/guides)
-- [SILO](https://github.com/GenSpectrum/LAPIS-SILO)
+- [RhyDB](https://github.com/RhyOrg/RhyDB)
 - [LAPIS](https://github.com/GenSpectrum/LAPIS)
 - Use the [Nextclade preprocessing pipeline](https://github.com/loculus-project/loculus/tree/main/preprocessing/nextclade) or follow the [preprocessing pipeline specifications](https://github.com/loculus-project/loculus/blob/main/preprocessing/specification.md) to build your own custom pipeline
 
