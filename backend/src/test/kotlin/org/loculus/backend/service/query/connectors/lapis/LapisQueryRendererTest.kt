@@ -47,8 +47,8 @@ class LapisQueryRendererTest {
 
     @Test
     fun `renders isnull`() {
-        assertThat(renderer.render(Comparison("country", Operator.IS_NULL, listOf("true"))), `is`("IsNull(country)"))
-        assertThat(renderer.render(Comparison("country", Operator.IS_NULL, listOf("false"))), `is`("!IsNull(country)"))
+        assertThat(renderer.render(Comparison("country", Operator.IS_NULL, emptyList())), `is`("IsNull(country)"))
+        assertThat(renderer.render(Comparison("country", Operator.IS_NOT_NULL, emptyList())), `is`("!IsNull(country)"))
     }
 
     @Test

@@ -15,7 +15,7 @@ class LapisQueryRenderer {
 
     private fun renderComparison(node: Comparison): String {
         val field = node.field
-        val value = node.values.first()
+        val value by lazy { node.values.first() }
         return when (node.operator) {
             Operator.EQUAL -> renderEquals(field, value)
             Operator.NOT_EQUAL -> "!${renderEquals(field, value)}"
@@ -25,7 +25,8 @@ class LapisQueryRenderer {
             Operator.LESS_THAN -> "($field<=$value & !${renderEquals(field, value)})"
             Operator.IN -> renderIn(field, node.values)
             Operator.NOT_IN -> "!${renderIn(field, node.values)}"
-            Operator.IS_NULL -> if (value.toBoolean()) renderIsNull(field) else "!${renderIsNull(field)}"
+            Operator.IS_NULL -> renderIsNull(field)
+            Operator.IS_NOT_NULL -> "!${renderIsNull(field)}"
         }
     }
 
