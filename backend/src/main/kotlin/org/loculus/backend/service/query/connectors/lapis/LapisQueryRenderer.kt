@@ -1,20 +1,28 @@
 package org.loculus.backend.service.query.connectors.lapis
 
+import org.loculus.backend.config.ReferenceGenome
 import org.loculus.backend.errors.UnprocessableEntityException
+import org.loculus.backend.service.query.geneName
+import org.loculus.backend.service.query.nucleotideSequenceName
 import org.loculus.backend.types.And
 import org.loculus.backend.types.Comparison
+import org.loculus.backend.types.MutationComparison
+import org.loculus.backend.types.MutationOperator
 import org.loculus.backend.types.Operator
 import org.loculus.backend.types.Or
 import org.loculus.backend.types.QueryNode
+import org.loculus.backend.types.SequenceSelector
+import org.loculus.backend.types.SequenceType
 
 // LAPIS has no escaping outside quotes, and inequality values must be unquoted
 private val UNQUOTED_VALUE = Regex("[A-Za-z0-9_.*-]+")
 
-class LapisQueryRenderer {
+class LapisQueryRenderer(private val referenceGenome: ReferenceGenome) {
     fun render(node: QueryNode): String = when (node) {
         is And -> node.children.joinToString(" & ") { "(${render(it)})" }
         is Or -> node.children.joinToString(" | ") { "(${render(it)})" }
         is Comparison -> renderComparison(node)
+        is MutationComparison -> renderMutationComparison(node)
     }
 
     private fun renderComparison(node: Comparison): String {
@@ -32,6 +40,24 @@ class LapisQueryRenderer {
             Operator.IS_NULL -> renderIsNull(field)
             Operator.IS_NOT_NULL -> "!${renderIsNull(field)}"
         }
+    }
+
+    private fun renderMutationComparison(node: MutationComparison): String {
+        val prefix = renderMutationPrefix(node.sequence)
+        val mutations = node.values.map { "$prefix$it" }
+        return when (node.operator) {
+            MutationOperator.HAS -> mutations.single()
+            MutationOperator.HAS_ALL -> mutations.joinToString(" & ", prefix = "(", postfix = ")")
+            MutationOperator.HAS_ANY -> mutations.joinToString(" | ", prefix = "(", postfix = ")")
+            MutationOperator.HAS_NONE -> "!" + mutations.joinToString(" | ", prefix = "(", postfix = ")")
+        }
+    }
+
+    private fun renderMutationPrefix(sequence: SequenceSelector): String = when (sequence.type) {
+        SequenceType.NUCLEOTIDE ->
+            if (referenceGenome.nucleotideSequences.size == 1) "" else "${nucleotideSequenceName(sequence)}:"
+
+        SequenceType.AMINO_ACID -> "${geneName(sequence)}:"
     }
 
     private fun renderEquals(field: String, value: String) = "($field='${escape(value)}')"
