@@ -7,6 +7,7 @@ import org.loculus.backend.auth.HiddenParam
 import org.loculus.backend.auth.User
 import org.loculus.backend.config.V1_API_VERSION
 import org.loculus.backend.service.query.QueryService
+import org.loculus.backend.service.query.parsers.RsqlQueryParser
 import org.loculus.backend.types.Organism
 import org.loculus.backend.types.QueryFormat
 import org.loculus.backend.types.QueryParams
@@ -25,7 +26,7 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 @RestController
 @RequestMapping("/$V1_API_VERSION")
 @SecurityRequirement(name = "bearerAuth")
-class QueryController(private val queryService: QueryService) {
+class QueryController(private val queryService: QueryService, private val rsqlQueryParser: RsqlQueryParser) {
     @Operation(
         summary = "Query metadata",
         description = "Query metadata of entries.",
@@ -38,6 +39,7 @@ class QueryController(private val queryService: QueryService) {
     fun metadata(
         @HiddenParam user: User,
         @RequestParam organism: Organism,
+        @RequestParam(required = false) q: String?,
         @RequestParam(required = false) limit: Int?,
         @RequestParam(required = false) offset: Int?,
         @RequestParam(required = false) sort: Sort?,
@@ -48,6 +50,7 @@ class QueryController(private val queryService: QueryService) {
     ): ResponseEntity<StreamingResponseBody> = queryService.metadata(
         QueryParams(
             organism,
+            q?.let(rsqlQueryParser::parse),
             limit,
             offset,
             sort,
