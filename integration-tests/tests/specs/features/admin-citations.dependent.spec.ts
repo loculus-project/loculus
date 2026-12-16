@@ -8,7 +8,7 @@ import { SearchPage } from '../../pages/search.page';
 import { SeqSetPage } from '../../pages/seqset.page';
 import { collectAccessibleAccessions } from '../../utils/seqsetTestData';
 
-test.describe('Admin SeqSet citations', () => {
+test.describe('Admin SeqSet citations', { tag: '@seed' }, () => {
     test('a super user can manually add and remove a SeqSet citation', async ({ page }) => {
         test.setTimeout(120_000);
 

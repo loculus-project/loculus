@@ -1745,6 +1745,12 @@
       "default": false,
       "description": "If true, disables preprocessing pipelines."
     },
+    "seedPreviewWithTestData": {
+      "groups": ["services"],
+      "type": "boolean",
+      "default": false,
+      "description": "If true, an Argo CD PostSync hook Job runs the integration tests tagged @seed against the deployment as `testuser-automated` (needs `createTestAccounts`), so a preview has example data. Failures are logged and ignored."
+    },
     "disableIngest": {
       "groups": ["services"],
       "type": "boolean",
@@ -2108,7 +2114,7 @@
     "images": {
       "groups": ["general"],
       "type": "object",
-      "description": "Which docker images to use. You can specify an [image spec (type)](#image-spec-type) for `lapis`, `lapisSilo`, `loculusSilo`, `website`, `backend`, `deaconIndex`, `postgres`, `keycloak`, `minio`, `busybox`, `kubectl` and `alpine`.",
+      "description": "Which docker images to use. You can specify an [image spec (type)](#image-spec-type) for `lapis`, `lapisSilo`, `loculusSilo`, `website`, `backend`, `deaconIndex`, `postgres`, `keycloak`, `minio`, `busybox`, `kubectl`, `alpine` and `integrationTests`.",
       "properties": {
         "lapis": { "$ref": "#/definitions/imageSpec" },
         "lapisSilo": { "$ref": "#/definitions/imageSpec" },
@@ -2121,7 +2127,8 @@
         "minio": { "$ref": "#/definitions/imageSpec" },
         "busybox": { "$ref": "#/definitions/imageSpec" },
         "kubectl": { "$ref": "#/definitions/imageSpec" },
-        "alpine": { "$ref": "#/definitions/imageSpec" }
+        "alpine": { "$ref": "#/definitions/imageSpec" },
+        "integrationTests": { "$ref": "#/definitions/imageSpec" }
       },
       "additionalProperties": false
     },
