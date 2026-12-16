@@ -35,11 +35,15 @@ spec:
           - "-c"
           - "pg_stat_statements.track=all"
         resources:
+        {{- with .Values.resources.database }}
+          {{- toYaml . | nindent 10 }}
+        {{- else }}
           requests:
             memory: "200Mi"
             cpu: "250m"
           limits:
             memory: "2Gi"
+        {{- end }}
         ports:
         - containerPort: 5432
         env:
