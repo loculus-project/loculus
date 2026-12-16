@@ -11,9 +11,18 @@ type DiffTableProps = {
     hideUnchangedFields: boolean;
     mutationsDiffOnly?: boolean;
     setMutationsDiffOnly?: (value: boolean) => void;
+    isRestricted?: boolean;
 };
 
-function FieldRow({ field, mutationsDiffOnly }: { field: FieldComparison; mutationsDiffOnly: boolean }) {
+function FieldRow({
+    field,
+    mutationsDiffOnly,
+    isRestricted,
+}: {
+    field: FieldComparison;
+    mutationsDiffOnly: boolean;
+    isRestricted: boolean;
+}) {
     const rowClass = field.isNoisy ? 'text-gray-400' : field.hasChanged ? 'bg-amber-50' : '';
 
     // In diff-only mode, reduce mutation fields to just the mutations that differ between
@@ -29,10 +38,14 @@ function FieldRow({ field, mutationsDiffOnly }: { field: FieldComparison; mutati
         <tr className={rowClass}>
             <td className='border px-4 py-2 font-medium'>{field.label}</td>
             <td className='border px-4 py-2 break-words'>
-                {entry1 !== null && <DiffFieldValue entry={entry1} blankWhenEmpty={diffApplied} />}
+                {entry1 !== null && (
+                    <DiffFieldValue entry={entry1} blankWhenEmpty={diffApplied} isRestricted={isRestricted} />
+                )}
             </td>
             <td className='border px-4 py-2 break-words'>
-                {entry2 !== null && <DiffFieldValue entry={entry2} blankWhenEmpty={diffApplied} />}
+                {entry2 !== null && (
+                    <DiffFieldValue entry={entry2} blankWhenEmpty={diffApplied} isRestricted={isRestricted} />
+                )}
                 {field.showChangedBadge === true && field.hasChanged && entry1 !== null && entry2 !== null && (
                     <span className='ml-2 rounded bg-amber-200 px-1.5 py-0.5 text-xs font-medium text-amber-900'>
                         changed
@@ -49,6 +62,7 @@ function FieldGroup({
     mutationsDiffOnly,
     setMutationsDiffOnly,
     showMutationToggle,
+    isRestricted,
 }: {
     header: string;
     fields: FieldComparison[];
@@ -56,6 +70,7 @@ function FieldGroup({
     setMutationsDiffOnly?: (value: boolean) => void;
     // Show the toggle only on the first mutation section.
     showMutationToggle: boolean;
+    isRestricted: boolean;
 }) {
     return (
         <>
@@ -77,7 +92,12 @@ function FieldGroup({
                 </td>
             </tr>
             {fields.map((field) => (
-                <FieldRow key={field.name} field={field} mutationsDiffOnly={mutationsDiffOnly} />
+                <FieldRow
+                    key={field.name}
+                    field={field}
+                    mutationsDiffOnly={mutationsDiffOnly}
+                    isRestricted={isRestricted}
+                />
             ))}
         </>
     );
@@ -90,6 +110,7 @@ export function DiffTable({
     hideUnchangedFields,
     mutationsDiffOnly = false,
     setMutationsDiffOnly,
+    isRestricted = false,
 }: DiffTableProps) {
     // Prepare fields to display
     const fieldsToDisplay: FieldComparison[] = [];
@@ -145,6 +166,7 @@ export function DiffTable({
                             mutationsDiffOnly={mutationsDiffOnly}
                             setMutationsDiffOnly={setMutationsDiffOnly}
                             showMutationToggle={header === firstMutationSectionHeader}
+                            isRestricted={isRestricted}
                         />
                     ))}
                 </tbody>

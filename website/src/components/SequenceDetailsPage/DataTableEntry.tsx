@@ -9,9 +9,10 @@ interface Props {
     data: TableDataEntry;
     dataUseTermsHistory: DataUseTermsHistoryEntry[];
     referenceGenomesInfo: ReferenceGenomesInfo;
+    isRestricted?: boolean;
 }
 
-const DataTableComponent: React.FC<Props> = ({ data, dataUseTermsHistory, referenceGenomesInfo }) => {
+const DataTableComponent: React.FC<Props> = ({ data, dataUseTermsHistory, referenceGenomesInfo, isRestricted }) => {
     const { label, type } = data;
     return (
         <>
@@ -22,6 +23,7 @@ const DataTableComponent: React.FC<Props> = ({ data, dataUseTermsHistory, refere
                         data={data}
                         dataUseTermsHistory={dataUseTermsHistory}
                         referenceGenomesInfo={referenceGenomesInfo}
+                        isRestricted={isRestricted}
                     />
                 </div>
             )}
@@ -33,6 +35,7 @@ const DataTableComponent: React.FC<Props> = ({ data, dataUseTermsHistory, refere
                         data={data}
                         dataUseTermsHistory={dataUseTermsHistory}
                         referenceGenomesInfo={referenceGenomesInfo}
+                        isRestricted={isRestricted}
                     />
                 </div>
             )}

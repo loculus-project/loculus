@@ -5,6 +5,7 @@ import { compareVersionData } from './compareVersions';
 import { getErrorMessage } from '../../services/apiRequest';
 import { fetchDetailsJson } from '../../services/detailsJsonApi';
 import type { SequenceEntryHistoryEntry } from '../../types/lapis';
+import { isRestrictedUse } from '../SequenceDetailsPage/isRestrictedUse';
 
 const STALE_TIME_MS = 5 * 60 * 1000;
 
@@ -67,7 +68,11 @@ export function useVersionComparison(accession: string, versions: SequenceEntryH
                 fetchDetailsJson(`${accession}.${v1}`, signal),
                 fetchDetailsJson(`${accession}.${v2}`, signal),
             ]);
-            return { versions: [v1, v2] as [number, number], result: compareVersionData(data1, data2) };
+            return {
+                versions: [v1, v2] as [number, number],
+                result: compareVersionData(data1, data2),
+                isRestricted: isRestrictedUse(data1.tableData) || isRestrictedUse(data2.tableData),
+            };
         },
         enabled: selectedPair !== null,
         staleTime: STALE_TIME_MS,

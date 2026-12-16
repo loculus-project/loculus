@@ -25,7 +25,15 @@ const none = <span className='italic'>None</span>;
  * (diff-only mode): an empty result then means "nothing changed here", so we render
  * nothing rather than "None" (which would wrongly suggest the version has no mutations).
  */
-export function DiffFieldValue({ entry, blankWhenEmpty = false }: { entry: TableDataEntry; blankWhenEmpty?: boolean }) {
+export function DiffFieldValue({
+    entry,
+    blankWhenEmpty = false,
+    isRestricted = false,
+}: {
+    entry: TableDataEntry;
+    blankWhenEmpty?: boolean;
+    isRestricted?: boolean;
+}) {
     const { customDisplay, value } = entry;
 
     const empty = blankWhenEmpty ? null : none;
@@ -79,7 +87,7 @@ export function DiffFieldValue({ entry, blankWhenEmpty = false }: { entry: Table
             );
         case 'fileList':
             return typeof value === 'string' ? (
-                <FileListComponent jsonString={value} />
+                <FileListComponent jsonString={value} isRestricted={isRestricted} />
             ) : (
                 <PlainValueDisplay value={value} />
             );
