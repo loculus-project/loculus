@@ -155,6 +155,8 @@ updates:
         patterns:
           - "types-*"
       minorAndPatch:
+        exclude-patterns:
+          - "types-*"
         update-types:
           - "minor"
           - "patch"
@@ -214,6 +216,8 @@ updates:
         patterns:
           - "types-*"
       minorAndPatch:
+        exclude-patterns:
+          - "types-*"
         update-types:
           - "minor"
           - "patch"
