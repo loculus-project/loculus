@@ -13,6 +13,7 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 class QueryService(
     private val validator: Validator,
     private val backendConfig: BackendConfig,
+    private val queryValidator: QueryValidator,
     private val queryConnector: QueryConnector,
 ) {
     fun metadata(params: QueryParams): ResponseEntity<StreamingResponseBody> {
@@ -46,6 +47,11 @@ class QueryService(
             throw UnprocessableEntityException(
                 "fields: Invalid fields: ${unknownFields.joinToString()}, possible values are: $queryFields",
             )
+        }
+
+        // Validate the query node
+        if (params.q != null) {
+            queryValidator.validate(params.q, backendConfig.getInstanceConfig(params.organism))
         }
     }
 }
