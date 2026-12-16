@@ -192,6 +192,7 @@ class RsqlQueryParserTest {
     fun `rejects invalid mutation queries`() {
         listOf(
             "aa[gene:S]==D614G",
+            "aa=has=D614G",
             "country=has=Switzerland",
             "nuc[gene:S]=has=A300T",
             "nuc[seg:L][seg:M]=has=A300T",

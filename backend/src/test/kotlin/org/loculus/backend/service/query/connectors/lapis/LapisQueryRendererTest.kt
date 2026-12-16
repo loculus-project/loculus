@@ -3,10 +3,8 @@ package org.loculus.backend.service.query.connectors.lapis
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.`is`
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.loculus.backend.config.ReferenceGenome
 import org.loculus.backend.config.ReferenceSequence
-import org.loculus.backend.errors.UnprocessableEntityException
 import org.loculus.backend.types.And
 import org.loculus.backend.types.Comparison
 import org.loculus.backend.types.MutationComparison
@@ -137,22 +135,5 @@ class LapisQueryRendererTest {
             renderer.render(MutationComparison(aa("GPC", "ref1"), MutationOperator.HAS, listOf("D614G"))),
             `is`("GPC-ref1:D614G"),
         )
-    }
-
-    @Test
-    fun `rejects mutations for unknown sequences and genes`() {
-        val segmented = LapisQueryRenderer(referenceGenome(listOf("L", "M"), listOf("NP")))
-        val cases = listOf(
-            nuc(),
-            nuc(segment = "S"),
-            aa(gene = null),
-            aa("GPC"),
-        )
-
-        cases.forEach { sequence ->
-            assertThrows<UnprocessableEntityException>(sequence.toString()) {
-                segmented.render(MutationComparison(sequence, MutationOperator.HAS, listOf("A300T")))
-            }
-        }
     }
 }

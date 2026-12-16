@@ -2,6 +2,8 @@ package org.loculus.backend.service.query.connectors.lapis
 
 import org.loculus.backend.config.ReferenceGenome
 import org.loculus.backend.errors.UnprocessableEntityException
+import org.loculus.backend.service.query.getGeneName
+import org.loculus.backend.service.query.getNucleotideSequenceName
 import org.loculus.backend.types.And
 import org.loculus.backend.types.Comparison
 import org.loculus.backend.types.MutationComparison
@@ -69,52 +71,9 @@ class LapisQueryRenderer(private val referenceGenome: ReferenceGenome) {
         ?: throw UnprocessableEntityException("q: $value contains invalid characters")
 
     private fun renderMutationPrefix(sequence: SequenceSelector): String = when (sequence.type) {
-        SequenceType.NUCLEOTIDE -> {
-            val name = getNucleotideSequenceName(sequence)
-            if (referenceGenome.nucleotideSequences.size == 1) "" else "$name:"
-        }
+        SequenceType.NUCLEOTIDE ->
+            if (referenceGenome.nucleotideSequences.size == 1) "" else "${getNucleotideSequenceName(sequence)}:"
 
         SequenceType.AMINO_ACID -> "${getGeneName(sequence)}:"
-    }
-
-    private fun getNucleotideSequenceName(sequence: SequenceSelector): String {
-        val names = referenceGenome.nucleotideSequences.map { it.name }
-        if (sequence.segment == null && sequence.reference == null && names.size > 1) {
-            throw UnprocessableEntityException(
-                "q: nuc needs a segment for this organism, e.g. nuc[seg:${names.first()}]. " +
-                    "Available: ${names.joinToString()}",
-            )
-        }
-        val name = if (sequence.segment != null && sequence.reference != null) {
-            "${sequence.segment}-${sequence.reference}"
-        } else {
-            sequence.reference ?: sequence.segment ?: "main"
-        }
-        if (name !in names) {
-            throw UnprocessableEntityException(
-                "q: No nucleotide sequence matches ${describeSequence(sequence)}. Available: ${names.joinToString()}",
-            )
-        }
-        return name
-    }
-
-    private fun getGeneName(sequence: SequenceSelector): String {
-        val names = referenceGenome.genes.map { it.name }
-        val gene = sequence.gene ?: throw UnprocessableEntityException(
-            "q: aa needs a gene, e.g. aa[gene:${names.firstOrNull() ?: "S"}]. Available: ${names.joinToString()}",
-        )
-        val name = sequence.reference?.let { "$gene-$it" } ?: gene
-        if (name !in names) {
-            throw UnprocessableEntityException(
-                "q: No gene matches ${describeSequence(sequence)}. Available: ${names.joinToString()}",
-            )
-        }
-        return name
-    }
-
-    private fun describeSequence(sequence: SequenceSelector): String {
-        val prefix = if (sequence.type == SequenceType.NUCLEOTIDE) "nuc" else "aa"
-        val keys = listOf("seg" to sequence.segment, "ref" to sequence.reference, "gene" to sequence.gene)
-        return prefix + keys.filter { it.second != null }.joinToString("") { "[${it.first}:${it.second}]" }
     }
 }
