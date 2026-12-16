@@ -24,7 +24,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.92
       - name: build rust binary
         run: |
-          REPO=https://github.com/GenSpectrum/LAPIS-SILO.git
+          REPO=https://github.com/RhyOrg/RhyDB.git
           COMMIT=8d38b2739524cca52857d9d09ff05e9373cea4df
           cargo install --git "$REPO" --rev "$COMMIT"
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"

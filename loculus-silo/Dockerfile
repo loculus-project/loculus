@@ -3,21 +3,21 @@ FROM rust:1.92-slim AS rust-builder
 
 WORKDIR /build
 
-ARG REPO=https://github.com/GenSpectrum/LAPIS-SILO.git
+ARG REPO=https://github.com/RhyOrg/RhyDB.git
 ARG COMMIT=8d38b2739524cca52857d9d09ff05e9373cea4df
 
 # Install the binary into /usr/local/cargo/bin
 RUN cargo install --git $REPO --rev $COMMIT
 
-# --- SILO binary download stage ---
-FROM curlimages/curl:8.23.0 AS silo-downloader
+# --- RhyDB binary download stage ---
+FROM curlimages/curl:8.23.0 AS rhydb-downloader
 
 # must match the rhydb version in pyproject.toml
-ARG SILO_VERSION=0.17.6
+ARG RHYDB_VERSION=0.17.6
 ARG TARGETARCH
 
-RUN curl -fsSL "https://github.com/GenSpectrum/LAPIS-SILO/releases/download/v${SILO_VERSION}/silo-linux-${TARGETARCH}.tar.gz" \
-    | tar -xz -C /tmp && mv /tmp/silo-linux-${TARGETARCH} /tmp/silo && chmod +x /tmp/silo
+RUN curl -fsSL "https://github.com/RhyOrg/RhyDB/releases/download/v${RHYDB_VERSION}/rhydb-linux-${TARGETARCH}.tar.gz" \
+    | tar -xz -C /tmp && mv /tmp/rhydb-linux-${TARGETARCH} /tmp/rhydb && chmod +x /tmp/rhydb
 
 # --- Python runtime stage ---
 FROM python:3.11.18-slim
@@ -37,7 +37,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 # Copy the compiled Rust binary into PATH
 COPY --from=rust-builder /usr/local/cargo/bin/legacy-ndjson-transformer /usr/local/bin/legacy-ndjson-transformer
 
-# Copy the SILO binary
-COPY --from=silo-downloader /tmp/silo /usr/local/bin/silo
+# Copy the RhyDB binary
+COPY --from=rhydb-downloader /tmp/rhydb /usr/local/bin/rhydb
 
 ENTRYPOINT ["silo-import"]
