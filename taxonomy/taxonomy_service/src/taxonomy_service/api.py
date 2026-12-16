@@ -82,8 +82,8 @@ def get_taxon(
     return taxon
 
 
-@app.post("/silo-lineage")
-def post_silo_lineage(
+@app.post("/rhydb-lineage")
+def post_rhydb_lineage(
     payload: SubtreeRequestBody,
     db: DbConnection,
     prune: bool = False,
