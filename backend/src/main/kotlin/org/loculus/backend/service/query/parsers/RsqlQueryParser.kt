@@ -120,6 +120,9 @@ class RsqlQueryParser : QueryParser<String> {
                 throw BadRequestException("q: Key $key is repeated in $selector")
             }
         }
+        if (type == SequenceType.AMINO_ACID && "gene" !in keys) {
+            throw BadRequestException("q: aa needs a gene, e.g. aa[gene:S]")
+        }
         return SequenceSelector(type, segment = keys["seg"], reference = keys["ref"], gene = keys["gene"])
     }
 }
