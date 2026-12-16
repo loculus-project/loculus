@@ -1,6 +1,7 @@
 import { type FC, type ReactNode, useState } from 'react';
 import { confirmAlert } from 'react-confirm-alert';
 
+import { type AuthorFixKind, applyAuthorFix, checkAuthorList } from './authorChecks';
 import { type AuthorListOccurrence, parseAuthors } from './authorNames';
 import { Button } from '../common/Button';
 import { ModalBox } from '../common/ModalBox';
@@ -13,14 +14,20 @@ const AUTHOR_PROBLEM_LABELS = {
     missingLastName: 'missing last name',
 } as const;
 
-const AuthorNamesTable: FC<{ authorLists: AuthorListOccurrence[] }> = ({ authorLists }) => {
+type AuthorNamesTableProps = {
+    /** `original` is what is in the file, `authors` what will be submitted after fixes. */
+    authorLists: (AuthorListOccurrence & { original: string })[];
+    onFix: (original: string, kind: AuthorFixKind) => void;
+};
+
+const AuthorNamesTable: FC<AuthorNamesTableProps> = ({ authorLists, onFix }) => {
     const displayedAuthorLists = authorLists.slice(0, MAX_DISPLAYED_AUTHOR_LISTS);
     const numberOfHiddenAuthorLists = authorLists.length - displayedAuthorLists.length;
 
     return (
         <div className='mt-4 max-h-[45vh] space-y-4 overflow-y-auto pr-1'>
-            {displayedAuthorLists.map(({ authors, numberOfEntries }, listIndex) => (
-                <div key={authors}>
+            {displayedAuthorLists.map(({ authors, original, numberOfEntries }, listIndex) => (
+                <div key={original}>
                     {authorLists.length > 1 && (
                         <p className='text-xs text-gray-600 mb-1'>
                             Author list {listIndex + 1} (used by {numberOfEntries}{' '}
@@ -61,6 +68,25 @@ const AuthorNamesTable: FC<{ authorLists: AuthorListOccurrence[] }> = ({ authorL
                             ))}
                         </tbody>
                     </table>
+                    <ul className='mt-1 space-y-1' aria-label='Author list warnings'>
+                        {checkAuthorList(authors, authorLists).map((warning) => (
+                            <li key={warning.kind + warning.message} className='text-xs text-amber-800'>
+                                {warning.message}
+                                {warning.fix !== undefined && (
+                                    <Button
+                                        type='button'
+                                        size='xs'
+                                        variant='outline'
+                                        className='ml-2'
+                                        onClick={() => onFix(original, warning.fix!.kind)}
+                                    >
+                                        {warning.fix.label}
+                                        {numberOfEntries > 1 ? ` (${numberOfEntries} entries)` : ''}
+                                    </Button>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
                 </div>
             ))}
             {numberOfHiddenAuthorLists > 0 && (
@@ -78,7 +104,8 @@ export type SubmissionConfirmationStep =
 
 type SubmissionConfirmationWizardProps = {
     steps: SubmissionConfirmationStep[];
-    onConfirmation: () => void;
+    /** `authorEdits` maps author lists as they are in the file to their fixed version. */
+    onConfirmation: (authorEdits: Map<string, string>) => void;
     onClose: () => void;
 };
 
@@ -92,12 +119,15 @@ export const SubmissionConfirmationWizard: FC<SubmissionConfirmationWizardProps>
     onClose,
 }) => {
     const [stepIndex, setStepIndex] = useState(0);
+    const [authorEdits, setAuthorEdits] = useState<Map<string, string>>(new Map());
+    const fixAuthors = (original: string, kind: AuthorFixKind) =>
+        setAuthorEdits((prev) => new Map(prev).set(original, applyAuthorFix(kind, prev.get(original) ?? original)));
     const step = steps[stepIndex];
     const isFirstStep = stepIndex === 0;
 
     const next = () => {
         if (stepIndex === steps.length - 1) {
-            onConfirmation();
+            onConfirmation(authorEdits);
         } else {
             setStepIndex(stepIndex + 1);
         }
@@ -129,7 +159,14 @@ export const SubmissionConfirmationWizard: FC<SubmissionConfirmationWizardProps>
                         semicolons (e.g. <code>Smith, Anna; Perez, Tom J.</code>). Please check that the names below
                         have been split correctly. If not, please go back and change your metadata input.
                     </p>
-                    <AuthorNamesTable authorLists={step.authorLists} />
+                    <AuthorNamesTable
+                        authorLists={step.authorLists.map((l) => ({
+                            ...l,
+                            original: l.authors,
+                            authors: authorEdits.get(l.authors) ?? l.authors,
+                        }))}
+                        onFix={fixAuthors}
+                    />
                 </>
             );
             confirmButtonText = 'Names are correct';
@@ -185,16 +222,16 @@ export const displaySubmissionConfirmationWizard = ({
     onConfirmation,
 }: {
     steps: SubmissionConfirmationStep[];
-    onConfirmation: () => void;
+    onConfirmation: (authorEdits: Map<string, string>) => void;
 }) => {
     confirmAlert({
         closeOnClickOutside: false,
         customUI: ({ onClose }) => (
             <SubmissionConfirmationWizard
                 steps={steps}
-                onConfirmation={() => {
+                onConfirmation={(authorEdits) => {
                     onClose();
-                    onConfirmation();
+                    onConfirmation(authorEdits);
                 }}
                 onClose={onClose}
             />
