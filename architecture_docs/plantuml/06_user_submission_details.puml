@@ -5,7 +5,7 @@ title User Perspective on Submission Process
 participant "Submitter on Website" as submitter #LightCyan
 participant "Loculus Backend" as backend #Orange
 participant "Processing Pipeline" as processing #LightGreen
-participant "SILO Preprocessing" as silo_processing #LightYellow
+participant "RhyDB Preprocessing" as rhydb_processing #LightYellow
 
 submitter -> backend: Submit new sequence data
 backend --> submitter: Response with accessions
@@ -51,7 +51,7 @@ group approve data
     deactivate backend
 end
 
-silo_processing -> backend: Request approved data
-backend --> silo_processing: Approved data
+rhydb_processing -> backend: Request approved data
+backend --> rhydb_processing: Approved data
 
 @enduml
