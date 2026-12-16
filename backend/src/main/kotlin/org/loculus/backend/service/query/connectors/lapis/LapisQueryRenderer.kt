@@ -1,10 +1,14 @@
 package org.loculus.backend.service.query.connectors.lapis
 
+import org.loculus.backend.errors.UnprocessableEntityException
 import org.loculus.backend.types.And
 import org.loculus.backend.types.Comparison
 import org.loculus.backend.types.Operator
 import org.loculus.backend.types.Or
 import org.loculus.backend.types.QueryNode
+
+// LAPIS has no escaping outside quotes, and inequality values must be unquoted
+private val UNQUOTED_VALUE = Regex("[A-Za-z0-9_.*-]+")
 
 class LapisQueryRenderer {
     fun render(node: QueryNode): String = when (node) {
@@ -19,10 +23,10 @@ class LapisQueryRenderer {
         return when (node.operator) {
             Operator.EQUAL -> renderEquals(field, value)
             Operator.NOT_EQUAL -> "!${renderEquals(field, value)}"
-            Operator.GREATER_THAN_OR_EQUAL -> "$field>=$value"
-            Operator.LESS_THAN_OR_EQUAL -> "$field<=$value"
-            Operator.GREATER_THAN -> "($field>=$value & !${renderEquals(field, value)})"
-            Operator.LESS_THAN -> "($field<=$value & !${renderEquals(field, value)})"
+            Operator.GREATER_THAN_OR_EQUAL -> "$field>=${unquoted(value)}"
+            Operator.LESS_THAN_OR_EQUAL -> "$field<=${unquoted(value)}"
+            Operator.GREATER_THAN -> "($field>=${unquoted(value)} & !${renderEquals(field, value)})"
+            Operator.LESS_THAN -> "($field<=${unquoted(value)} & !${renderEquals(field, value)})"
             Operator.IN -> renderIn(field, node.values)
             Operator.NOT_IN -> "!${renderIn(field, node.values)}"
             Operator.IS_NULL -> renderIsNull(field)
@@ -36,6 +40,9 @@ class LapisQueryRenderer {
         values.joinToString(" | ", prefix = "(", postfix = ")") { renderEquals(field, it) }
 
     private fun renderIsNull(field: String) = "IsNull($field)"
+
+    private fun unquoted(value: String) = value.takeIf { UNQUOTED_VALUE.matches(it) }
+        ?: throw UnprocessableEntityException("q: $value cannot be used with an inequality operator")
 
     private fun escape(value: String) = value.replace("\\", "\\\\").replace("'", "\\'")
 }
