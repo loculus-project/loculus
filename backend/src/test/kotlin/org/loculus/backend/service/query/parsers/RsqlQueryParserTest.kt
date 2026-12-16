@@ -111,11 +111,11 @@ class RsqlQueryParserTest {
     fun `parses isnull with true or false`() {
         assertThat(
             parser.parse("country=isnull=true"),
-            `is`(Comparison("country", Operator.IS_NULL, listOf("true"))),
+            `is`(Comparison("country", Operator.IS_NULL, emptyList())),
         )
         assertThat(
             parser.parse("country=isnull=false"),
-            `is`(Comparison("country", Operator.IS_NULL, listOf("false"))),
+            `is`(Comparison("country", Operator.IS_NOT_NULL, emptyList())),
         )
     }
 

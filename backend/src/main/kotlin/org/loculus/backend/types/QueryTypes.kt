@@ -59,4 +59,5 @@ enum class Operator {
     IN,
     NOT_IN,
     IS_NULL,
+    IS_NOT_NULL,
 }

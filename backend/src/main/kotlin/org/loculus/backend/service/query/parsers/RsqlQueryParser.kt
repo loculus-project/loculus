@@ -50,10 +50,13 @@ class RsqlQueryParser : QueryParser<String> {
 
         is ComparisonNode -> {
             val operator = operators.getValue(node.operator)
-            if (operator == Operator.IS_NULL && node.arguments.first().toBooleanStrictOrNull() == null) {
-                throw BadRequestException("q: =isnull= must be a true/false value")
+            if (operator == Operator.IS_NULL) {
+                val isNull = node.arguments.first().toBooleanStrictOrNull()
+                    ?: throw BadRequestException("q: =isnull= must be a true/false value")
+                Comparison(node.selector, if (isNull) Operator.IS_NULL else Operator.IS_NOT_NULL, emptyList())
+            } else {
+                Comparison(node.selector, operator, node.arguments)
             }
-            Comparison(node.selector, operator, node.arguments)
         }
 
         else -> throw IllegalStateException("Unexpected RSQL node: $node")
