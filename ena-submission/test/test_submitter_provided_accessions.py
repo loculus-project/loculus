@@ -154,12 +154,23 @@ def test_revision_keeps_project_of_previous_version(db, config):
 
 
 @pytest.mark.parametrize(
-    ("biosample", "submitter_provided"), [(OWN_SAMPLE, False), (SUPPLIED_SAMPLE, True)]
+    ("previous_biosample", "biosample", "submitter_provided"),
+    [
+        (OWN_SAMPLE, OWN_SAMPLE, False),
+        (OWN_SAMPLE, SUPPLIED_SAMPLE, True),
+        (SUPPLIED_SAMPLE, SUPPLIED_SAMPLE, True),
+    ],
 )
 @patch("ena_deposition.create_sample.accession_exists", autospec=True, return_value=True)
 @patch("ena_deposition.create_sample.create_ena_sample", autospec=True)
 def test_revision_with_biosample(
-    mock_create: Mock, _mock_exists: Mock, biosample: str, submitter_provided: bool, db, config
+    mock_create: Mock,
+    _mock_exists: Mock,
+    previous_biosample: str,
+    biosample: str,
+    submitter_provided: bool,
+    db,
+    config,
 ):
     """Our own biosample is revised, one provided by the submitter is only linked."""
     mock_create.return_value = CreationResult(
@@ -172,7 +183,8 @@ def test_revision_with_biosample(
             accession=ACCESSION,
             version=1,
             status=Status.SUBMITTED,
-            result={EnaResultField.BIOSAMPLE: OWN_SAMPLE},
+            result={EnaResultField.BIOSAMPLE: previous_biosample},
+            submitter_provided=previous_biosample == SUPPLIED_SAMPLE,
         ),
     )
     add_submission(db, 2, StatusAll.SUBMITTED_PROJECT, biosampleAccession=biosample)
