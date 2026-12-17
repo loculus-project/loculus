@@ -48,6 +48,7 @@ from .submission_db_helper import (
     get_project_and_sample_results,
     is_latest_revision,
     is_revision,
+    is_run_created_by_us,
     previous_version,
     retry_failed_submissions_for_matching_errors,
     set_accession_does_not_exist_error,
@@ -194,7 +195,8 @@ def sync_state_with_submission_table(db_engine: Engine, config: Config) -> None:
     2. If (exists an entry in the raw_reads_table for (accession, version)):
     a.      If (in state SUBMITTED) update state in submission_table to SUBMITTED_RAW_READS
     3. Else create corresponding entry in raw_reads_table in state READY
-    (with run accession if present in submission_table)
+    (with run accession if present in submission_table, set submitter_provided if we did not
+    create that run for this accession)
     """
     conditions = {"status_all": StatusAll.SUBMITTED_SAMPLE, "submit_raw_reads": True}
     ready_to_submit = find_conditions_in_db(db_engine, SubmissionTableEntry, conditions=conditions)
@@ -225,13 +227,14 @@ def sync_state_with_submission_table(db_engine: Engine, config: Config) -> None:
                 f"{corresponding_raw_reads[0].status}, not updating submission_table status."
             )
             continue
-        run_ref = None
-        if row and row.seq_metadata.get(config.loculus_accession_fields.run):
-            run_ref = row.seq_metadata[config.loculus_accession_fields.run]
+        run_ref = row.seq_metadata.get(config.loculus_accession_fields.run)
         add_to_db(
             db_engine,
             RawReadsTableEntry(
-                **seq_key, result={EnaResultField.RUN: run_ref} if run_ref else None
+                **seq_key,
+                result={EnaResultField.RUN: run_ref} if run_ref else None,
+                submitter_provided=bool(run_ref)
+                and not is_run_created_by_us(db_engine, row.accession, run_ref),
             ),
         )
 
@@ -378,6 +381,7 @@ def update_raw_reads_results_with_latest_version(db_engine: Engine, seq_key: Acc
         update_values={
             "status": last_version_entry.status,
             "result": last_version_entry.result,
+            "submitter_provided": last_version_entry.submitter_provided,
             "errors": last_version_entry.errors,
             "finished_at": datetime.now(tz=pytz.utc),
         },
