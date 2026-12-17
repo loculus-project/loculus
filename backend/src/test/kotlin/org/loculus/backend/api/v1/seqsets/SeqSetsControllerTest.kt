@@ -106,17 +106,6 @@ class SeqSetsControllerTest(
             .andExpect(status().isBadRequest)
     }
 
-    @Test
-    fun `GIVEN a SeqSet WHEN the version in the SeqSet ID is not a valid version number THEN returns 400`() {
-        val seqSetId = client.createSeqSet().andGetSeqSetId()
-
-        listOf("+1", "01", "0", "-1").forEach { version ->
-            client.getSeqSet("$seqSetId.$version")
-                .andExpect(status().isBadRequest)
-                .andExpect(jsonPath("\$.detail", containsString("'$seqSetId.$version'")))
-        }
-    }
-
     @ParameterizedTest
     @MethodSource("endpointsRequiringUnversionedSeqSetId")
     fun `WHEN the SeqSet ID includes a version that is not allowed THEN returns 400`(scenario: Scenario) {

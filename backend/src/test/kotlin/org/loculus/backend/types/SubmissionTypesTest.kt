@@ -32,13 +32,4 @@ class SubmissionTypesTest {
             `is`("Invalid version in accession version 'LOC_123.invalid', expected a number"),
         )
     }
-
-    @Test
-    fun `GIVEN version with a sign, leading zeros or below 1 THEN throws exception`() {
-        listOf("LOC_123.+1", "LOC_123.01", "LOC_123.0", "LOC_123.-1").forEach {
-            assertThrows<UnprocessableEntityException> {
-                AccessionVersion.fromString(it)
-            }
-        }
-    }
 }

@@ -41,7 +41,7 @@ data class AccessionVersion(override val accession: Accession, override val vers
                 )
             }
 
-            val version = versionString.toLongOrNull()?.takeIf { it.toString() == versionString }
+            val version = versionString.toLongOrNull()
                 ?: throw UnprocessableEntityException(
                     "Invalid version in accession version '$value', expected a number",
                 )
