@@ -34,7 +34,7 @@ Where:
 
 ## Notes
 
-`v0/` currently has its own schemas for `groups` only. Other features still pull their input/output DTOs directly from the internal `types`. Ideally we should aim to separate the `v0` API from internal service types.
+`v0/` currently has its own schemas for `groups` and `seqsets` only. Other features still pull their input/output DTOs directly from the internal `types`. Ideally we should aim to separate the `v0` API from internal service types.
 
 Logic shared between API versions belongs in the service layer, not in controllers or schemas.
 Services, tables and shared types live outside `api/` and are not versioned.
