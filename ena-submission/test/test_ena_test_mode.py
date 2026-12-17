@@ -62,15 +62,20 @@ def test_dev_setting_overrides_stale_production_settings(config: Config, is_brok
     assert config.ena_reports_service_url == DEV_REPORTS_URL
 
 
-def test_ena_test_url_replaces_ena_dev(config: Config, guarded_transports):
-    _, popen = guarded_transports
-    config.ena_test_url = "http://ena.invalid"
+def test_ena_test_url_replaces_ena_dev(config: Config):
+    config.ena_test_url = "http://fake-ena"
     secure_ena_connection(config)
-    assert config.ena_submission_url == "http://ena.invalid/ena/submit/drop-box/submit"
-    assert config.ena_reports_service_url == "http://ena.invalid/ena/submit/report"
-    with pytest.raises(RuntimeError, match="ena_test_url"):
-        post_webin_cli(config, "manifest.tsv", Mock())
-    popen.assert_not_called()
+    assert config.ena_submission_url == "http://fake-ena/ena/submit/drop-box/submit"
+    assert config.ena_reports_service_url == "http://fake-ena/ena/submit/report"
+
+
+def test_ena_test_url_is_ignored_in_production(config: Config):
+    config.ena_test_url = "http://fake-ena"
+    config.submit_to_ena_prod = True
+    config.backend_url = config.allowed_submission_hosts[0]
+    secure_ena_connection(config)
+    assert config.ena_test_url is None
+    assert config.ena_submission_url == PROD_SUBMISSION_URL
 
 
 @pytest.mark.parametrize("context", ["reads", "genome"])

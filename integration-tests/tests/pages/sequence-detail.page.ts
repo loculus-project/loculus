@@ -1,5 +1,6 @@
 import { Page, expect } from '@playwright/test';
 import { VersionsPage } from './versions.page';
+import { reloadUntil } from '../utils/reload-helpers';
 
 export class SequenceDetailPage {
     constructor(private page: Page) {}
@@ -7,6 +8,25 @@ export class SequenceDetailPage {
     async goto(accessionVersion: string) {
         await this.page.goto(`/seq/${accessionVersion}`);
         await expect(this.page.getByRole('heading', { name: accessionVersion })).toBeVisible();
+    }
+
+    /** Waits until the sequence has all accessions it gets from ENA. The sequence must already be released. */
+    async waitForInsdcAccessions(accessionVersion: string) {
+        await this.goto(accessionVersion);
+        return reloadUntil(
+            this.page,
+            async () => {
+                const text = await this.page.locator('body').innerText();
+                return {
+                    bioproject: /PRJEB\d+/.exec(text)?.[0],
+                    biosample: /SAMEA\d+/.exec(text)?.[0],
+                    gca: /GCA_\d+\.\d+/.exec(text)?.[0],
+                    insdcAccession: /\bOZ\d+\.\d+/.exec(text)?.[0],
+                };
+            },
+            (accessions) => Object.values(accessions).every((it) => it !== undefined),
+            { message: `Expected ${accessionVersion} to have accessions from ENA.` },
+        );
     }
 
     private get unalignedTab() {

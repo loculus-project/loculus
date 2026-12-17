@@ -50,14 +50,27 @@ export class AdminPage {
         await this.page.goto('/admin/ena-dashboard');
     }
 
+    private get enaCandidates() {
+        return this.page.getByRole('region', { name: 'ENA submission candidates' });
+    }
+
     getEnaCandidateRow(submissionId: string) {
-        return this.page.getByRole('row').filter({ hasText: submissionId });
+        return this.enaCandidates.getByRole('row').filter({ hasText: submissionId });
+    }
+
+    /** Expects the project, sample and assembly to be submitted (the latest submissions are on the first page). */
+    async expectSubmittedToEna(accessionVersion: string) {
+        const row = this.page
+            .getByRole('region', { name: 'ENA submissions' })
+            .getByRole('row')
+            .filter({ has: this.page.getByRole('link', { name: accessionVersion, exact: true }) });
+        await expect(row.getByRole('cell', { name: 'SUBMITTED', exact: true })).toHaveCount(3);
     }
 
     /** Selects the organism and goes through the pages of candidates until the submission ID is shown. */
     async findEnaCandidate(organism: string, submissionId: string): Promise<boolean> {
-        const listIsLoaded = this.page.getByText(/^Total: \d+$/);
-        const nextPageButton = this.page.getByRole('button', { name: 'Go to next page' });
+        const listIsLoaded = this.enaCandidates.getByText(/^Total: \d+$/);
+        const nextPageButton = this.enaCandidates.getByRole('button', { name: 'Go to next page' });
 
         await this.page
             .getByRole('combobox', { name: /^Organism:/ })
@@ -73,8 +86,8 @@ export class AdminPage {
         return true;
     }
 
-    /** Submits a candidate on the current page, returns the request and the response of the website. */
-    async editAndSubmitEnaCandidate(submissionId: string, editedMetadata: Record<string, string>) {
+    /** Submits a candidate on the current page, after changing its metadata. */
+    async submitEnaCandidate(submissionId: string, editedMetadata: Record<string, string>) {
         await this.getEnaCandidateRow(submissionId).getByRole('checkbox').check();
         await this.page.getByRole('button', { name: 'Review and submit 1 selected' }).click();
 
@@ -85,16 +98,8 @@ export class AdminPage {
             Object.assign(entry.metadata, editedMetadata);
         }
         await textarea.fill(JSON.stringify(entries, null, 2));
-
-        const responsePromise = this.page.waitForResponse('**/admin/submit-to-ena');
         await dialog.getByRole('button', { name: 'Submit', exact: true }).click();
-        const response = await responsePromise;
-        expect(response.status()).toBe(200);
-        await expect(dialog).toBeHidden();
 
-        return {
-            sentEntries: (response.request().postDataJSON() as { entries: EnaEntries }).entries,
-            inserted: ((await response.json()) as { inserted: string[] }).inserted,
-        };
+        await expect(this.page.getByText('Added 1 of 1 sequences')).toBeVisible();
     }
 }

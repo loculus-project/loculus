@@ -115,7 +115,7 @@ class Config(BaseModel):
     ena_submission_password: SecretStr
     ena_submission_username: str
     ena_reports_service_url: str
-    # Replaces the ENA dev server, e.g. in integration tests that must not contact ENA
+    # Fake ENA (test/fake_ena.py) to use instead of ENA dev, ignored when submitting to production
     ena_test_url: str | None = None
     submit_to_ena_prod: bool = False
     is_broker: bool = False
@@ -198,6 +198,7 @@ def secure_ena_connection(config: Config):
 
     if submit_to_ena_prod:
         config.test = False
+        config.ena_test_url = None
         logger.warning("WARNING: Submitting to ENA production")
         config.ena_submission_url = "https://www.ebi.ac.uk/ena/submit/drop-box/submit"
         config.approved_list_url = "https://pathoplexus.github.io/ena-submission/approved/approved_ena_submission_list.json"

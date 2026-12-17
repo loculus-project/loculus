@@ -7,12 +7,16 @@ from unittest.mock import Mock, patch
 from ena_deposition.api import app
 from ena_deposition.config import Config, get_config
 from ena_deposition.submission_db_helper import (
+    AssemblyTableEntry,
+    ProjectTableEntry,
+    SampleTableEntry,
     SubmissionTableEntry,
+    add_to_db,
     db_init,
     delete_records_in_db,
     find_conditions_in_db,
 )
-from ena_deposition.submission_types import AccessionVersion, StatusAll
+from ena_deposition.submission_types import AccessionVersion, Status, StatusAll
 from fastapi.testclient import TestClient
 from requests.status_codes import codes
 
@@ -128,6 +132,63 @@ class ApiTest(unittest.TestCase):
 
         assert response.status_code == codes.unprocessable_entity
         assert "unknown" in response.json()["detail"]
+
+    def test_submissions(self) -> None:
+        for table in (
+            SubmissionTableEntry,
+            ProjectTableEntry,
+            SampleTableEntry,
+            AssemblyTableEntry,
+        ):
+            delete_records_in_db(self.db_engine, table, {})
+        app.state.engine = self.db_engine
+        project = add_to_db(
+            self.db_engine,
+            ProjectTableEntry(group_id=2, organism="west-nile", status=Status.SUBMITTED),
+        )
+        assert project
+        for accession, status in (("LOC_1", Status.SUBMITTED), ("LOC_2", Status.HAS_ERRORS)):
+            errors = ["rejected"] if status == Status.HAS_ERRORS else None
+            for entry in (
+                SubmissionTableEntry(
+                    accession=accession,
+                    version=1,
+                    organism="west-nile",
+                    group_id=2,
+                    status_all=StatusAll.SUBMITTED_PROJECT,
+                    project_id=project.project_id,
+                ),
+                SampleTableEntry(accession=accession, version=1, status=status, errors=errors),
+            ):
+                assert add_to_db(self.db_engine, entry)
+        # An entry of another version must not be mixed up with the submission
+        assert add_to_db(self.db_engine, AssemblyTableEntry(accession="LOC_1", version=2))
+
+        response = client.get("/submissions")
+        assert response.status_code == codes.ok
+        assert response.json()["totalCount"] == 2  # noqa: PLR2004
+        latest, oldest = response.json()["submissions"]
+        assert latest.pop("startedAt")
+        assert latest == {
+            "accession": "LOC_2",
+            "version": 1,
+            "organism": "west-nile",
+            "groupId": 2,
+            "statusAll": "SUBMITTED_PROJECT",
+            "project": {"status": "SUBMITTED", "errors": None},
+            "sample": {"status": "HAS_ERRORS", "errors": ["rejected"]},
+            "rawReads": None,
+            "assembly": None,
+        }
+        assert oldest["accession"] == "LOC_1"
+        assert oldest["assembly"] is None
+
+        response = client.get("/submissions", params={"page": 1, "size": 1})
+        assert response.json() == {"totalCount": 2, "submissions": [oldest]}
+
+        response = client.get("/submissions", params={"onlyErrors": True})
+        assert response.json()["totalCount"] == 1
+        assert [it["accession"] for it in response.json()["submissions"]] == ["LOC_2"]
 
 
 if __name__ == "__main__":

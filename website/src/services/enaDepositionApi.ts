@@ -4,6 +4,9 @@ import { ProblemDetailError, sendRequest } from './apiRequest.ts';
 import { routes } from '../routes/routes.ts';
 import {
     type EnaSubmissionCandidates,
+    type EnaSubmissionStatuses,
+    enaSubmissionStatuses,
+    type EnaSubmissionStatusesRequest,
     type SubmitToEnaRequest,
     type SubmitToEnaResponse,
     submitToEnaResponse,
@@ -24,6 +27,13 @@ export function enaDepositionApi(enaDepositionUrl: string) {
                 throw withPodErrorMessage(error);
             }
         },
+        getSubmissions: (params: EnaSubmissionStatusesRequest & { size: number }) =>
+            sendRequest(enaDepositionUrl, {
+                method: 'get',
+                path: '/submissions',
+                params,
+                responseSchema: enaSubmissionStatuses,
+            }),
     };
 }
 
@@ -45,5 +55,15 @@ export function submitToEna(request: SubmitToEnaRequest): Promise<SubmitToEnaRes
         path: routes.submitToEna(),
         data: request,
         responseSchema: submitToEnaResponse,
+    });
+}
+
+/** Calls the website's own `/admin/ena-submissions` endpoint from the browser */
+export function getEnaSubmissions(params: EnaSubmissionStatusesRequest): Promise<EnaSubmissionStatuses> {
+    return sendRequest('', {
+        method: 'get',
+        path: routes.enaSubmissions(),
+        params,
+        responseSchema: enaSubmissionStatuses,
     });
 }

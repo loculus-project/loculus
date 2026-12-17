@@ -43,7 +43,7 @@ npm --version
 ./deploy.py --verbose cluster --bind-all
 
 # Deploy with Helm (use main branch to avoid image pull issues)
-# --enableEnaSubmission is needed for the ENA dashboard test. With --for-e2e nothing is sent to ENA.
+# --enableEnaSubmission is needed for the ENA dashboard tests. With --for-e2e a fake ENA is used (ena-submission/test/fake_ena.py).
 ./deploy.py --verbose --enableEnaSubmission helm --branch main --for-e2e --enablePreprocessing --use-localhost-ip
 ```
 

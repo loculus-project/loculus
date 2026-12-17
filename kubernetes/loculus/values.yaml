@@ -2955,6 +2955,7 @@ registrationTermsMessage: >
 
 enaDeposition:
   submitToEnaProduction: false
+  useFakeEna: false
   enaDbName: Loculus
   enaUniqueSuffix: Loculus
   enaIsBroker: False

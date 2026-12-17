@@ -1,0 +1,43 @@
+{{- if and (not .Values.disableEnaSubmission) .Values.enaDeposition.useFakeEna }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loculus-fake-ena
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: loculus
+      component: fake-ena
+  template:
+    metadata:
+      labels:
+        app: loculus
+        component: fake-ena
+    spec:
+      {{- include "possiblePriorityClassName" . | nindent 6 }}
+      {{- include "loculus.podScheduling" . | nindent 6 }}
+      containers:
+        - name: fake-ena
+          image: "ghcr.io/loculus-project/ena-submission:{{ include "loculus.dockerTag" .Values }}"
+          imagePullPolicy: {{ $.Values.imagePullPolicy }}
+          {{- include "loculus.resources" (list "fake-ena" $.Values) | nindent 10 }}
+          args: ["uvicorn", "fake_ena:app", "--app-dir", "test", "--host", "0.0.0.0", "--port", "8000"]
+          ports:
+            - containerPort: 8000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: loculus-fake-ena-service
+spec:
+  selector:
+    app: loculus
+    component: fake-ena
+  ports:
+    - port: 8000
+      targetPort: 8000
+      protocol: TCP
+      name: http
+{{- end }}

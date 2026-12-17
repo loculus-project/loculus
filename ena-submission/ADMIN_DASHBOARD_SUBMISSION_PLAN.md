@@ -69,6 +69,8 @@ The browser cannot reach the pod, but the website server runs in the cluster and
 
 Step 1 is also the access check. The website only checks that a user is logged in, not that they are a superuser, and the pod has no authentication. The backend rejects the request for anyone who is not a superuser.
 
+The dashboard also shows the status of the submissions: the server-side route `GET /admin/ena-submissions` gets them from `GET /submissions` on the pod. Here the access check is a call to `/admin/current-pipeline-versions`, which the backend also only allows for superusers.
+
 The URL of the pod is `enaDepositionUrl` in the `serverSide` part of the website's runtime config. The Helm chart only sets it if ENA submission is enabled, otherwise the dashboard shows the candidates without the option to submit them. The backend does not have to know about the pod.
 
 ### 5. Switch over (later)

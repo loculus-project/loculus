@@ -26,6 +26,8 @@ Sequences with these accessions are filtered out of the data ingested from the I
 
 ### Status lifecycle
 
+The ENA dashboard (`/admin/ena-dashboard`) shows the status and errors of all submissions. It gets them from the `/submissions` endpoint of the ena-deposition pod API.
+
 Each (accession, version) has an overall status in `submission_table.status_all`:
 
 ```mermaid

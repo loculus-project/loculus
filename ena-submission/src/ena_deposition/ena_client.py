@@ -209,8 +209,14 @@ def post_webin_cli(
     context: Literal["genome", "reads"] = "genome",
 ) -> subprocess.CompletedProcess:
     if config.ena_test_url:
-        msg = "webin-cli always contacts ENA, so it can't be used with ena_test_url"
-        raise RuntimeError(msg)
+        # webin-cli always contacts ENA, so send the manifest to the fake ENA instead
+        response = requests.post(
+            f"{config.ena_test_url}/webin-cli/{context}",
+            data=Path(manifest_filename).read_bytes(),
+            timeout=config.ena_http_timeout_seconds,
+        )
+        response.raise_for_status()
+        return subprocess.CompletedProcess(args=[], returncode=0, stdout=response.text, stderr="")
     logger.debug(
         f"Posting manifest {manifest_filename} to ENA Webin CLI with test={config.test} and "
         f"center_name={center_name}"
@@ -568,7 +574,8 @@ def accession_exists(
     """Make request to ENA to check if an accession exists
     Returns True if accession exists, False otherwise.
     """
-    url = f"https://www.ebi.ac.uk/ena/browser/api/summary/{accession}"
+    ena_url = config.ena_test_url or "https://www.ebi.ac.uk"
+    url = f"{ena_url}/ena/browser/api/summary/{accession}"
     try:
         response = ena_http_get_with_retry(config, url)
         return int(response.json()["total"]) > 0

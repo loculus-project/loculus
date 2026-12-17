@@ -6,8 +6,9 @@ import { enaDepositionApi } from '../../services/enaDepositionApi.ts';
 import { withResult } from '../../services/result.ts';
 import { serverBackendApi } from '../../services/serverApi.ts';
 import { ENA_SUBMISSION_CANDIDATES_PAGE_SIZE } from '../../settings.ts';
-import { type ProblemDetail, submitToEnaRequest } from '../../types/backend.ts';
+import { submitToEnaRequest } from '../../types/backend.ts';
 import { getAccessToken } from '../../utils/getAccessToken.ts';
+import { problemResponse } from '../../utils/problemResponse.ts';
 
 const logger = getInstanceLogger('submit-to-ena');
 
@@ -61,10 +62,4 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
 function errorResponse(status: number, detail: string): Response {
     return problemResponse({ title: 'Failed to submit to ENA', status, detail });
-}
-
-/** The status is 0 if the service did not respond or the response was invalid */
-function problemResponse(problem: ProblemDetail): Response {
-    const status = problem.status === 0 ? 502 : problem.status;
-    return Response.json({ ...problem, status }, { status });
 }
