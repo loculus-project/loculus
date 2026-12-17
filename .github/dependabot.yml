@@ -1,11 +1,16 @@
 version: 2
+# All version updates run at 01:00 (Europe/Zurich) on the first Monday of the month, so PRs are ready by the start of the work day.
+# `MON#1` is fugit syntax, not standard cron (GitHub doesn't document it, but Dependabot parses `cronjob` with fugit).
+# See https://github.com/dependabot/dependabot-core/issues/14035
 updates:
   - package-ecosystem: github-actions
     directory: /
     cooldown:
       default-days: 10
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
     ignore:
       - dependency-name: "dtolnay/rust-toolchain"
         # See https://github.com/loculus-project/loculus/pull/6516#issuecomment-4564199837
@@ -19,7 +24,10 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
+    open-pull-requests-limit: 10
     ignore:
       - dependency-name: "@tanstack/react-query"
         # see https://github.com/loculus-project/loculus/issues/3305
@@ -48,7 +56,10 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
+    open-pull-requests-limit: 10
     ignore:
       - dependency-name: "org.springdoc:springdoc-openapi-starter-webmvc-ui"
         versions: [">=3.2.1"] # needs Jackson 3, see https://github.com/loculus-project/loculus/issues/5753
@@ -62,7 +73,9 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: monthly
+      interval: cron
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
     ignore:
       - dependency-name: "react"
         versions: [">=19.0.0"] #https://github.com/loculus-project/loculus/issues/3452
@@ -83,7 +96,10 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
+    open-pull-requests-limit: 10
     ignore:
       # Pinned to what upstream requires, see the dtolnay/rust-toolchain ignore above
       - dependency-name: "rust"
@@ -100,7 +116,9 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
     ignore:
       - dependency-name: "@types/node"
         versions: [">=27"] # Increase when we update node version in .nvmrc
@@ -113,10 +131,10 @@ updates:
     directory: docs/
     cooldown:
       default-days: 10
-    # Low churn, so monthly; on the 15th to stay apart from the other monthly entries (1st)
     schedule:
       interval: cron
-      cronjob: "0 6 15 * *"
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
     groups:
       minorAndPatch:
         update-types:
@@ -127,7 +145,9 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: monthly
+      interval: cron
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
     ignore:
       - dependency-name: "nextclade"  # https://github.com/loculus-project/loculus/issues/7784
     groups:
@@ -143,7 +163,9 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: monthly
+      interval: cron
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
     ignore:
       - dependency-name: "nextclade"  # https://github.com/loculus-project/loculus/issues/7784
       - dependency-name: "python"
@@ -158,7 +180,9 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: monthly
+      interval: cron
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
     groups:
       minorAndPatch:
         update-types:
@@ -169,7 +193,9 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: monthly
+      interval: cron
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
     groups:
       minorAndPatch:
         update-types:
@@ -180,7 +206,9 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: monthly
+      interval: cron
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
     groups:
       typeshed:
         patterns:
@@ -194,7 +222,9 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: monthly
+      interval: cron
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
     ignore:
       # Only use LTS, see https://github.com/loculus-project/loculus/issues/7989
       - dependency-name: "openjdk"
@@ -209,7 +239,9 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: monthly
+      interval: cron
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
     groups:
       minorAndPatch:
         update-types:
@@ -217,8 +249,12 @@ updates:
           - "patch"
   - package-ecosystem: conda
     directory: taxonomy/ncbi_tax_download
+    cooldown:
+      default-days: 10
     schedule:
-      interval: monthly
+      interval: cron
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
     groups:
       minorAndPatch:
         update-types:
@@ -229,7 +265,9 @@ updates:
     cooldown:
       default-days: 10
     schedule:
-      interval: monthly
+      interval: cron
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
     ignore:
       - dependency-name: "rhydb" # must match SILO_VERSION in loculus-silo/Dockerfile
     groups:
@@ -239,5 +277,9 @@ updates:
           - "patch"
   - package-ecosystem: pre-commit
     directory: /
+    cooldown:
+      default-days: 10
     schedule:
-      interval: monthly
+      interval: cron
+      cronjob: "0 1 * * MON#1"
+      timezone: Europe/Zurich
