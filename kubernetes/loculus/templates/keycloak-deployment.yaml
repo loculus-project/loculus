@@ -1,5 +1,16 @@
 ---
 {{- $dockerTag := include "loculus.dockerTag" .Values }}
+{{- $restartKeycloakWhenRealmMissing := and .Values.runDevelopmentKeycloakDatabase (not .Values.developmentDatabasePersistence) }}
+{{- if $restartKeycloakWhenRealmMissing }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-realm-watch
+data:
+  keycloak-realm-watch.sh: |
+{{ .Files.Get "scripts/keycloak-realm-watch.sh" | indent 4 }}
+---
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -127,6 +138,10 @@ spec:
               mountPath: /opt/keycloak/data/import/
             - name: theme-volume
               mountPath: /opt/keycloak/providers/
+            {{- if $restartKeycloakWhenRealmMissing }}
+            - name: realm-health
+              mountPath: /realm-health
+            {{- end }}
           startupProbe:
             httpGet:
               path: /health/ready
@@ -134,6 +149,20 @@ spec:
             timeoutSeconds: 3
             failureThreshold: 150
             periodSeconds: 5
+          {{- if $restartKeycloakWhenRealmMissing }}
+          # /health/ready stays up after the dev database is recreated without the
+          # realm. Restart when the sidecar's database check says the realm is gone,
+          # so --import-realm runs again. The Keycloak image has bash and no curl.
+          livenessProbe:
+            exec:
+              command:
+                - /bin/bash
+                - -c
+                - 'IFS= read -r status < /realm-health/status && [ "$status" = ok ]'
+            timeoutSeconds: 3
+            periodSeconds: 10
+            failureThreshold: 2
+          {{- else }}
           livenessProbe:
             httpGet:
               path: /health/ready
@@ -141,7 +170,59 @@ spec:
             timeoutSeconds: 3
             periodSeconds: 10
             failureThreshold: 2
+          {{- end }}
+        {{- if $restartKeycloakWhenRealmMissing }}
+        - name: realm-watch
+          image: "{{ $.Values.images.postgres.repository }}:{{ $.Values.images.postgres.tag }}"
+          imagePullPolicy: "{{ $.Values.images.postgres.pullPolicy }}"
+          command: ["/bin/bash", "/scripts/keycloak-realm-watch.sh"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          env:
+            - name: PGHOST
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-database
+                  key: addr
+            - name: PGPORT
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-database
+                  key: port
+            - name: PGDATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-database
+                  key: database
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-database
+                  key: username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-database
+                  key: password
+          volumeMounts:
+            - name: realm-watch-script
+              mountPath: /scripts
+              readOnly: true
+            - name: realm-health
+              mountPath: /realm-health
+        {{- end }}
       volumes:
 {{ include "loculus.configVolume" (dict "name" "keycloak-config") | nindent 8 }}
         - name: theme-volume
           emptyDir: {}
+        {{- if $restartKeycloakWhenRealmMissing }}
+        - name: realm-watch-script
+          configMap:
+            name: keycloak-realm-watch
+        - name: realm-health
+          emptyDir: {}
+        {{- end }}
