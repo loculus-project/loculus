@@ -2,6 +2,7 @@ package org.loculus.backend.errors
 
 import jakarta.validation.ConstraintViolationException
 import mu.KotlinLogging
+import org.springframework.beans.TypeMismatchException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
@@ -161,6 +162,18 @@ class ExceptionHandler : ResponseEntityExceptionHandler() {
         log.warn { "Caught ${ex.javaClass}: ${ex.message}" }
 
         return super.createProblemDetail(ex, status, defaultDetail, detailMessageCode, detailMessageArguments, request)
+    }
+
+    override fun handleTypeMismatch(
+        ex: TypeMismatchException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+        val reason = (ex.mostSpecificCause as? UnprocessableEntityException)?.message
+            ?: return super.handleTypeMismatch(ex, headers, status, request)
+        val body = createProblemDetail(ex, status, reason, null, null, request)
+        return handleExceptionInternal(ex, body, headers, status, request)
     }
 
     override fun handleHttpMessageNotReadable(

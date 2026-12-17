@@ -106,13 +106,26 @@ class SeqSetsControllerTest(
             .andExpect(status().isBadRequest)
     }
 
+    @Test
+    fun `GIVEN a SeqSet WHEN the version in the SeqSet ID is not a valid version number THEN returns 400`() {
+        val seqSetId = client.createSeqSet().andGetSeqSetId()
+
+        listOf("+1", "01", "0", "-1").forEach { version ->
+            client.getSeqSet("$seqSetId.$version")
+                .andExpect(status().isBadRequest)
+                .andExpect(jsonPath("\$.detail", containsString("'$seqSetId.$version'")))
+        }
+    }
+
     @ParameterizedTest
     @MethodSource("endpointsRequiringUnversionedSeqSetId")
     fun `WHEN the SeqSet ID includes a version that is not allowed THEN returns 400`(scenario: Scenario) {
         scenario.call(client, "$NON_EXISTENT_SEQSET_ID.1", jwtForDefaultUser)
             .andExpect(status().isBadRequest)
             .andExpect(
-                jsonPath("\$.detail").value("SeqSet ID $NON_EXISTENT_SEQSET_ID.1 must not include a version."),
+                jsonPath("\$.detail").value(
+                    "Invalid accession '$NON_EXISTENT_SEQSET_ID.1', must not include a version",
+                ),
             )
     }
 
@@ -121,7 +134,11 @@ class SeqSetsControllerTest(
     fun `WHEN the SeqSet ID does not include a required version THEN returns 400`(scenario: Scenario) {
         scenario.call(client, NON_EXISTENT_SEQSET_ID, jwtForDefaultUser)
             .andExpect(status().isBadRequest)
-            .andExpect(jsonPath("\$.detail").value("SeqSet ID $NON_EXISTENT_SEQSET_ID must include a version."))
+            .andExpect(
+                jsonPath("\$.detail").value(
+                    "Invalid accession version format '$NON_EXISTENT_SEQSET_ID', expected 'accession.version'",
+                ),
+            )
     }
 
     @ParameterizedTest
@@ -552,7 +569,7 @@ class SeqSetsControllerTest(
     fun `WHEN getting the citations of a sequence entry with a versioned accession THEN returns 400`() {
         client.getSequenceCitations("LOC_000001.1")
             .andExpect(status().isBadRequest)
-            .andExpect(jsonPath("\$.detail").value("Accession LOC_000001.1 must not include a version."))
+            .andExpect(jsonPath("\$.detail").value("Invalid accession 'LOC_000001.1', must not include a version"))
     }
 
     private fun createSeqSetWithTwoVersions(): String {
