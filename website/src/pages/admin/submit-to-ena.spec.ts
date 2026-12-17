@@ -23,7 +23,7 @@ const loggedIn: Session = {
     isLoggedIn: true,
     token: { accessToken: testAccessToken, refreshToken: 'refresh' },
 };
-const validRequest = { organism: testOrganism, page: 1, accessionVersions: ['LOC_1.1'] };
+const validRequest = { organism: testOrganism, page: 1, entries: { 'LOC_1.1': candidate('edited') } };
 
 const callRoute = (body: unknown = validRequest, session: Session = loggedIn) =>
     POST({
@@ -51,12 +51,12 @@ describe('POST /admin/submit-to-ena', () => {
         );
     });
 
-    test('sends only the selected entries to the pod, exactly as returned by the backend', async () => {
+    test('sends the edited entries to the pod', async () => {
         const response = await callRoute();
 
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({ inserted: ['LOC_1.1'] });
-        expect(podRequest).toHaveBeenCalledExactlyOnceWith({ 'LOC_1.1': entries['LOC_1.1'] });
+        expect(podRequest).toHaveBeenCalledExactlyOnceWith(validRequest.entries);
 
         const request = backendRequest.mock.calls[0][0];
         expect(request.headers.get('Authorization')).toBe(`Bearer ${testAccessToken}`);
@@ -85,12 +85,13 @@ describe('POST /admin/submit-to-ena', () => {
     });
 
     test('rejects invalid requests', async () => {
-        expect((await callRoute({ ...validRequest, accessionVersions: [] })).status).toBe(400);
+        expect((await callRoute({ ...validRequest, entries: { 'LOC_1.1': {} } })).status).toBe(400);
         expect(podRequest).not.toHaveBeenCalled();
     });
 
-    test('returns an error if the selected entries are not on the page', async () => {
-        expect((await callRoute({ ...validRequest, accessionVersions: ['LOC_3.1'] })).status).toBe(409);
+    test('sends nothing to the pod if one of the entries is not on the page', async () => {
+        const requestEntries = { ...validRequest.entries, 'LOC_3.1': candidate('Switzerland') };
+        expect((await callRoute({ ...validRequest, entries: requestEntries })).status).toBe(409);
         expect(podRequest).not.toHaveBeenCalled();
     });
 

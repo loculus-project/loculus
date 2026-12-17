@@ -59,13 +59,15 @@ A section with an organism selector and a paginated table. Entries with submitte
 
 ### 4. Send from the dashboard to the pod
 
-The browser cannot reach the pod, but the website server runs in the cluster and can. The website has a server-side route, `POST /admin/submit-to-ena`, which takes the organism, page and selected accession versions and then
+Superusers select entries of a page and can edit their JSON (metadata and sequences) in a dialog before they submit it. The edits only go to ENA, the data in Loculus does not change.
+
+The browser cannot reach the pod, but the website server runs in the cluster and can. The website has a server-side route, `POST /admin/submit-to-ena`, which takes the organism, page and (edited) entries and then
 
 1. loads that page of candidates from the backend with the user's access token,
-2. keeps the selected accession versions,
-3. sends them to `POST /submit` on the pod.
+2. rejects the request if it contains an accession version that is not on that page,
+3. sends the entries to `POST /submit` on the pod.
 
-Step 1 is also the access check. The website only checks that a user is logged in, not that they are a superuser, and the pod has no authentication. The backend rejects the request for anyone who is not a superuser. It also means that the browser only sends accession versions, so it cannot change the metadata or sequences that go to ENA.
+Step 1 is also the access check. The website only checks that a user is logged in, not that they are a superuser, and the pod has no authentication. The backend rejects the request for anyone who is not a superuser.
 
 The URL of the pod is `enaDepositionUrl` in the `serverSide` part of the website's runtime config. The Helm chart only sets it if ENA submission is enabled, otherwise the dashboard shows the candidates without the option to submit them. The backend does not have to know about the pod.
 
@@ -83,4 +85,5 @@ This is safe: the pod skips every accession version that is already in `submissi
 
 - **Resubmitting needs an extra step.** If an entry is deleted from `submission_table` to submit it again, it stays off the list until its row in `accession_version_external_metadata` is deleted too.
 - **Entries that are in progress when this is deployed** and for which the pod has already sent a bioproject or biosample stay on the list until their run or assembly accessions arrive. Sending them again has no effect.
+- **Edits are not carried over to revisions.** They are only stored in `submission_table`. The next version of the sequence comes from Loculus without them, so they have to be made again or fixed in Loculus.
 - **Revocations are not on the list.** They are still only reported by the cronjob.

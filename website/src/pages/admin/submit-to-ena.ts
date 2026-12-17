@@ -12,10 +12,10 @@ import { getAccessToken } from '../../utils/getAccessToken.ts';
 const logger = getInstanceLogger('submit-to-ena');
 
 /**
- * Sends the selected ENA submission candidates to the ena-deposition pod, which has no authentication.
+ * Sends ENA submission candidates, which the user may have edited, to the ena-deposition pod.
  *
- * Loading the candidates from the backend is also the access check: the backend rejects the request if the user is not
- * a superuser. Don't send anything to the pod that was not returned by the backend for this user.
+ * The pod has no authentication. Loading the candidates from the backend is the access check: the backend rejects the
+ * request if the user is not a superuser. Never send anything to the pod before it succeeded.
  */
 export const POST: APIRoute = async ({ request, locals }) => {
     const { enaDepositionUrl } = getRuntimeConfig().serverSide;
@@ -32,7 +32,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!parsedRequest.success) {
         return errorResponse(400, `Invalid request: ${parsedRequest.error.message}`);
     }
-    const { organism, page, accessionVersions } = parsedRequest.data;
+    const { organism, page, entries } = parsedRequest.data;
 
     const candidatesResult = await serverBackendApi(accessToken).getEnaSubmissionCandidates({
         organism,
@@ -43,17 +43,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
         return problemResponse(candidatesResult.error);
     }
 
-    const selectedEntries = Object.fromEntries(
-        Object.entries(candidatesResult.value.entries).filter(([accessionVersion]) =>
-            accessionVersions.includes(accessionVersion),
-        ),
-    );
-    if (Object.keys(selectedEntries).length === 0) {
-        return errorResponse(409, 'The selected sequences are no longer on this page, please reload the list');
+    const candidates = candidatesResult.value.entries;
+    const notOnPage = Object.keys(entries).filter((accessionVersion) => !(accessionVersion in candidates));
+    if (notOnPage.length > 0) {
+        return errorResponse(409, `Not on this page of the submission candidates: ${notOnPage.join(', ')}`);
     }
 
     const enaDeposition = withResult(enaDepositionApi(enaDepositionUrl), { logger, serviceName: 'ena-deposition' });
-    const submitResult = await enaDeposition.submit(selectedEntries);
+    const submitResult = await enaDeposition.submit(entries);
     if (submitResult.isErr()) {
         return problemResponse(submitResult.error);
     }

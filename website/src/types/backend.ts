@@ -418,9 +418,10 @@ export type EnaSubmissionCandidates = z.infer<typeof enaSubmissionCandidates>;
 
 export const submitToEnaRequest = z.object({
     organism: z.string(),
-    /** 0-indexed page of the candidates that contains the accession versions */
+    /** 0-indexed page of the candidates that contains the entries */
     page: z.number().int().nonnegative(),
-    accessionVersions: z.array(z.string()).min(1),
+    /** Candidates from this page, possibly edited by the user */
+    entries: enaSubmissionCandidates.shape.entries,
 });
 export type SubmitToEnaRequest = z.infer<typeof submitToEnaRequest>;
 

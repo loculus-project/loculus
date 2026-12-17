@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { EnaSubmissionCandidatesSection } from './EnaSubmissionCandidatesSection';
 import { testAccessToken, testConfig, testServer } from '../../../vitest.setup';
@@ -68,34 +68,63 @@ describe('EnaSubmissionCandidatesSection', () => {
         expect(await screen.findByRole('link', { name: 'LOC_org2_0.1' })).toBeVisible();
     });
 
-    test('submits the selected candidates after confirmation', async () => {
-        let submitted: unknown;
+    test('submits the edited JSON of the selected candidates', async () => {
+        const submitted = vi.fn<(body: unknown) => void>();
         testServer.use(
             http.post('*/admin/submit-to-ena', async ({ request }) => {
-                submitted = await request.json();
+                submitted(await request.json());
                 return Response.json({ inserted: ['LOC_org1_1.1'] });
             }),
         );
         renderSection();
         await userEvent.click(await screen.findByRole('button', { name: 'Go to page 2' }));
-
         const checkbox = await screen.findByRole('checkbox', { name: 'Select LOC_org1_1.1' });
-        expect(screen.getByRole('button', { name: 'Submit 0 selected to ENA' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Review and submit 0 selected to ENA' })).toBeDisabled();
         await userEvent.click(checkbox);
-        await userEvent.click(screen.getByRole('button', { name: 'Submit 1 selected to ENA' }));
-        expect(submitted).toBeUndefined();
-        await userEvent.click(await screen.findByRole('button', { name: 'Submit' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Review and submit 1 selected to ENA' }));
 
-        await waitFor(() =>
-            expect(submitted).toEqual({ organism: 'org1', page: 1, accessionVersions: ['LOC_org1_1.1'] }),
+        const textarea = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Entries to submit' });
+        const editedJson = textarea.value.replace('"country": null', '"country": "Switzerland"');
+        fireEvent.change(textarea, { target: { value: editedJson } });
+        await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
+
+        await waitFor(() => expect(textarea).not.toBeInTheDocument());
+        expect(submitted).toHaveBeenCalledExactlyOnceWith({
+            organism: 'org1',
+            page: 1,
+            entries: JSON.parse(editedJson),
+        });
+        expect(editedJson).toContain('Switzerland');
+        expect(checkbox).not.toBeChecked();
+    });
+
+    test.each([
+        ['invalid JSON', '{'],
+        ['missing fields', '{"LOC_org1_0.1": {}}'],
+    ])('keeps the edits and sends nothing on %s', async (_, invalidJson) => {
+        const submitted = vi.fn<() => void>();
+        testServer.use(
+            http.post('*/admin/submit-to-ena', () => {
+                submitted();
+                return Response.json({ inserted: [] });
+            }),
         );
-        await waitFor(() => expect(checkbox).not.toBeChecked());
+        renderSection();
+        await userEvent.click(await screen.findByRole('checkbox', { name: 'Select LOC_org1_0.1' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Review and submit 1 selected to ENA' }));
+        const textarea = await screen.findByRole('textbox', { name: 'Entries to submit' });
+        fireEvent.change(textarea, { target: { value: invalidJson } });
+        await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
+
+        expect(await screen.findByText(/Failed to submit to ENA/)).toBeVisible();
+        expect(textarea).toHaveValue(invalidJson);
+        expect(submitted).not.toHaveBeenCalled();
     });
 
     test('clears the selection when the page changes', async () => {
         renderSection();
         await userEvent.click(await screen.findByRole('checkbox', { name: 'Select all on this page' }));
-        expect(screen.getByRole('button', { name: 'Submit 1 selected to ENA' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Review and submit 1 selected to ENA' })).toBeEnabled();
 
         await userEvent.click(screen.getByRole('button', { name: 'Go to page 2' }));
         await userEvent.click(await screen.findByRole('button', { name: 'Go to page 1' }));
