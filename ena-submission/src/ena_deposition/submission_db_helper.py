@@ -580,17 +580,8 @@ def get_last_entry(db_engine: Engine, accession_version: AccessionVersion) -> Su
 
 
 def get_previous_project_id(db_engine: Engine, seq_key: AccessionVersion) -> int | None:
-    """Return the project_id used by earlier versions of *seq_key*, if any.
-
-    Assemblies cannot be moved to another project once live, so prefer the latest version whose
-    assembly was accepted by ENA over versions that were e.g. rejected for changing the project.
-    """
+    """Return the project_id used by earlier versions of *seq_key*, if any."""
     conditions = {"accession": seq_key.accession}
-    accepted_versions = {
-        row.version
-        for row in find_conditions_in_db(db_engine, AssemblyTableEntry, conditions)
-        if row.status in {Status.WAITING, Status.SUBMITTED}
-    }
     earlier = [
         row
         for row in find_conditions_in_db(db_engine, SubmissionTableEntry, conditions)
@@ -598,7 +589,7 @@ def get_previous_project_id(db_engine: Engine, seq_key: AccessionVersion) -> int
     ]
     if not earlier:
         return None
-    return max(earlier, key=lambda row: (row.version in accepted_versions, row.version)).project_id
+    return max(earlier, key=lambda row: row.version).project_id
 
 
 def is_biosample_created_by_us(db_engine: Engine, accession: Accession, biosample: str) -> bool:
