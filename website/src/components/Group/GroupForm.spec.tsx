@@ -32,6 +32,7 @@ const noOpSubmit = () => {
 };
 
 const WIZARD_NAME = 'Confirm group details';
+const INSTANCE_NAME = 'Test Instance';
 
 // Rejects so the form doesn't try to navigate away after submitting.
 const submitWithoutNavigating = (): Promise<string> => Promise.reject(new Error('not submitted'));
@@ -60,6 +61,7 @@ describe('GroupForm', () => {
                 buttonText={buttonText}
                 onSubmit={noOpSubmit}
                 getGroups={mockGetGroupsWithNoGroups}
+                instanceName={INSTANCE_NAME}
             />,
         );
 
@@ -78,6 +80,7 @@ describe('GroupForm', () => {
                 onSubmit={noOpSubmit}
                 defaultGroupData={MOCK_GROUP}
                 getGroups={mockGetGroupsWithNoGroups}
+                instanceName={INSTANCE_NAME}
             />,
         );
 
@@ -102,6 +105,7 @@ describe('GroupForm', () => {
                 onSubmit={noOpSubmit}
                 defaultGroupData={MOCK_GROUP}
                 getGroups={mockGetGroupsWithGroup}
+                instanceName={INSTANCE_NAME}
             />,
         );
 
@@ -122,6 +126,7 @@ describe('GroupForm', () => {
                 onSubmit={onSubmit}
                 defaultGroupData={MOCK_GROUP}
                 getGroups={mockGetGroupsWithNoGroups}
+                instanceName={INSTANCE_NAME}
             />,
         );
 
@@ -148,6 +153,7 @@ describe('GroupForm', () => {
                 defaultGroupData={MOCK_GROUP}
                 editingGroupId={MOCK_GROUP.groupId}
                 getGroups={mockGetGroupsWithGroup}
+                instanceName={INSTANCE_NAME}
             />,
         );
 
@@ -172,6 +178,7 @@ describe('GroupForm', () => {
                 onSubmit={onSubmit}
                 defaultGroupData={MOCK_GROUP}
                 getGroups={getGroups}
+                instanceName={INSTANCE_NAME}
             />,
         );
 
@@ -192,6 +199,7 @@ describe('GroupForm', () => {
                 onSubmit={onSubmit}
                 defaultGroupData={MOCK_GROUP}
                 getGroups={mockGetGroupsWithNoGroups}
+                instanceName={INSTANCE_NAME}
             />,
         );
 
@@ -210,6 +218,7 @@ describe('GroupForm', () => {
                 onSubmit={onSubmit}
                 defaultGroupData={MOCK_GROUP}
                 getGroups={mockGetGroupsWithNoGroups}
+                instanceName={INSTANCE_NAME}
                 enableEnaDeposition
             />,
         );
@@ -217,12 +226,14 @@ describe('GroupForm', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
 
         const dialog = await screen.findByRole('dialog', { name: WIZARD_NAME });
-        expect(within(dialog).getByText(/how your group appears in insdc/i)).toBeVisible();
+        expect(within(dialog).getByText(/how your group will appear in insdc/i)).toBeVisible();
         expect(
             within(dialog).getByText('<organism>: Genome sequencing by Group Name, institution, City, Zimbabwe'),
         ).toBeVisible();
         expect(within(dialog).getByText('institution, City, state, Zimbabwe')).toBeVisible();
-        expect(within(dialog).queryByText(/changes don't update records already in insdc/i)).not.toBeInTheDocument();
+        expect(
+            within(dialog).queryByText(/editing group information won't change records already in the insdc/i),
+        ).not.toBeInTheDocument();
         expect(onSubmit).not.toHaveBeenCalled();
 
         await userEvent.click(within(dialog).getByRole('button', { name: 'Submit' }));
@@ -240,6 +251,7 @@ describe('GroupForm', () => {
                 defaultGroupData={MOCK_GROUP}
                 editingGroupId={MOCK_GROUP.groupId}
                 getGroups={mockGetGroupsWithGroup}
+                instanceName={INSTANCE_NAME}
                 enableEnaDeposition
             />,
         );
@@ -249,7 +261,9 @@ describe('GroupForm', () => {
         const dialog = await screen.findByRole('dialog', { name: WIZARD_NAME });
         // the group being edited doesn't count as a duplicate, so the INSDC preview is the only step
         expect(within(dialog).queryByText(/group name already in use/i)).not.toBeInTheDocument();
-        expect(within(dialog).getByText(/changes don't update records already in insdc/i)).toBeVisible();
+        expect(
+            within(dialog).getByText(/editing group information won't change records already in the insdc/i),
+        ).toBeVisible();
     });
 
     test('shows the duplicate name step before the INSDC preview, and cancelling does not submit', async () => {
@@ -261,6 +275,7 @@ describe('GroupForm', () => {
                 onSubmit={onSubmit}
                 defaultGroupData={MOCK_GROUP}
                 getGroups={mockGetGroupsWithGroup}
+                instanceName={INSTANCE_NAME}
                 enableEnaDeposition
             />,
         );
@@ -275,7 +290,7 @@ describe('GroupForm', () => {
             within(dialog).getByRole('button', { name: `Use the name "${MOCK_GROUP.groupName}" anyway` }),
         );
         expect(within(dialog).getByText('Step 2 of 2')).toBeVisible();
-        expect(within(dialog).getByText(/how your group appears in insdc/i)).toBeVisible();
+        expect(within(dialog).getByText(/how your group will appear in insdc/i)).toBeVisible();
 
         await userEvent.click(within(dialog).getByRole('button', { name: 'Back' }));
         await userEvent.click(within(dialog).getByRole('button', { name: 'Choose another name' }));

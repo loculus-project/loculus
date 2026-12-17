@@ -59,6 +59,10 @@ interface GroupFormProps {
      * fields will appear in INSDC records before the group is saved.
      */
     enableEnaDeposition?: boolean;
+    /**
+     * The name of this instance, used in the INSDC preview.
+     */
+    instanceName: string;
 }
 
 export const GroupForm: FC<GroupFormProps> = ({
@@ -69,6 +73,7 @@ export const GroupForm: FC<GroupFormProps> = ({
     onSubmit,
     getGroups,
     enableEnaDeposition = false,
+    instanceName,
 }) => {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined);
@@ -117,7 +122,12 @@ export const GroupForm: FC<GroupFormProps> = ({
         }
         if (enableEnaDeposition) {
             confirmationSteps.push(
-                insdcPreviewStep({ group, isEdit: editingGroupId !== undefined, confirmButtonText: buttonText }),
+                insdcPreviewStep({
+                    group,
+                    isEdit: editingGroupId !== undefined,
+                    confirmButtonText: buttonText,
+                    instanceName,
+                }),
             );
         }
 

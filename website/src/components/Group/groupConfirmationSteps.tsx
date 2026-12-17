@@ -48,11 +48,10 @@ export const existingGroupNameStep = (group: NewGroup, existingGroups: Group[]):
     closeButtonText: 'Choose another name',
 });
 
-const InsdcPreviewRow: FC<{ record: string; field: string; value: string }> = ({ record, field, value }) => (
+const InsdcPreviewRow: FC<{ externalField: string; preview: string }> = ({ externalField, preview }) => (
     <tr className='border-t border-gray-200 align-top'>
-        <td className='px-2 py-1 font-medium whitespace-nowrap'>{record}</td>
-        <td className='px-2 py-1 whitespace-nowrap'>{field}</td>
-        <td className='px-2 py-1 break-words'>{value}</td>
+        <td className='px-2 py-1 font-medium'>{externalField}</td>
+        <td className='px-2 py-1 break-words'>{preview}</td>
     </tr>
 );
 
@@ -60,51 +59,63 @@ export const insdcPreviewStep = ({
     group,
     isEdit,
     confirmButtonText,
+    instanceName,
 }: {
     group: NewGroup;
     isEdit: boolean;
     confirmButtonText: string;
+    instanceName: string;
 }): ConfirmationWizardStep => {
     const fields = getInsdcGroupFields(group);
     return {
         id: 'insdcPreview',
         content: (
             <>
-                <h3 className='font-bold text-lg pr-8'>How your group appears in INSDC</h3>
+                <h3 className='font-bold text-lg pr-8'>Check how your group will appear in INSDC</h3>
                 <p className='text-sm text-gray-800 mt-2'>
-                    When your group's sequences are deposited to INSDC (ENA, NCBI and DDBJ), the group name,
-                    institution, and address are used in the public records created for them. Please check that they
-                    look right.
+                    Sequences submitted by this group under OPEN data use terms are deposited with the INSDC.
+                    Information entered during group creation affects how your sequences will appear in public records
+                    on the INSDC. Please review the information below carefully, as we cannot update this information on
+                    INSDC records after they've been created.
                 </p>
                 <table className='mt-4 w-full table-fixed text-sm border border-gray-200'>
                     <colgroup>
-                        <col className='w-24' />
-                        <col className='w-36' />
+                        <col className='w-56' />
                         <col />
                     </colgroup>
                     <thead className='bg-gray-50 text-left'>
                         <tr>
-                            <th className='px-2 py-1 font-medium'>Record</th>
-                            <th className='px-2 py-1 font-medium'>Field</th>
-                            <th className='px-2 py-1 font-medium'>Value</th>
+                            <th className='px-2 py-1 font-medium'>Where it appears</th>
+                            <th className='px-2 py-1 font-medium'>What it will say</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <InsdcPreviewRow record='BioProject' field='Title' value={fields.bioProjectTitle} />
-                        <InsdcPreviewRow record='BioSample' field='Center name' value={fields.centerName} />
-                        <InsdcPreviewRow record='Assembly' field='Submitter address' value={fields.assemblyAddress} />
+                        <InsdcPreviewRow
+                            externalField='BioProject title (one per organism)*'
+                            preview={fields.bioProjectTitle}
+                        />
+                        <InsdcPreviewRow
+                            externalField='Center name of BioProjects and BioSamples'
+                            preview={fields.centerName}
+                        />
+                        <InsdcPreviewRow
+                            externalField='Submitter address on each sequence record'
+                            preview={fields.assemblyAddress}
+                        />
                     </tbody>
                 </table>
                 <p className='text-xs text-gray-600 mt-1'>
-                    Your group gets a separate BioProject for each organism it submits. <code>&lt;organism&gt;</code>{' '}
-                    stands for that organism's scientific name.
+                    *<code>&lt;organism&gt;</code> will be replaced with the organism's scientific name, e.g.{' '}
+                    <em>Monkeypox virus</em>.
                 </p>
                 {isEdit && (
                     <p className='text-sm text-gray-800 mt-4'>
-                        <strong>Changes don't update records already in INSDC.</strong> A BioProject is created once per
-                        group and organism. For organisms this group has already deposited, new records keep the group
-                        name and institution of the existing BioProject; only the city, state and country in new
-                        assembly addresses are updated.
+                        <strong>Editing group information won't change records already in the INSDC.</strong> For
+                        organisms where {instanceName} has already created a BioProject for this group, new BioSamples
+                        will keep using old group information. Only the submitter address of new sequence records will
+                        use the updated group information. If you're editing group information to change how your
+                        submissions will be shown on the INSDC, it is recommended to instead make a new group to submit
+                        your sequences through.
                     </p>
                 )}
             </>
