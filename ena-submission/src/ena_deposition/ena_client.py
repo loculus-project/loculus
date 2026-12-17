@@ -4,6 +4,7 @@ Also parses ENA's responses into CreationResults.
 """
 
 import glob
+import gzip
 import json
 import logging
 import re
@@ -210,9 +211,17 @@ def post_webin_cli(
 ) -> subprocess.CompletedProcess:
     if config.ena_test_url:
         # webin-cli always contacts ENA, so send the manifest to the fake ENA instead
+        manifest = Path(manifest_filename).read_text(encoding="utf-8")
+        chromosome_list = re.search(r"^CHROMOSOME_LIST\t(.+)$", manifest, re.MULTILINE)
+        segments = (
+            len(gzip.decompress(Path(chromosome_list[1]).read_bytes()).splitlines())
+            if chromosome_list
+            else 1
+        )
         response = requests.post(
             f"{config.ena_test_url}/webin-cli/{context}",
-            data=Path(manifest_filename).read_bytes(),
+            params={"segments": segments},
+            data=manifest.encode(),
             timeout=config.ena_http_timeout_seconds,
         )
         response.raise_for_status()

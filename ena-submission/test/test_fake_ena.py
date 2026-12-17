@@ -1,6 +1,7 @@
 """Check that the pod understands the responses of the fake ENA used in the integration tests."""
 
 # ruff: noqa: S101
+import gzip
 import threading
 import time
 from collections.abc import Iterator
@@ -71,7 +72,7 @@ def test_project_and_sample_accessions_depend_on_the_alias(config: Config):
     assert submit("SAMPLE", "b") != sample
 
 
-def test_assembly_and_raw_reads(config: Config, tmp_path: Path):
+def test_raw_reads(config: Config, tmp_path: Path):
     manifest = tmp_path / "manifest.tsv"
     manifest.write_text("ASSEMBLYNAME\ttest\n", encoding="utf-8")
 
@@ -79,14 +80,23 @@ def test_assembly_and_raw_reads(config: Config, tmp_path: Path):
     assert raw_reads
     assert raw_reads.keys() == {"erx_accession", "run_accession"}
 
+
+@pytest.mark.parametrize(("organism", "segments"), [("west-nile", ["main"]), ("cchf", ["L", "M"])])
+def test_assembly(config: Config, tmp_path: Path, organism: str, segments: list[str]):
+    chromosome_list = tmp_path / "chromosome_list.gz"
+    chromosome_list.write_bytes(gzip.compress("\n".join(segments).encode()))
+    manifest = tmp_path / "manifest.tsv"
+    manifest.write_text(f"CHROMOSOME_LIST\t{chromosome_list}\n", encoding="utf-8")
+
     assembly = create_ena_assembly(config, str(manifest)).result
     assert assembly
     result = get_ena_analysis_process(
-        config, str(assembly["erz_accession"]), ["main"], config.enaOrganisms["west-nile"]
+        config, str(assembly["erz_accession"]), segments, config.enaOrganisms[organism]
     ).result
     assert result
     assert str(result["gca_accession"]).startswith("GCA_")
-    assert str(result["insdc_accession_full"]).startswith("OZ")
+    insdc_accessions = [v for k, v in result.items() if k.startswith("insdc_accession_full")]
+    assert len(set(insdc_accessions)) == len(segments)
 
 
 def test_accession_exists(config: Config):

@@ -1,8 +1,8 @@
-"""Fake ENA for the integration tests, used by the ena-deposition pod if `ena_test_url` is set.
+"""Fake ENA for integration tests and previews, used by the pod if `ena_test_url` is set.
 
 It always accepts submissions and has no state: accessions are derived from the submitted alias or
 manifest. So as in ENA, a revised sample keeps its accession, as its alias doesn't change.
-Only single-segmented assemblies are supported.
+The number of segments of an assembly is encoded in the last two digits of its ERZ accession.
 
 Run it with `uvicorn fake_ena:app --app-dir test`
 """
@@ -42,11 +42,11 @@ async def submit(request: Request) -> Response:
 
 
 @app.post("/webin-cli/{context}", response_class=PlainTextResponse)
-async def webin_cli(context: Literal["genome", "reads"], request: Request) -> str:
+async def webin_cli(context: Literal["genome", "reads"], request: Request, segments: int) -> str:
     """Not an ENA endpoint: takes the manifest and returns the output of webin-cli"""
     manifest_number = number(await request.body())
     accessions = {
-        "genome": {"analysis": f"ERZ{manifest_number}"},
+        "genome": {"analysis": f"ERZ{manifest_number}{segments:02d}"},
         "reads": {"experiment": f"ERX{manifest_number}", "run": f"ERR{manifest_number}"},
     }
     return "\n".join(
@@ -57,12 +57,12 @@ async def webin_cli(context: Literal["genome", "reads"], request: Request) -> st
 
 @app.get("/ena/submit/report/analysis-process/{erz_accession}")
 def analysis_process(erz_accession: str) -> list[dict]:
-    digits = erz_accession.removeprefix("ERZ")
+    digits, segments = erz_accession.removeprefix("ERZ")[:-2], int(erz_accession[-2:])
     return [
         {
             "report": {
                 "id": erz_accession,
-                "acc": f"chromosomes:OZ{digits}-OZ{digits},genome:GCA_{digits}.1",
+                "acc": f"chromosomes:OZ{digits}01-OZ{digits}{segments:02d},genome:GCA_{digits}.1",
                 "processingStatus": "COMPLETED",
                 "processingError": None,
             }
