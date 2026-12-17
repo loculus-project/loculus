@@ -62,6 +62,17 @@ def test_dev_setting_overrides_stale_production_settings(config: Config, is_brok
     assert config.ena_reports_service_url == DEV_REPORTS_URL
 
 
+def test_ena_test_url_replaces_ena_dev(config: Config, guarded_transports):
+    _, popen = guarded_transports
+    config.ena_test_url = "http://ena.invalid"
+    secure_ena_connection(config)
+    assert config.ena_submission_url == "http://ena.invalid/ena/submit/drop-box/submit"
+    assert config.ena_reports_service_url == "http://ena.invalid/ena/submit/report"
+    with pytest.raises(RuntimeError, match="ena_test_url"):
+        post_webin_cli(config, "manifest.tsv", Mock())
+    popen.assert_not_called()
+
+
 @pytest.mark.parametrize("context", ["reads", "genome"])
 def test_actual_webin_command_includes_test(config: Config, guarded_transports, context):
     _, popen = guarded_transports

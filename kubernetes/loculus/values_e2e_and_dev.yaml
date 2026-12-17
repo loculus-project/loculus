@@ -16,6 +16,12 @@ keycloakExtraEnv:
     value: "false"
 disableRawReadsProcessingService: false
 disableEnaSubmission: true
+# Only used if deployed with --enableEnaSubmission. The .invalid domain never resolves: nothing is sent to ENA, the
+# pod's submissions fail, and no sequences are added from the approved list on GitHub.
+enaDeposition:
+  enaApprovedListTestUrl: "http://ena.invalid/approved_ena_submission_list.json"
+  configFile:
+    ena_test_url: "http://ena.invalid"
 auth:
   verifyEmail: false
 host: localhost:3000

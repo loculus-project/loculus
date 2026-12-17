@@ -208,6 +208,9 @@ def post_webin_cli(
     center_name=None,
     context: Literal["genome", "reads"] = "genome",
 ) -> subprocess.CompletedProcess:
+    if config.ena_test_url:
+        msg = "webin-cli always contacts ENA, so it can't be used with ena_test_url"
+        raise RuntimeError(msg)
     logger.debug(
         f"Posting manifest {manifest_filename} to ENA Webin CLI with test={config.test} and "
         f"center_name={center_name}"

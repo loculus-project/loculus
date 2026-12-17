@@ -43,7 +43,8 @@ npm --version
 ./deploy.py --verbose cluster --bind-all
 
 # Deploy with Helm (use main branch to avoid image pull issues)
-./deploy.py --verbose helm --branch main --for-e2e --enablePreprocessing --use-localhost-ip
+# --enableEnaSubmission is needed for the ENA dashboard test. With --for-e2e nothing is sent to ENA.
+./deploy.py --verbose --enableEnaSubmission helm --branch main --for-e2e --enablePreprocessing --use-localhost-ip
 ```
 
 ### 2. Install dependencies
