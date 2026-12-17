@@ -410,10 +410,25 @@ export const enaSubmissionCandidates = z.object({
                     releasedDate: z.string(),
                 })
                 .passthrough(),
+            unalignedNucleotideSequences: z.record(z.string().nullable()),
         }),
     ),
 });
 export type EnaSubmissionCandidates = z.infer<typeof enaSubmissionCandidates>;
+
+export const submitToEnaRequest = z.object({
+    organism: z.string(),
+    /** 0-indexed page of the candidates that contains the accession versions */
+    page: z.number().int().nonnegative(),
+    accessionVersions: z.array(z.string()).min(1),
+});
+export type SubmitToEnaRequest = z.infer<typeof submitToEnaRequest>;
+
+export const submitToEnaResponse = z.object({
+    /** Accession versions that were added, i.e. that were not suppressed or already sent */
+    inserted: z.array(z.string()),
+});
+export type SubmitToEnaResponse = z.infer<typeof submitToEnaResponse>;
 
 export const currentPipelineVersions = z.record(z.number());
 export type CurrentPipelineVersions = z.infer<typeof currentPipelineVersions>;

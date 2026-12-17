@@ -41,6 +41,7 @@ export const testConfig = {
             [testOrganism]: 'http://lapis.dummy',
         },
         keycloakUrl: 'http://authentication.dummy',
+        enaDepositionUrl: 'http://ena-deposition.dummy',
     },
     insecureCookies: true,
     backendKeycloakClientSecret: 'dummy',

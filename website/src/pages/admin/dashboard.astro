@@ -51,6 +51,7 @@ if (accessToken !== undefined) {
                             organisms={getConfiguredOrganisms().map(({ key, displayName }) => ({ key, displayName }))}
                             clientConfig={clientConfig}
                             accessToken={accessToken}
+                            submissionEnabled={getRuntimeConfig().serverSide.enaDepositionUrl !== undefined}
                             client:load
                         />
                     </section>

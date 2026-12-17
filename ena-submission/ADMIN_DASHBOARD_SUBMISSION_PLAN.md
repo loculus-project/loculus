@@ -15,7 +15,7 @@ flowchart LR
     end
     subgraph new [New route]
         backend["backend<br/>GET /admin/get-ena-submission-candidates"] --> dashboard[admin dashboard]
-        dashboard -. "step 4" .-> submit["ena-deposition pod<br/>POST /submit"]
+        dashboard -- "website server<br/>POST /admin/submit-to-ena" --> submit["ena-deposition pod<br/>POST /submit"]
     end
     github -- polled by pod --> table[(submission_table)]
     submit --> table
@@ -57,9 +57,9 @@ Access: the pod's service is a `ClusterIP` without an ingress on servers, so the
 
 A section with an organism selector and a paginated table. Entries with submitter-provided ENA fields are marked.
 
-### 4. Send from the dashboard to the pod (not implemented yet)
+### 4. Send from the dashboard to the pod
 
-The browser cannot reach the pod, but the website server runs in the cluster and can. The website gets a server-side route, e.g. `POST /admin/submit-to-ena`, which takes the organism, page and selected accession versions and then
+The browser cannot reach the pod, but the website server runs in the cluster and can. The website has a server-side route, `POST /admin/submit-to-ena`, which takes the organism, page and selected accession versions and then
 
 1. loads that page of candidates from the backend with the user's access token,
 2. keeps the selected accession versions,
@@ -67,7 +67,7 @@ The browser cannot reach the pod, but the website server runs in the cluster and
 
 Step 1 is also the access check. The website only checks that a user is logged in, not that they are a superuser, and the pod has no authentication. The backend rejects the request for anyone who is not a superuser. It also means that the browser only sends accession versions, so it cannot change the metadata or sequences that go to ENA.
 
-This needs the URL of the pod in the `serverSide` part of the website's runtime config. The backend does not have to know about the pod.
+The URL of the pod is `enaDepositionUrl` in the `serverSide` part of the website's runtime config. The Helm chart only sets it if ENA submission is enabled, otherwise the dashboard shows the candidates without the option to submit them. The backend does not have to know about the pod.
 
 ### 5. Switch over (later)
 
