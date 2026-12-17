@@ -140,4 +140,5 @@ data class AuthorProfile(
 
 object SeqSetCitationsConstants {
     const val DOI_WEEKLY_RATE_LIMIT = 7
+    const val MAX_FIELD_LENGTH = 255
 }
