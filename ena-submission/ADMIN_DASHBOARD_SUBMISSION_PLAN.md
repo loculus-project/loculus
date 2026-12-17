@@ -1,0 +1,86 @@
+# Plan: trigger ENA deposition from the admin dashboard
+
+## Goal
+
+Today a cronjob posts a JSON file with the sequences to submit to Slack. Someone reviews it and uploads it to [pathoplexus/ena-submission](https://github.com/pathoplexus/ena-submission/), which the ena-deposition pod polls.
+
+We want to review these sequences on the admin dashboard and send them to the pod directly, without the detour via Slack and GitHub.
+
+## Overview
+
+```mermaid
+flowchart LR
+    subgraph current [Current route, stays for now]
+        cron[cronjob] --> slack[Slack] --> review[manual review] --> github[GitHub list]
+    end
+    subgraph new [New route]
+        backend["backend<br/>GET /admin/get-ena-submission-candidates"] --> dashboard[admin dashboard]
+        dashboard -. "step 4" .-> submit["ena-deposition pod<br/>POST /submit"]
+    end
+    github -- polled by pod --> table[(submission_table)]
+    submit --> table
+```
+
+## Steps
+
+### 1. Backend: list the candidates
+
+`GET /admin/get-ena-submission-candidates?organism=&page=&size=`, for superusers and the `external_metadata_updater` service user (used by the cronjob).
+
+Returns the latest released version of each accession that
+
+- is open (including restricted entries whose restriction has expired),
+- was not submitted by group 1 (INSDC ingest),
+- is not a revocation,
+- has no version-scoped external metadata from the `ena` updater (the pod sends empty metadata as soon as it picks up an entry, see step 2),
+- is not on the suppression list on GitHub. The backend loads the list on every request from `enaSuppressedListUrl` (set by the Helm chart to the URL the pod uses). If the list can't be loaded, the endpoint returns an error rather than listing suppressed entries.
+
+Entries where the submitter filled in ENA fields (e.g. a bioproject accession) are returned with `hasSubmitterProvidedEnaMetadata: true`, as this might be a user error. The cronjob reports them in a separate file. Accessions that ENA assigned to an earlier version do not count, otherwise every revision would be flagged.
+
+The response is `{ totalCount, entries }`. `entries` has the same format as the GitHub list, so it can be sent to the pod as is.
+
+The organism is required because the backend does not know which organisms are deposited to ENA.
+
+### 2. ena-deposition pod: accept the candidates
+
+`POST /submit` takes the same JSON as the GitHub list and adds the entries to `submission_table` with the same function (`upload_sequences`). Beforehand it does what the cronjob currently does when it creates the list:
+
+- map the Loculus organism to the ENA organism,
+- fill in the metadata fallback fields,
+- skip suppressed accessions (again, as the endpoint also accepts entries that don't come from the backend).
+
+For every new entry in `submission_table`, from either route, the pod sends empty version-scoped external metadata (`{}`) to the backend. This takes the entry off the list, usually within seconds. It is done by the existing loop that uploads external metadata, so it is retried if the backend is not available. The real accessions replace the empty metadata later.
+
+Access: the pod's service is a `ClusterIP` without an ingress on servers, so the endpoint is only reachable from within the cluster. It has no authentication of its own. In local development the service is a `NodePort`.
+
+### 3. Admin dashboard: show the candidates
+
+A section with an organism selector and a paginated table. Entries with submitter-provided ENA fields are marked.
+
+### 4. Send from the dashboard to the pod (not implemented yet)
+
+The browser cannot reach the pod, but the website server runs in the cluster and can. The website gets a server-side route, e.g. `POST /admin/submit-to-ena`, which takes the organism, page and selected accession versions and then
+
+1. loads that page of candidates from the backend with the user's access token,
+2. keeps the selected accession versions,
+3. sends them to `POST /submit` on the pod.
+
+Step 1 is also the access check. The website only checks that a user is logged in, not that they are a superuser, and the pod has no authentication. The backend rejects the request for anyone who is not a superuser. It also means that the browser only sends accession versions, so it cannot change the metadata or sequences that go to ENA.
+
+This needs the URL of the pod in the `serverSide` part of the website's runtime config. The backend does not have to know about the pod.
+
+### 5. Switch over (later)
+
+Once the dashboard is in use: stop polling GitHub. The cronjob can stay as a pure Slack notification, or be removed.
+
+## Running both routes at the same time
+
+The cronjob gets its sequences from the same backend endpoint, so Slack and the dashboard show the same list. It additionally removes entries that are already in `submission_table` and reports revocations, which it still determines from `get-released-data`.
+
+This is safe: the pod skips every accession version that is already in `submission_table`, no matter which route added it.
+
+## Known limitations
+
+- **Resubmitting needs an extra step.** If an entry is deleted from `submission_table` to submit it again, it stays off the list until its row in `accession_version_external_metadata` is deleted too.
+- **Entries that are in progress when this is deployed** and for which the pod has already sent a bioproject or biosample stay on the list until their run or assembly accessions arrive. Sending them again has no effect.
+- **Revocations are not on the list.** They are still only reported by the cronjob.

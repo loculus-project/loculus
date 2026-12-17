@@ -17,6 +17,7 @@ data class BackendConfig(
     val zstdCompressionLevel: Int = 10,
     val pipelineVersionUpgradeCheckIntervalSeconds: Long = 10,
     val readOnlyMode: Boolean = false,
+    val enaSuppressedListUrl: String? = null,
 ) {
     fun getInstanceConfig(organism: Organism) = organisms[organism.name] ?: throw IllegalArgumentException(
         "Organism: ${organism.name} not found in backend config. Available organisms: ${organisms.keys}",

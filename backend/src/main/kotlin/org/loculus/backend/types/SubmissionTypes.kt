@@ -260,6 +260,27 @@ data class ReleasedData(
     val aminoAcidInsertions: Map<GeneName, List<Insertion>>,
 )
 
+data class EnaSubmissionCandidates(
+    @Schema(description = "Total number of candidates, not affected by pagination")
+    val totalCount: Long,
+    @Schema(
+        description = "The key is the accession version. " +
+            "Can be sent as is to the /submit endpoint of the ena-deposition pod.",
+    )
+    val entries: Map<String, EnaSubmissionEntry>,
+)
+
+data class EnaSubmissionEntry(
+    val organism: String,
+    val metadata: MetadataMap,
+    val unalignedNucleotideSequences: Map<SegmentName, GeneticSequence?>,
+    @Schema(
+        description = "Whether the submitter filled in ENA external metadata fields, e.g. a bioproject accession. " +
+            "This might be a user error and should be reviewed before depositing the entry.",
+    )
+    val hasSubmitterProvidedEnaMetadata: Boolean,
+)
+
 data class ExternalSubmittedData(
     val accession: Accession,
     @Schema(

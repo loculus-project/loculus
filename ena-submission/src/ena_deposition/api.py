@@ -1,7 +1,8 @@
 import logging
 import threading
-from typing import cast
+from typing import Any, cast
 
+import requests
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
@@ -15,6 +16,7 @@ from .submission_db_helper import (
     db_init,
 )
 from .submission_types import Status
+from .trigger_submission_to_ena import prepare_entries, upload_sequences
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +27,17 @@ class SubmittedAccessionsResponse(BaseModel):
     status: str
     insdcAccessions: list[str]  # noqa: N815
     biosampleAccessions: list[str]  # noqa: N815
+
+
+class SubmissionEntry(BaseModel):
+    organism: str
+    metadata: dict[str, Any]
+    unalignedNucleotideSequences: dict[str, str | None]  # noqa: N815
+
+
+class SubmitResponse(BaseModel):
+    status: str
+    inserted: list[str]
 
 
 def get_bio_sample_accessions(engine: Engine) -> dict[str, str]:
@@ -85,6 +98,30 @@ def submitted_insdc_accessions():
     except Exception as e:
         logger.error(f"Failed to fetch submitted accessions: {e}")
         raise HTTPException(status_code=500, detail="Internal server error") from e
+
+
+# This endpoint has no authentication, it must only be reachable from within the cluster
+@app.post("/submit", response_model=SubmitResponse)
+def submit(entries: dict[str, SubmissionEntry]):
+    """Add entries to the submission_table, accepts the same format as the approved list on GitHub.
+
+    Entries that are suppressed or already in the submission_table are skipped.
+    """
+    config = app.state.config
+    try:
+        prepared_entries = prepare_entries(
+            config, {key: entry.model_dump() for key, entry in entries.items()}
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    except requests.exceptions.RequestException as e:
+        raise HTTPException(
+            status_code=502, detail="Failed to retrieve list of suppressed sequences"
+        ) from e
+    return {
+        "status": "ok",
+        "inserted": upload_sequences(config, app.state.engine, prepared_entries),
+    }
 
 
 def start_api(config: Config, stop_event: threading.Event):

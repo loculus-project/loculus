@@ -396,5 +396,24 @@ export type CompleteMultipartUploadRequest = z.infer<typeof completeMultipartUpl
 export const pipelineVersionStatistics = z.record(z.record(z.number()));
 export type PipelineVersionStatistics = z.infer<typeof pipelineVersionStatistics>;
 
+export const enaSubmissionCandidates = z.object({
+    totalCount: z.number(),
+    entries: z.record(
+        z.object({
+            organism: z.string(),
+            hasSubmitterProvidedEnaMetadata: z.boolean(),
+            metadata: z
+                .object({
+                    submissionId: z.string(),
+                    groupId: z.number(),
+                    groupName: z.string(),
+                    releasedDate: z.string(),
+                })
+                .passthrough(),
+        }),
+    ),
+});
+export type EnaSubmissionCandidates = z.infer<typeof enaSubmissionCandidates>;
+
 export const currentPipelineVersions = z.record(z.number());
 export type CurrentPipelineVersions = z.infer<typeof currentPipelineVersions>;

@@ -219,6 +219,22 @@ def fetch_released_entries(config: Config, organism: str) -> Iterator[dict[str, 
             }
 
 
+def fetch_ena_submission_candidates(config: Config, organism: str) -> dict[str, dict[str, Any]]:
+    """Get all sequences that can be submitted to ENA, by accession version"""
+    url = f"{backend_url(config)}/admin/get-ena-submission-candidates"
+    size = 100
+
+    candidates: dict[str, dict[str, Any]] = {}
+    page = 0
+    while True:
+        params = {"organism": organism, "page": page, "size": size}
+        response = make_request(HTTPMethod.GET, url, config, params=params).json()
+        candidates.update(response["entries"])
+        page += 1
+        if page * size >= response["totalCount"]:
+            return candidates
+
+
 def download_file(url: str, path: str, timeout: float) -> None:
     """
     Stream the contents of `url` into `path`.

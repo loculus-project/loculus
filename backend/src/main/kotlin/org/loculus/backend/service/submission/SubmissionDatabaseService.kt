@@ -15,6 +15,7 @@ import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.LongColumnType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.QueryParameter
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.TextColumnType
 import org.jetbrains.exposed.v1.core.VarCharColumnType
@@ -22,6 +23,7 @@ import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.booleanParam
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
@@ -30,6 +32,7 @@ import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.longParam
 import org.jetbrains.exposed.v1.core.max
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.notExists
 import org.jetbrains.exposed.v1.core.or
@@ -43,6 +46,7 @@ import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption.PostgreSQL.MODE
 import org.jetbrains.exposed.v1.datetime.KotlinLocalDateTimeColumnType
 import org.jetbrains.exposed.v1.datetime.dateTimeParam
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
@@ -131,6 +135,10 @@ import java.util.UUID
 import kotlin.time.Instant
 
 private val log = KotlinLogging.logger { }
+
+/** Group used by the ingest pipeline to submit data from the INSDC. */
+const val INSDC_INGEST_GROUP_ID = 1
+const val ENA_EXTERNAL_METADATA_UPDATER = "ena"
 
 enum class PreprocessingQueueState {
     READY,
@@ -1091,63 +1099,127 @@ class SubmissionDatabaseService(
     }
 
     // Make sure to keep in sync with countReleasedSubmissions query
-    fun streamReleasedSubmissions(organism: Organism): Sequence<RawProcessedData> = SequenceEntriesView.join(
-        DataUseTermsTable,
-        JoinType.LEFT,
-        additionalConstraint = {
-            (SequenceEntriesView.accessionColumn eq DataUseTermsTable.accessionColumn) and
-                (DataUseTermsTable.isNewestDataUseTerms)
-        },
-    )
-        .select(
-            SequenceEntriesView.accessionColumn,
-            SequenceEntriesView.versionColumn,
-            SequenceEntriesView.isRevocationColumn,
-            SequenceEntriesView.jointDataColumn,
-            SequenceEntriesView.submitterColumn,
-            SequenceEntriesView.groupIdColumn,
-            SequenceEntriesView.submittedAtTimestampColumn,
-            SequenceEntriesView.releasedAtTimestampColumn,
-            SequenceEntriesView.submissionIdColumn,
-            SequenceEntriesView.pipelineVersionColumn,
-            DataUseTermsTable.dataUseTermsTypeColumn,
-            DataUseTermsTable.restrictedUntilColumn,
-            DataUseTermsTable.changeDateColumn,
-        )
-        .where {
-            SequenceEntriesView.statusIs(Status.APPROVED_FOR_RELEASE) and SequenceEntriesView.organismIs(
-                organism,
-            )
-        }
-        .orderBy(
-            SequenceEntriesView.accessionColumn to SortOrder.ASC,
-            SequenceEntriesView.versionColumn to SortOrder.ASC,
-        )
+    fun streamReleasedSubmissions(organism: Organism): Sequence<RawProcessedData> = releasedSubmissionsQuery(organism)
         .fetchSize(streamBatchSize)
         .asSequence()
-        .map {
-            RawProcessedData(
-                accession = it[SequenceEntriesView.accessionColumn],
-                version = it[SequenceEntriesView.versionColumn],
-                isRevocation = it[SequenceEntriesView.isRevocationColumn],
-                submitter = it[SequenceEntriesView.submitterColumn],
-                groupId = it[SequenceEntriesView.groupIdColumn],
-                groupName = GroupEntity[it[SequenceEntriesView.groupIdColumn]].groupName,
-                submissionId = it[SequenceEntriesView.submissionIdColumn],
-                processedData = when (val processedData = it[SequenceEntriesView.jointDataColumn]) {
-                    null -> emptyProcessedDataProvider.provide(organism)
-                    else -> processedDataPostprocessor.retrieveFromStoredValue(processedData, organism)
-                },
-                pipelineVersion = it[SequenceEntriesView.pipelineVersionColumn]!!,
-                submittedAtTimestamp = it[SequenceEntriesView.submittedAtTimestampColumn],
-                releasedAtTimestamp = it[SequenceEntriesView.releasedAtTimestampColumn]!!,
-                dataUseTerms = DataUseTerms.fromParameters(
-                    DataUseTermsType.fromString(it[DataUseTermsTable.dataUseTermsTypeColumn]),
-                    it[DataUseTermsTable.restrictedUntilColumn],
-                ),
-                dataUseTermsChangeDate = it[DataUseTermsTable.changeDateColumn],
+        .map { it.toRawProcessedData(organism) }
+
+    /**
+     * Returns the total number of entries that can be deposited to ENA and the requested (0-indexed) page of them.
+     * Only the latest released version of an accession is a candidate, and only if it
+     * - is not a revocation,
+     * - is open,
+     * - was not ingested from the INSDC,
+     * - has no version-scoped external metadata from ENA, i.e. was not deposited yet,
+     * - is not one of the [suppressedAccessionVersions].
+     */
+    fun getEnaSubmissionCandidates(
+        organism: Organism,
+        suppressedAccessionVersions: List<AccessionVersion>,
+        page: Int,
+        size: Int,
+    ): Pair<Long, List<EnaSubmissionCandidate>> {
+        val newerVersion = SequenceEntriesTable.alias("newer_version")
+        val isLatestReleasedVersion = notExists(
+            newerVersion.select(newerVersion[accessionColumn]).where {
+                (newerVersion[accessionColumn] eq SequenceEntriesView.accessionColumn) and
+                    (newerVersion[versionColumn] greater SequenceEntriesView.versionColumn) and
+                    newerVersion[SequenceEntriesTable.releasedAtTimestampColumn].isNotNull()
+            },
+        )
+        val isOpen = (DataUseTermsTable.dataUseTermsTypeColumn eq DataUseTermsType.OPEN.name) or
+            (DataUseTermsTable.restrictedUntilColumn lessEq dateProvider.getCurrentDate())
+        val table = AccessionVersionExternalMetadataTable
+        val hasNoEnaMetadata = notExists(
+            table.select(table.accessionColumn).where {
+                (table.accessionColumn eq SequenceEntriesView.accessionColumn) and
+                    (table.versionColumn eq SequenceEntriesView.versionColumn) and
+                    (table.updaterIdColumn eq ENA_EXTERNAL_METADATA_UPDATER)
+            },
+        )
+        // Use processed_data instead of joint_metadata: the latter also contains accession-scoped external metadata,
+        // i.e. revisions of deposited entries would always be flagged
+        val hasSubmitterProvidedEnaMetadata = backendConfig.getInstanceConfig(organism).schema.externalMetadata
+            .filter { it.externalMetadataUpdater == ENA_EXTERNAL_METADATA_UPDATER }
+            .fold(Op.FALSE as Op<Boolean>) { condition, field ->
+                condition or
+                    SequenceEntriesView.processedDataColumn.extract<String>("metadata", field.name).isNotNull()
+            }
+            .alias("has_submitter_provided_ena_metadata")
+
+        val query = releasedSubmissionsQuery(
+            organism,
+            not(SequenceEntriesView.isRevocationColumn) and
+                (SequenceEntriesView.groupIdColumn neq INSDC_INGEST_GROUP_ID) and
+                isLatestReleasedVersion and
+                isOpen and
+                hasNoEnaMetadata and
+                not(SequenceEntriesView.accessionVersionIsIn(suppressedAccessionVersions)),
+        )
+        val totalCount = query.count()
+        val entries = query
+            .adjustSelect { select(it.fields + hasSubmitterProvidedEnaMetadata) }
+            .limit(size)
+            .offset(page.toLong() * size)
+            .map { EnaSubmissionCandidate(it.toRawProcessedData(organism), it[hasSubmitterProvidedEnaMetadata]) }
+        return totalCount to entries
+    }
+
+    private fun releasedSubmissionsQuery(organism: Organism, additionalCondition: Op<Boolean> = Op.TRUE): Query =
+        SequenceEntriesView.join(
+            DataUseTermsTable,
+            JoinType.LEFT,
+            additionalConstraint = {
+                (SequenceEntriesView.accessionColumn eq DataUseTermsTable.accessionColumn) and
+                    (DataUseTermsTable.isNewestDataUseTerms)
+            },
+        )
+            .select(
+                SequenceEntriesView.accessionColumn,
+                SequenceEntriesView.versionColumn,
+                SequenceEntriesView.isRevocationColumn,
+                SequenceEntriesView.jointDataColumn,
+                SequenceEntriesView.submitterColumn,
+                SequenceEntriesView.groupIdColumn,
+                SequenceEntriesView.submittedAtTimestampColumn,
+                SequenceEntriesView.releasedAtTimestampColumn,
+                SequenceEntriesView.submissionIdColumn,
+                SequenceEntriesView.pipelineVersionColumn,
+                DataUseTermsTable.dataUseTermsTypeColumn,
+                DataUseTermsTable.restrictedUntilColumn,
+                DataUseTermsTable.changeDateColumn,
             )
-        }
+            .where {
+                SequenceEntriesView.statusIs(Status.APPROVED_FOR_RELEASE) and
+                    SequenceEntriesView.organismIs(organism) and
+                    additionalCondition
+            }
+            .orderBy(
+                SequenceEntriesView.accessionColumn to SortOrder.ASC,
+                SequenceEntriesView.versionColumn to SortOrder.ASC,
+            )
+
+    private fun ResultRow.toRawProcessedData(organism: Organism) = RawProcessedData(
+        accession = this[SequenceEntriesView.accessionColumn],
+        version = this[SequenceEntriesView.versionColumn],
+        isRevocation = this[SequenceEntriesView.isRevocationColumn],
+        submitter = this[SequenceEntriesView.submitterColumn],
+        groupId = this[SequenceEntriesView.groupIdColumn],
+        groupName = GroupEntity[this[SequenceEntriesView.groupIdColumn]].groupName,
+        submissionId = this[SequenceEntriesView.submissionIdColumn],
+        processedData = when (val processedData = this[SequenceEntriesView.jointDataColumn]) {
+            null -> emptyProcessedDataProvider.provide(organism)
+            else -> processedDataPostprocessor.retrieveFromStoredValue(processedData, organism)
+        },
+        pipelineVersion = this[SequenceEntriesView.pipelineVersionColumn]!!,
+        submittedAtTimestamp = this[SequenceEntriesView.submittedAtTimestampColumn],
+        releasedAtTimestamp = this[SequenceEntriesView.releasedAtTimestampColumn]!!,
+        dataUseTerms = DataUseTerms.fromParameters(
+            DataUseTermsType.fromString(this[DataUseTermsTable.dataUseTermsTypeColumn]),
+            this[DataUseTermsTable.restrictedUntilColumn],
+        ),
+        dataUseTermsChangeDate = this[DataUseTermsTable.changeDateColumn],
+    )
 
     /**
      * Returns a paginated list of sequences matching the given filters.
@@ -1986,6 +2058,8 @@ private fun JdbcTransaction.findNewPreprocessingPipelineVersion(organism: String
         }
     }
 }
+
+data class EnaSubmissionCandidate(val data: RawProcessedData, val hasSubmitterProvidedEnaMetadata: Boolean)
 
 data class RawProcessedData(
     override val accession: Accession,

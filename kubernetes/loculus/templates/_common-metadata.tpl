@@ -493,6 +493,14 @@ accessionPrefix: {{ quote $.Values.accessionPrefix }}
 zstdCompressionLevel: {{ $.Values.zstdCompressionLevel }}
 pipelineVersionUpgradeCheckIntervalSeconds: {{ $.Values.pipelineVersionUpgradeCheckIntervalSeconds }}
 readOnlyMode: {{ $.Values.readOnlyMode | default false }}
+{{- if not $.Values.disableEnaSubmission }}
+{{- /* Keep in sync with secure_ena_connection in ena-submission */}}
+{{- if $.Values.enaDeposition.submitToEnaProduction }}
+enaSuppressedListUrl: "https://pathoplexus.github.io/ena-submission/suppressed/ppx-accessions-suppression-list.txt"
+{{- else }}
+enaSuppressedListUrl: {{ $.Values.enaDeposition.enaSuppressedListTestUrl | default "https://pathoplexus.github.io/ena-submission/test/ppx-accessions-suppression-list.txt" | quote }}
+{{- end }}
+{{- end }}
 name: {{ quote $.Values.name }}
 dataUseTerms:
   {{$.Values.dataUseTerms | toYaml | nindent 2}}

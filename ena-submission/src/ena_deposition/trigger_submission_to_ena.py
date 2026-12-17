@@ -4,6 +4,8 @@
 import json
 import logging
 import threading
+from collections import defaultdict
+from dataclasses import dataclass
 from typing import Any
 
 import requests
@@ -21,8 +23,115 @@ from .submission_types import AccessionVersion
 logger = logging.getLogger(__name__)
 
 
-def upload_sequences(config: Config, db_engine: Engine, sequences_to_upload: dict[str, Any]):
-    """Add new sequences to the submission_table in the database."""
+@dataclass
+class ENAOrganism:
+    enaOrganismName: str  # noqa: N815
+    referenceIdentifierField: str | None = None  # noqa: N815
+
+
+def loculus_organism_to_ena_organism(config: Config) -> dict[str, list[ENAOrganism]]:
+    loculus_organism_to_ena_organism: dict[str, list[ENAOrganism]] = defaultdict(list)
+    for ena_organism, details in config.enaOrganisms.items():
+        if details.loculusOrganism:
+            if not details.referenceIdentifierField:
+                error_msg = (
+                    "Could not find referenceIdentifierField in enaOrganism "
+                    f"config for {ena_organism}"
+                )
+                logger.error(error_msg)
+                raise ValueError(error_msg) from None
+            loculus_organism_to_ena_organism[details.loculusOrganism].append(
+                ENAOrganism(
+                    enaOrganismName=ena_organism,
+                    referenceIdentifierField=details.referenceIdentifierField,
+                )
+            )
+            continue
+        loculus_organism_to_ena_organism[ena_organism].append(
+            ENAOrganism(enaOrganismName=ena_organism)
+        )
+    return loculus_organism_to_ena_organism
+
+
+def fetch_suppressed_accessions(config: Config) -> set[AccessionVersion]:
+    """Return a set of accessions that are in the suppressed list."""
+    try:
+        response = requests.get(
+            config.suppressed_list_url,
+            timeout=60,
+        )
+        response.raise_for_status()
+    except requests.exceptions.RequestException as e:
+        logger.error(
+            f"Failed to retrieve list of suppressed sequences due to requests exception: {e}"
+        )
+        raise e
+    return {
+        AccessionVersion.from_string(line.strip())
+        for line in response.text.splitlines()
+        if line.strip()
+    }
+
+
+def assign_ena_organism(
+    entry: dict[str, Any],
+    ena_organisms: list[ENAOrganism],
+) -> str:
+    """Assign the correct ena organism based on referenceIdentifierField if present."""
+    if len(ena_organisms) == 1:
+        return ena_organisms[0].enaOrganismName
+    for ena_organism in ena_organisms:
+        suborganism_field = ena_organism.referenceIdentifierField
+        if (
+            suborganism_field
+            and entry["metadata"].get(suborganism_field) == ena_organism.enaOrganismName
+        ):
+            return ena_organism.enaOrganismName
+    error_msg = (
+        "Could not assign ena organism for entry with accessionVersion: "
+        f"{entry['metadata']['accessionVersion']}"
+    )
+    raise ValueError(error_msg)
+
+
+def update_entry(
+    entry: dict[str, Any], config: Config, ena_organisms: list[ENAOrganism]
+) -> dict[str, Any]:
+    entry["organism"] = assign_ena_organism(entry, ena_organisms)
+
+    for field, fallback_field in config.metadata_fallback_fields.items():
+        if not entry["metadata"].get(field):
+            entry["metadata"][field] = entry["metadata"].get(fallback_field)
+    return entry
+
+
+def prepare_entries(config: Config, entries: dict[str, Any]) -> dict[str, Any]:
+    """Bring entries with Loculus organisms into the format of the approved list.
+    Entries that already have an ENA organism keep it. Suppressed entries are removed."""
+    organism_map = loculus_organism_to_ena_organism(config)
+    suppressed_accessions = fetch_suppressed_accessions(config)
+    prepared_entries: dict[str, Any] = {}
+    for full_accession, entry in entries.items():
+        if AccessionVersion.from_string(full_accession) in suppressed_accessions:
+            logger.info(f"Skipping suppressed accession: {full_accession}")
+            continue
+        organism = entry["organism"]
+        if organism in config.enaOrganisms:
+            ena_organisms = [ENAOrganism(enaOrganismName=organism)]
+        elif organism in organism_map:
+            ena_organisms = organism_map[organism]
+        else:
+            msg = f"Organism {organism} of {full_accession} is not configured for ENA deposition"
+            raise ValueError(msg)
+        prepared_entries[full_accession] = update_entry(entry, config, ena_organisms)
+    return prepared_entries
+
+
+def upload_sequences(
+    config: Config, db_engine: Engine, sequences_to_upload: dict[str, Any]
+) -> list[str]:
+    """Add new sequences to the submission_table in the database, return those that were added."""
+    inserted: list[str] = []
     for full_accession, data in sequences_to_upload.items():
         accession_version = AccessionVersion.from_string(full_accession)
         if in_submission_table(
@@ -46,6 +155,8 @@ def upload_sequences(config: Config, db_engine: Engine, sequences_to_upload: dic
             logger.error(f"Failed to insert {full_accession} into submission_table")
             continue
         logger.info(f"Inserted {full_accession} into submission_table")
+        inserted.append(full_accession)
+    return inserted
 
 
 def trigger_submission_to_ena(

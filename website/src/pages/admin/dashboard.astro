@@ -2,8 +2,9 @@
 import type { Result } from 'neverthrow';
 
 import { AdminSeqSetCitationsSection } from '../../components/AdminDashboard/AdminSeqSetCitationsSection';
+import { EnaSubmissionCandidatesSection } from '../../components/AdminDashboard/EnaSubmissionCandidatesSection';
 import { PipelineStatisticsTable } from '../../components/AdminDashboard/PipelineStatisticsTable';
-import { seqSetsAreEnabled, getRuntimeConfig } from '../../config';
+import { getConfiguredOrganisms, seqSetsAreEnabled, getRuntimeConfig } from '../../config';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { serverBackendApi } from '../../services/serverApi.ts';
 import type { CurrentPipelineVersions, ProblemDetail } from '../../types/backend';
@@ -43,6 +44,16 @@ if (accessToken !== undefined) {
                             currentVersions={currentVersionsResult?.unwrapOr({})}
                         />
                     </div>
+                    <section class='mt-10'>
+                        <h2 class='text-xl font-bold mb-2'>ENA submission candidates</h2>
+                        <p class='mb-4'>Open sequences that have not been sent to the ENA deposition pipeline yet.</p>
+                        <EnaSubmissionCandidatesSection
+                            organisms={getConfiguredOrganisms().map(({ key, displayName }) => ({ key, displayName }))}
+                            clientConfig={clientConfig}
+                            accessToken={accessToken}
+                            client:load
+                        />
+                    </section>
                     {seqSetsEnabled && (
                         <section class='mt-10'>
                             <h2 class='text-xl font-bold mb-2'>SeqSet citations</h2>
