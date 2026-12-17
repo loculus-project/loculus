@@ -2,10 +2,10 @@
 import type { Result } from 'neverthrow';
 
 import { AdminSeqSetCitationsSection } from '../../components/AdminDashboard/AdminSeqSetCitationsSection';
-import { EnaSubmissionCandidatesSection } from '../../components/AdminDashboard/EnaSubmissionCandidatesSection';
 import { PipelineStatisticsTable } from '../../components/AdminDashboard/PipelineStatisticsTable';
-import { getConfiguredOrganisms, seqSetsAreEnabled, getRuntimeConfig } from '../../config';
+import { seqSetsAreEnabled, getRuntimeConfig } from '../../config';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { routes } from '../../routes/routes.ts';
 import { serverBackendApi } from '../../services/serverApi.ts';
 import type { CurrentPipelineVersions, ProblemDetail } from '../../types/backend';
 import type { AdminSeqSetCitation } from '../../types/seqSetCitation';
@@ -44,17 +44,11 @@ if (accessToken !== undefined) {
                             currentVersions={currentVersionsResult?.unwrapOr({})}
                         />
                     </div>
-                    <section class='mt-10'>
-                        <h2 class='text-xl font-bold mb-2'>ENA submission candidates</h2>
-                        <p class='mb-4'>Open sequences that have not been sent to the ENA deposition pipeline yet.</p>
-                        <EnaSubmissionCandidatesSection
-                            organisms={getConfiguredOrganisms().map(({ key, displayName }) => ({ key, displayName }))}
-                            clientConfig={clientConfig}
-                            accessToken={accessToken}
-                            submissionEnabled={getRuntimeConfig().serverSide.enaDepositionUrl !== undefined}
-                            client:load
-                        />
-                    </section>
+                    <p class='mt-10'>
+                        <a class='text-primary-700' href={routes.enaDashboard()}>
+                            ENA dashboard
+                        </a>
+                    </p>
                     {seqSetsEnabled && (
                         <section class='mt-10'>
                             <h2 class='text-xl font-bold mb-2'>SeqSet citations</h2>

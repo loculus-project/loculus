@@ -14,6 +14,7 @@ export const approxMaxAcceptableUrlLength = 7400;
 
 export const routes = {
     apiDocumentationPage: () => '/api-documentation',
+    enaDashboard: () => '/admin/ena-dashboard',
     submitToEna: () => '/admin/submit-to-ena',
     organismStartPage: (organism: string) => `/${organism}`,
     searchPage: (organism: string) => withOrganism(organism, `/search`),

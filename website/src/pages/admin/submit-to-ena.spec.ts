@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/naming-convention -- accession versions are used as object keys */
 import type { APIContext } from 'astro';
 import { http } from 'msw';
 import { beforeEach, describe, expect, test, vi } from 'vitest';

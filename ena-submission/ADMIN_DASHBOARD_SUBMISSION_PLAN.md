@@ -1,10 +1,10 @@
-# Plan: trigger ENA deposition from the admin dashboard
+# Plan: trigger ENA deposition from the ENA dashboard
 
 ## Goal
 
 Today a cronjob posts a JSON file with the sequences to submit to Slack. Someone reviews it and uploads it to [pathoplexus/ena-submission](https://github.com/pathoplexus/ena-submission/), which the ena-deposition pod polls.
 
-We want to review these sequences on the admin dashboard and send them to the pod directly, without the detour via Slack and GitHub.
+We want to review these sequences on an ENA dashboard and send them to the pod directly, without the detour via Slack and GitHub.
 
 ## Overview
 
@@ -14,7 +14,7 @@ flowchart LR
         cron[cronjob] --> slack[Slack] --> review[manual review] --> github[GitHub list]
     end
     subgraph new [New route]
-        backend["backend<br/>GET /admin/get-ena-submission-candidates"] --> dashboard[admin dashboard]
+        backend["backend<br/>GET /admin/get-ena-submission-candidates"] --> dashboard[ENA dashboard]
         dashboard -- "website server<br/>POST /admin/submit-to-ena" --> submit["ena-deposition pod<br/>POST /submit"]
     end
     github -- polled by pod --> table[(submission_table)]
@@ -53,9 +53,9 @@ For every new entry in `submission_table`, from either route, the pod sends empt
 
 Access: the pod's service is a `ClusterIP` without an ingress on servers, so the endpoint is only reachable from within the cluster. It has no authentication of its own. In local development the service is a `NodePort`.
 
-### 3. Admin dashboard: show the candidates
+### 3. ENA dashboard: show the candidates
 
-A section with an organism selector and a paginated table. Entries with submitter-provided ENA fields are marked.
+A page at `/admin/ena-dashboard`, linked from the admin dashboard, with an organism selector and a paginated table. Entries with submitter-provided ENA fields are marked.
 
 ### 4. Send from the dashboard to the pod
 

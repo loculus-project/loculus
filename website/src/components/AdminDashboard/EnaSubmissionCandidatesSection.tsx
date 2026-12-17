@@ -6,11 +6,11 @@ import { routes } from '../../routes/routes';
 import { getErrorMessage } from '../../services/apiRequest';
 import { ENA_SUBMISSION_CANDIDATES_PAGE_SIZE } from '../../settings';
 import type { ClientConfig } from '../../types/runtimeConfig';
-import DisabledUntilHydrated from '../DisabledUntilHydrated';
 import { Button } from '../common/Button';
 import { Checkbox } from '../common/Checkbox';
 import ErrorBox from '../common/ErrorBox';
 import { Pagination } from '../common/Pagination';
+import { Select } from '../common/Select';
 import { Spinner } from '../common/Spinner';
 import { withQueryProvider } from '../common/withQueryProvider';
 
@@ -60,21 +60,20 @@ const InnerEnaSubmissionCandidatesSection: FC<Props> = ({
         <>
             <label>
                 Organism:{' '}
-                <DisabledUntilHydrated>
-                    <select
-                        value={organism}
-                        onChange={(event) => {
-                            setOrganism(event.target.value);
-                            goToPage(1);
-                        }}
-                    >
-                        {organisms.map(({ key, displayName }) => (
-                            <option key={key} value={key}>
-                                {displayName}
-                            </option>
-                        ))}
-                    </select>
-                </DisabledUntilHydrated>
+                <Select
+                    className='border border-gray-300 p-2 rounded-md shadow-xs focus:outline-hidden focus:ring-1 focus:ring-primary-600 focus:border-primary-600'
+                    value={organism}
+                    onChange={(event) => {
+                        setOrganism(event.target.value);
+                        goToPage(1);
+                    }}
+                >
+                    {organisms.map(({ key, displayName }) => (
+                        <option key={key} value={key}>
+                            {displayName}
+                        </option>
+                    ))}
+                </Select>
             </label>
             {isLoading && <Spinner />}
             {error !== null && <ErrorBox>Failed to load ENA submission candidates: {getErrorMessage(error)}</ErrorBox>}

@@ -10,7 +10,7 @@ It then creates a Slack notification with this list,
 after manual review the list can be uploaded to [github.com/pathoplexus/ena-submission](https://github.com/pathoplexus/ena-submission/).
 
 The ena-deposition pod queries this GitHub repo for new sequences.
-Alternatively, sequences in the same format can be sent to the `/submit` endpoint of the ena-deposition pod API. The `/admin/get-ena-submission-candidates` backend-endpoint returns the sequences that can be submitted in this format, they are also shown on the admin dashboard (see [ADMIN_DASHBOARD_SUBMISSION_PLAN.md](ADMIN_DASHBOARD_SUBMISSION_PLAN.md)).
+Alternatively, sequences in the same format can be sent to the `/submit` endpoint of the ena-deposition pod API. The `/admin/get-ena-submission-candidates` backend-endpoint returns the sequences that can be submitted in this format, they are also shown on the ENA dashboard (`/admin/ena-dashboard`) (see [ADMIN_DASHBOARD_SUBMISSION_PLAN.md](ADMIN_DASHBOARD_SUBMISSION_PLAN.md)).
 Upon finding a new sequence (or a new version of an already submitted sequence) the pod adds it to the `submission_table` in the `ena_deposition_schema` schema of the Loculus database.
 This triggers the ENA submission process, there are four main steps to this submission:
 creation of projects, samples, raw reads (only if the sequence has raw reads attached) and assemblies.
@@ -102,7 +102,7 @@ original files through a `BAM` or `FASTQ` manifest entry. See
 
 ### get_ena_submission_list
 
-This script runs twice daily (01:00 and 13:00) as a kubernetes cronjob. For each organism with an `enaOrganism` config it gets the sequences that are ready for submission to ENA from the Loculus backend (`/admin/get-ena-submission-candidates`, the same list as on the admin dashboard) and sends this list as a compressed json file to our slack channel. Sequences are ready for submission IFF all of the following are true:
+This script runs twice daily (01:00 and 13:00) as a kubernetes cronjob. For each organism with an `enaOrganism` config it gets the sequences that are ready for submission to ENA from the Loculus backend (`/admin/get-ena-submission-candidates`, the same list as on the ENA dashboard) and sends this list as a compressed json file to our slack channel. Sequences are ready for submission IFF all of the following are true:
 
 - data in state APPROVED_FOR_RELEASE
 - data must be state "OPEN" for use
