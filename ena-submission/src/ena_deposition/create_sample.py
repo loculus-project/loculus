@@ -214,6 +214,8 @@ def sync_state_with_submission_table(db_engine: Engine, config: Config):
     logger.debug(
         f"Found {len(ready_to_submit)} entries in submission_table in status SUBMITTED_PROJECT"
     )
+
+    not_submitted_entries: dict[str, str] = {}
     for row in ready_to_submit:
         seq_key = asdict(row.pkey)
 
@@ -232,10 +234,7 @@ def sync_state_with_submission_table(db_engine: Engine, config: Config):
             )
             continue
         if len(corresponding_sample) == 1:
-            logger.debug(
-                f"Entry for {seq_key} already exists in sample_table with status "
-                f"{corresponding_sample[0].status}, not updating submission_table status."
-            )
+            not_submitted_entries[str(seq_key)] = corresponding_sample[0].status
             continue
         if len(corresponding_sample) > 1:
             logger.error(
@@ -256,6 +255,12 @@ def sync_state_with_submission_table(db_engine: Engine, config: Config):
                 result={EnaResultField.BIOSAMPLE: biosample} if biosample else None,
                 submitter_provided=bool(biosample),
             ),
+        )
+    if not_submitted_entries:
+        logger.debug(
+            f"Could not add {len(not_submitted_entries)} entries to sample_table from "
+            f"submission_table, as they are already exist and have different "
+            f"statuses: {set(not_submitted_entries.values())}"
         )
 
 
