@@ -785,12 +785,11 @@ def accessions_of_upload(
     """Check the scoping of one upload's payloads and return all of its ENA accessions."""
     config = get_config(CONFIG_FILE)
 
-    # Payloads without external metadata are omitted, so either scope may be missing
+    # The accession-scoped payload is omitted if empty, the version-scoped one is always sent
     accession_scoped = [p for p in payloads if "version" not in p]
     version_scoped = [p for p in payloads if "version" in p]
     assert len(accession_scoped) <= 1
-    assert len(version_scoped) <= 1
-    assert payloads
+    assert len(version_scoped) == 1
 
     accessions: dict[str, Any] = {}
     for payload in accession_scoped:
@@ -801,7 +800,6 @@ def accessions_of_upload(
     for payload in version_scoped:
         assert payload["accession"] == TEST_ACCESSION
         assert payload["version"] == version
-        assert payload["externalMetadata"]
         assert not any(is_accession_scoped(config, field) for field in payload["externalMetadata"])
         accessions.update(payload["externalMetadata"])
 
@@ -847,7 +845,8 @@ def multi_segment_submission(
     upload_sequences(config, db_engine, sequences_to_upload)
     check_sequences_uploaded(db_engine, sequences_to_upload)
     get_external_metadata_and_send_to_loculus(db_engine, config)
-    mock_submit_external_metadata.assert_not_called()
+    # Empty metadata marks the entry as in progress
+    assert uploads.next_upload() == {}
 
     _test_successful_project_submission(db_engine, config, sequences_to_upload)
     get_external_metadata_and_send_to_loculus(db_engine, config)

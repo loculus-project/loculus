@@ -16,6 +16,16 @@ keycloakExtraEnv:
     value: "false"
 disableRawReadsProcessingService: false
 disableEnaSubmission: true
+# Only used if deployed with --enableEnaSubmission
+enaDeposition:
+  # Nothing is sent to ENA, the ena-deposition pod uses ena-submission/test/fake_ena.py instead
+  useFakeEna: true
+  # The .invalid domain never resolves, so no sequences are added from the approved list on GitHub
+  enaApprovedListTestUrl: "http://ena.invalid/approved_ena_submission_list.json"
+  # Don't make the tests wait
+  configFile:
+    time_between_iterations: 2
+    min_between_ena_checks: 0
 auth:
   verifyEmail: false
 host: localhost:3000

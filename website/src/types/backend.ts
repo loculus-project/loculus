@@ -396,5 +396,68 @@ export type CompleteMultipartUploadRequest = z.infer<typeof completeMultipartUpl
 export const pipelineVersionStatistics = z.record(z.record(z.number()));
 export type PipelineVersionStatistics = z.infer<typeof pipelineVersionStatistics>;
 
+export const enaSubmissionCandidates = z.object({
+    totalCount: z.number(),
+    entries: z.record(
+        z.object({
+            organism: z.string(),
+            hasSubmitterProvidedEnaMetadata: z.boolean(),
+            metadata: z
+                .object({
+                    submissionId: z.string(),
+                    groupId: z.number(),
+                    groupName: z.string(),
+                    releasedDate: z.string(),
+                })
+                .passthrough(),
+            unalignedNucleotideSequences: z.record(z.string().nullable()),
+        }),
+    ),
+});
+export type EnaSubmissionCandidates = z.infer<typeof enaSubmissionCandidates>;
+
+export const submitToEnaRequest = z.object({
+    organism: z.string(),
+    /** 0-indexed page of the candidates that contains the entries */
+    page: z.number().int().nonnegative(),
+    /** Candidates from this page, possibly edited by the user */
+    entries: enaSubmissionCandidates.shape.entries,
+});
+export type SubmitToEnaRequest = z.infer<typeof submitToEnaRequest>;
+
+export const submitToEnaResponse = z.object({
+    /** Accession versions that were added, i.e. that were not suppressed or already sent */
+    inserted: z.array(z.string()),
+});
+export type SubmitToEnaResponse = z.infer<typeof submitToEnaResponse>;
+
+const enaSubmissionStep = z.object({ status: z.string(), errors: z.array(z.string()).nullable() }).nullable();
+
+/** Response of the ena-deposition pod, not of the backend */
+export const enaSubmissionStatuses = z.object({
+    totalCount: z.number(),
+    submissions: z.array(
+        z.object({
+            accession: z.string(),
+            version: z.number(),
+            organism: z.string(),
+            groupId: z.number(),
+            startedAt: z.string(),
+            statusAll: z.string(),
+            project: enaSubmissionStep,
+            sample: enaSubmissionStep,
+            rawReads: enaSubmissionStep,
+            assembly: enaSubmissionStep,
+        }),
+    ),
+});
+export type EnaSubmissionStatuses = z.infer<typeof enaSubmissionStatuses>;
+
+export const enaSubmissionStatusesRequest = z.object({
+    page: z.coerce.number().int().nonnegative(),
+    onlyErrors: z.enum(['true', 'false']),
+});
+export type EnaSubmissionStatusesRequest = z.infer<typeof enaSubmissionStatusesRequest>;
+
 export const currentPipelineVersions = z.record(z.number());
 export type CurrentPipelineVersions = z.infer<typeof currentPipelineVersions>;

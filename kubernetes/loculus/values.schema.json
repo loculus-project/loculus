@@ -2046,6 +2046,11 @@
           "description": "If true, the ENA submission will be sent to the production ENA server. If false, it will be sent to the test ENA server.",
           "default": false
         },
+        "useFakeEna": {
+          "type": "boolean",
+          "description": "For testing: deploy a fake ENA and send submissions there instead of to the test ENA server. Ignored if submitting to the production ENA server.",
+          "default": false
+        },
         "enaDbName": {
           "type": "string",
           "description": "Name of Loculus instance in ENA",

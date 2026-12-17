@@ -5,6 +5,7 @@ import { AdminSeqSetCitationsSection } from '../../components/AdminDashboard/Adm
 import { PipelineStatisticsTable } from '../../components/AdminDashboard/PipelineStatisticsTable';
 import { seqSetsAreEnabled, getRuntimeConfig } from '../../config';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { routes } from '../../routes/routes.ts';
 import { serverBackendApi } from '../../services/serverApi.ts';
 import type { CurrentPipelineVersions, ProblemDetail } from '../../types/backend';
 import type { AdminSeqSetCitation } from '../../types/seqSetCitation';
@@ -43,6 +44,11 @@ if (accessToken !== undefined) {
                             currentVersions={currentVersionsResult?.unwrapOr({})}
                         />
                     </div>
+                    <p class='mt-10'>
+                        <a class='text-primary-700' href={routes.enaDashboard()}>
+                            ENA dashboard
+                        </a>
+                    </p>
                     {seqSetsEnabled && (
                         <section class='mt-10'>
                             <h2 class='text-xl font-bold mb-2'>SeqSet citations</h2>

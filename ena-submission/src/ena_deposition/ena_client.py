@@ -4,6 +4,7 @@ Also parses ENA's responses into CreationResults.
 """
 
 import glob
+import gzip
 import json
 import logging
 import re
@@ -208,6 +209,23 @@ def post_webin_cli(
     center_name=None,
     context: Literal["genome", "reads"] = "genome",
 ) -> subprocess.CompletedProcess:
+    if config.ena_test_url:
+        # webin-cli always contacts ENA, so send the manifest to the fake ENA instead
+        manifest = Path(manifest_filename).read_text(encoding="utf-8")
+        chromosome_list = re.search(r"^CHROMOSOME_LIST\t(.+)$", manifest, re.MULTILINE)
+        segments = (
+            len(gzip.decompress(Path(chromosome_list[1]).read_bytes()).splitlines())
+            if chromosome_list
+            else 1
+        )
+        response = requests.post(
+            f"{config.ena_test_url}/webin-cli/{context}",
+            params={"segments": segments},
+            data=manifest.encode(),
+            timeout=config.ena_http_timeout_seconds,
+        )
+        response.raise_for_status()
+        return subprocess.CompletedProcess(args=[], returncode=0, stdout=response.text, stderr="")
     logger.debug(
         f"Posting manifest {manifest_filename} to ENA Webin CLI with test={config.test} and "
         f"center_name={center_name}"
@@ -565,7 +583,8 @@ def accession_exists(
     """Make request to ENA to check if an accession exists
     Returns True if accession exists, False otherwise.
     """
-    url = f"https://www.ebi.ac.uk/ena/browser/api/summary/{accession}"
+    ena_url = config.ena_test_url or "https://www.ebi.ac.uk"
+    url = f"{ena_url}/ena/browser/api/summary/{accession}"
     try:
         response = ena_http_get_with_retry(config, url)
         return int(response.json()["total"]) > 0

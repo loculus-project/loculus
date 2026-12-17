@@ -16,6 +16,7 @@ on:
     paths:
       - "backend/**"
       - "cli/**"
+      - "ena-submission/**"
       - "keycloak/**"
       - "kubernetes/**"
       - "loculus-silo/**"
@@ -83,7 +84,7 @@ jobs:
           ./deploy.py --verbose cluster --bind-all
       - name: Deploy with Helm
         run: |
-          ./deploy.py --verbose helm \
+          ./deploy.py --verbose --enableEnaSubmission helm \
             --branch ${{ github.ref_name }} \
             --sha ${{ env.sha }} \
             --for-e2e \

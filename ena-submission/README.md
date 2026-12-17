@@ -10,6 +10,7 @@ It then creates a Slack notification with this list,
 after manual review the list can be uploaded to [github.com/pathoplexus/ena-submission](https://github.com/pathoplexus/ena-submission/).
 
 The ena-deposition pod queries this GitHub repo for new sequences.
+Alternatively, sequences in the same format can be sent to the `/submit` endpoint of the ena-deposition pod API. The `/admin/get-ena-submission-candidates` backend-endpoint returns the sequences that can be submitted in this format, they are also shown on the ENA dashboard (`/admin/ena-dashboard`) (see [ADMIN_DASHBOARD_SUBMISSION_PLAN.md](ADMIN_DASHBOARD_SUBMISSION_PLAN.md)).
 Upon finding a new sequence (or a new version of an already submitted sequence) the pod adds it to the `submission_table` in the `ena_deposition_schema` schema of the Loculus database.
 This triggers the ENA submission process, there are four main steps to this submission:
 creation of projects, samples, raw reads (only if the sequence has raw reads attached) and assemblies.
@@ -24,6 +25,8 @@ and INSDC assembly accessions of samples Loculus submitted to the INSDC.
 Sequences with these accessions are filtered out of the data ingested from the INSDC.
 
 ### Status lifecycle
+
+The ENA dashboard (`/admin/ena-dashboard`) shows the status and errors of all submissions. It gets them from the `/submissions` endpoint of the ena-deposition pod API.
 
 Each (accession, version) has an overall status in `submission_table.status_all`:
 
@@ -101,17 +104,18 @@ original files through a `BAM` or `FASTQ` manifest entry. See
 
 ### get_ena_submission_list
 
-This script runs twice daily (01:00 and 13:00) as a kubernetes cronjob. For each organism with an `enaOrganism` config it calls the Loculus backend (`/get-released-data`), computes a new list of sequences that are ready for submission to ENA and sends this list as a compressed json file to our slack channel. Sequences are ready for submission IFF all of the following are true:
+This script runs twice daily (01:00 and 13:00) as a kubernetes cronjob. For each organism with an `enaOrganism` config it gets the sequences that are ready for submission to ENA from the Loculus backend (`/admin/get-ena-submission-candidates`, the same list as on the ENA dashboard) and sends this list as a compressed json file to our slack channel. Sequences are ready for submission IFF all of the following are true:
 
 - data in state APPROVED_FOR_RELEASE
 - data must be state "OPEN" for use
 - data must not already exist in ENA or be in the submission process, this means:
-  - data was not submitted by the `config.ingest_pipeline_submission_group`
+  - data was not submitted by the INSDC ingest group (group 1)
+  - the accession version has no version-scoped external metadata from ENA
   - this (or a later) version is not in the `submission_table` - a later version of a sequence that is already in the `submission_table` will be added to the list (as a revision)
   - the accession version is not in the suppressed list (`config.suppressed_list_url`)
-- only the highest qualifying version of each accession is added to the list
+- it is the latest released version of the accession and not a revocation
 
-Sequences with `ena-specific-metadata` fields are uploaded in a separate file with a warning, and sequences whose latest version is a revocation are uploaded in a separate file (these might need to be suppressed in ENA).
+Sequences with `ena-specific-metadata` fields provided by the submitter are uploaded in a separate file with a warning, and sequences whose latest version is a revocation are uploaded in a separate file (these might need to be suppressed in ENA). The revocations are determined from `/get-released-data`.
 
 ## Threads
 
@@ -224,6 +228,7 @@ Every `min_between_publicness_checks` (12h) query ENA and NCBI for all bioprojec
 Runs a FastAPI server (default `127.0.0.1:5000`, configurable via `ena_deposition_host` and `ena_deposition_port`) with:
 
 - `/health`
+- `/submit` (POST): adds the sent sequences to the `submission_table`, like sequences from the approved list on GitHub. Suppressed sequences and sequences that are already in the table are skipped. The endpoint has no authentication and must only be reachable from within the cluster.
 - `/submitted`: all biosample accessions in `sample_table` in state SUBMITTED and all INSDC nucleotide accessions in `assembly_table` in state SUBMITTED or WAITING. This is used by ingest to filter out sequences submitted by Loculus.
 
 ## Revisions

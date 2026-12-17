@@ -10,6 +10,7 @@ import {
     currentPipelineVersions,
     dataUseTermsHistoryEntry,
     type EditedSequenceEntryData,
+    enaSubmissionCandidates,
     getSequencesResponse,
     group,
     groupDetails,
@@ -374,6 +375,20 @@ export function backendApi(backendUrl: string, accessToken?: string) {
                 headers,
                 signal,
                 responseSchema: currentPipelineVersions,
+            }),
+
+        getEnaSubmissionCandidates: (
+            /** `page` is 0-indexed */
+            params: { organism: string; page: number; size: number },
+            { signal }: RequestOptions = {},
+        ) =>
+            sendRequest(backendUrl, {
+                method: 'get',
+                path: '/admin/get-ena-submission-candidates',
+                params,
+                headers,
+                signal,
+                responseSchema: enaSubmissionCandidates,
             }),
 
         getAllSeqSetCitations: (_params?: undefined, { signal }: RequestOptions = {}) =>

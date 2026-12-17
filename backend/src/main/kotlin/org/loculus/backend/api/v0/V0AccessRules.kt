@@ -32,6 +32,10 @@ private val headEndpointsThatArePublic = arrayOf(
     "/files/get/**",
 )
 
+private val adminEndpointsForExternalMetadataUpdater = arrayOf(
+    "/admin/get-ena-submission-candidates",
+)
+
 private val adminEndpoints = arrayOf(
     "/admin/*",
 )
@@ -43,5 +47,8 @@ fun v0AccessRules(auth: AuthorizeHttpRequestsConfigurer<HttpSecurity>.Authorizat
     auth.requestMatchers(
         *endpointsForExternalMetadataUpdater,
     ).hasAuthority(EXTERNAL_METADATA_UPDATER)
+    auth.requestMatchers(
+        *adminEndpointsForExternalMetadataUpdater,
+    ).hasAnyAuthority(SUPER_USER, EXTERNAL_METADATA_UPDATER)
     auth.requestMatchers(*adminEndpoints).hasAuthority(SUPER_USER)
 }

@@ -13,6 +13,8 @@ export type ClientConfig = z.infer<typeof serviceUrls>;
 export const serverConfig = serviceUrls.merge(
     z.object({
         keycloakUrl: z.string(),
+        /** Only set if ENA submission is enabled */
+        enaDepositionUrl: z.string().optional(),
     }),
 );
 

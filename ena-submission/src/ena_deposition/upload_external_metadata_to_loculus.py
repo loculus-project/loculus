@@ -164,15 +164,15 @@ def get_external_metadata_to_upload(
     """Get external metadata to upload to Loculus for a given submission entry, and a boolean
     indicating whether all accessions have been received from ENA for this entry.
 
-    Returns up to two NDJSON payloads for the backend (payloads without any external
-    metadata are omitted, to avoid writing empty rows in the backend):
+    Returns up to two NDJSON payloads for the backend:
     - accession-scoped (no `version`): bioproject, biosample and unversioned INSDC accessions.
       These describe the sample/project rather than the specific sequence, so they also
       apply to later revisions of the accession (until the revision itself is deposited and
-      re-sends them).
+      re-sends them). Omitted if empty.
     - accession-version-scoped: run accession and assembly accessions (GCA, versioned INSDC
       accessions), as these refer to the exact raw reads/sequence that was deposited -
-      a revision with updated raw reads gets a new run.
+      a revision with updated raw reads gets a new run. Also sent if empty, as this tells the
+      backend that the deposition of this accession version is in progress.
     """
     accession = entry.accession
     version = entry.version
@@ -187,25 +187,22 @@ def get_external_metadata_to_upload(
         get_assembly_accessions_from_db(db_engine, config, accession, version, organism)
     )
 
-    payloads = [
-        {
-            "accession": accession,
-            "externalMetadata": {
-                **bioproject_accession,
-                **biosample_accession,
-                **assembly_accession,
-            },
+    accession_metadata = {
+        **bioproject_accession,
+        **biosample_accession,
+        **assembly_accession,
+    }
+    version_payload = {
+        "accession": accession,
+        "version": version,
+        "externalMetadata": {
+            **versioned_assembly_accession,
+            **run_accession,
         },
-        {
-            "accession": accession,
-            "version": version,
-            "externalMetadata": {
-                **versioned_assembly_accession,
-                **run_accession,
-            },
-        },
-    ]
-    payloads = [payload for payload in payloads if payload["externalMetadata"]]
+    }
+    payloads: list[dict[str, Any]] = [version_payload]
+    if accession_metadata:
+        payloads.insert(0, {"accession": accession, "externalMetadata": accession_metadata})
 
     return payloads, all(
         [
@@ -227,6 +224,7 @@ def merged_external_metadata(payloads: list[dict[str, Any]]) -> dict[str, Any]:
 
 def get_external_metadata_and_send_to_loculus(db_engine: Engine, config: Config) -> None:
     for status in (
+        StatusAll.READY_TO_SUBMIT,
         StatusAll.SUBMITTED_PROJECT,
         StatusAll.SUBMITTED_SAMPLE,
         StatusAll.SUBMITTED_RAW_READS,
@@ -244,12 +242,10 @@ def get_external_metadata_and_send_to_loculus(db_engine: Engine, config: Config)
             previously_uploaded: dict[str, Any] = entry.external_metadata or {}
             new_external_metadata = merged_external_metadata(payloads)
 
-            if new_external_metadata and (
-                not previously_uploaded
-                or any(
-                    previously_uploaded.get(key) != value
-                    for key, value in new_external_metadata.items()
-                )
+            # Nothing was sent yet if external_metadata is None, then also send empty metadata
+            if entry.external_metadata is None or any(
+                previously_uploaded.get(key) != value
+                for key, value in new_external_metadata.items()
             ):
                 try:
                     submit_external_metadata(

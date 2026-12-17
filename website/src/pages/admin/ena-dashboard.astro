@@ -1,0 +1,43 @@
+---
+import { EnaSubmissionCandidatesSection } from '../../components/AdminDashboard/EnaSubmissionCandidatesSection';
+import { EnaSubmissionStatusSection } from '../../components/AdminDashboard/EnaSubmissionStatusSection';
+import { getConfiguredOrganisms, getRuntimeConfig } from '../../config';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getAccessToken } from '../../utils/getAccessToken';
+
+const accessToken = getAccessToken(Astro.locals.session);
+const runtimeConfig = getRuntimeConfig();
+const submissionEnabled = runtimeConfig.serverSide.enaDepositionUrl !== undefined;
+---
+
+<BaseLayout title='ENA dashboard'>
+    <h1 class='title mb-4'>ENA dashboard</h1>
+    {accessToken === undefined ? (
+        <p>You must be logged in.</p>
+    ) : (
+        <>
+            <section aria-labelledby='ena-candidates' class='mb-8'>
+                <h2 id='ena-candidates' class='text-xl font-bold mb-2'>
+                    ENA submission candidates
+                </h2>
+                <p class='mb-4'>Open sequences that have not been sent to the ENA deposition pipeline yet.</p>
+                <EnaSubmissionCandidatesSection
+                    organisms={getConfiguredOrganisms().map(({ key, displayName }) => ({ key, displayName }))}
+                    clientConfig={runtimeConfig.public}
+                    accessToken={accessToken}
+                    submissionEnabled={submissionEnabled}
+                    client:load
+                />
+            </section>
+            {submissionEnabled && (
+                <section aria-labelledby='ena-submissions'>
+                    <h2 id='ena-submissions' class='text-xl font-bold mb-2'>
+                        ENA submissions
+                    </h2>
+                    <p class='mb-4'>Status of the sequences in the ENA deposition pipeline, latest first.</p>
+                    <EnaSubmissionStatusSection client:load />
+                </section>
+            )}
+        </>
+    )}
+</BaseLayout>

@@ -4,7 +4,9 @@ from unittest.mock import Mock, patch
 
 from ena_deposition.config import get_config
 from ena_deposition.submission_db_helper import SubmissionTableEntry
+from ena_deposition.submission_types import StatusAll
 from ena_deposition.upload_external_metadata_to_loculus import (
+    get_external_metadata_and_send_to_loculus,
     get_external_metadata_to_upload,
     merged_external_metadata,
 )
@@ -68,7 +70,7 @@ def test_get_external_metadata_to_upload_splits_accession_and_version_scope() ->
     }
 
 
-def test_get_external_metadata_to_upload_omits_empty_payloads() -> None:
+def test_get_external_metadata_to_upload_omits_only_empty_accession_scope() -> None:
     config = get_config(CONFIG_FILE)
     fields = config.loculus_accession_fields
     organism = next(iter(config.enaOrganisms))
@@ -98,4 +100,46 @@ def test_get_external_metadata_to_upload_omits_empty_payloads() -> None:
                 fields.biosample: "SAMEA1",
             },
         },
+        {"accession": "LOC_1", "version": 2, "externalMetadata": {}},
     ]
+
+
+def send_new_entry(external_metadata: dict | None) -> tuple[Mock, Mock]:
+    """Run the upload for an entry that ENA has not returned any accessions for"""
+    config = get_config(CONFIG_FILE)
+    entry = SubmissionTableEntry(
+        accession="LOC_1",
+        version=2,
+        organism=next(iter(config.enaOrganisms)),
+        group_id=1,
+        external_metadata=external_metadata,
+    )
+
+    def find(_engine, model_class, conditions):
+        is_new_entry = conditions == {"status_all": StatusAll.READY_TO_SUBMIT}
+        return [entry] if model_class is SubmissionTableEntry and is_new_entry else []
+
+    with (
+        patch(f"{MODULE}.find_conditions_in_db", side_effect=find),
+        patch(f"{MODULE}.submit_external_metadata") as submit,
+        patch(f"{MODULE}.update_with_retry") as update,
+    ):
+        get_external_metadata_and_send_to_loculus(Mock(), config)
+    return submit, update
+
+
+def test_new_entry_is_marked_as_in_progress() -> None:
+    submit, update = send_new_entry(external_metadata=None)
+
+    submit.assert_called_once()
+    assert submit.call_args.args[0] == [
+        {"accession": "LOC_1", "version": 2, "externalMetadata": {}}
+    ]
+    assert update.call_args.kwargs["update_values"] == {"external_metadata": {}}
+
+
+def test_entry_is_marked_as_in_progress_only_once() -> None:
+    submit, update = send_new_entry(external_metadata={})
+
+    submit.assert_not_called()
+    update.assert_not_called()

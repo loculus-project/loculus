@@ -28,6 +28,9 @@ data:
     keycloak_token_url: {{ $keycloakHost -}}/realms/loculus/protocol/openid-connect/token
     approved_list_test_url: {{ $enaApprovedListTestUrl }}
     suppressed_list_test_url: {{ $enaSuppressedListTestUrl }}
+    {{- if .Values.enaDeposition.useFakeEna }}
+    ena_test_url: http://loculus-fake-ena-service:8000
+    {{- end }}
     {{- with .Values.enaDeposition.configFile }}
     {{- . | toYaml | nindent 4 }}
     {{- end }}

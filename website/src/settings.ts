@@ -1,4 +1,6 @@
 export const pageSize = 100;
+export const ENA_SUBMISSION_CANDIDATES_PAGE_SIZE = 20;
+export const ENA_SUBMISSIONS_PAGE_SIZE = 20;
 
 export const ACCESSION_VERSION_FIELD = 'accessionVersion';
 export const ACCESSION_FIELD = 'accession';

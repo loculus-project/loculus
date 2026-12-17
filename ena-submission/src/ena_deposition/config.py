@@ -115,6 +115,8 @@ class Config(BaseModel):
     ena_submission_password: SecretStr
     ena_submission_username: str
     ena_reports_service_url: str
+    # Fake ENA (test/fake_ena.py) to use instead of ENA dev, ignored when submitting to production
+    ena_test_url: str | None = None
     submit_to_ena_prod: bool = False
     is_broker: bool = False
     allowed_submission_hosts: list[str] = field(
@@ -182,7 +184,8 @@ def secure_ena_connection(config: Config):
     if submit_to_ena_dev:
         config.test = True
         logger.info("Submitting to ENA dev environment")
-        config.ena_submission_url = "https://wwwdev.ebi.ac.uk/ena/submit/drop-box/submit"
+        ena_url = config.ena_test_url or "https://wwwdev.ebi.ac.uk"
+        config.ena_submission_url = f"{ena_url}/ena/submit/drop-box/submit"
         config.approved_list_url = (
             config.approved_list_test_url
             or "https://pathoplexus.github.io/ena-submission/test/approved_ena_submission_list.json"
@@ -191,10 +194,11 @@ def secure_ena_connection(config: Config):
             config.suppressed_list_test_url
             or "https://pathoplexus.github.io/ena-submission/test/ppx-accessions-suppression-list.txt"
         )
-        config.ena_reports_service_url = "https://wwwdev.ebi.ac.uk/ena/submit/report"
+        config.ena_reports_service_url = f"{ena_url}/ena/submit/report"
 
     if submit_to_ena_prod:
         config.test = False
+        config.ena_test_url = None
         logger.warning("WARNING: Submitting to ENA production")
         config.ena_submission_url = "https://www.ebi.ac.uk/ena/submit/drop-box/submit"
         config.approved_list_url = "https://pathoplexus.github.io/ena-submission/approved/approved_ena_submission_list.json"

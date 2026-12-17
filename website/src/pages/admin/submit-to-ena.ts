@@ -1,0 +1,65 @@
+import type { APIRoute } from 'astro';
+
+import { getRuntimeConfig } from '../../config.ts';
+import { getInstanceLogger } from '../../logger.ts';
+import { enaDepositionApi } from '../../services/enaDepositionApi.ts';
+import { withResult } from '../../services/result.ts';
+import { serverBackendApi } from '../../services/serverApi.ts';
+import { ENA_SUBMISSION_CANDIDATES_PAGE_SIZE } from '../../settings.ts';
+import { submitToEnaRequest } from '../../types/backend.ts';
+import { getAccessToken } from '../../utils/getAccessToken.ts';
+import { problemResponse } from '../../utils/problemResponse.ts';
+
+const logger = getInstanceLogger('submit-to-ena');
+
+/**
+ * Sends ENA submission candidates, which the user may have edited, to the ena-deposition pod.
+ *
+ * The pod has no authentication. Loading the candidates from the backend is the access check: the backend rejects the
+ * request if the user is not a superuser. Never send anything to the pod before it succeeded.
+ */
+export const POST: APIRoute = async ({ request, locals }) => {
+    const { enaDepositionUrl } = getRuntimeConfig().serverSide;
+    if (enaDepositionUrl === undefined) {
+        return errorResponse(404, 'ENA submission is not enabled on this instance');
+    }
+
+    const accessToken = getAccessToken(locals.session);
+    if (accessToken === undefined) {
+        return errorResponse(401, 'You must be logged in');
+    }
+
+    const parsedRequest = submitToEnaRequest.safeParse(await request.json().catch(() => undefined));
+    if (!parsedRequest.success) {
+        return errorResponse(400, `Invalid request: ${parsedRequest.error.message}`);
+    }
+    const { organism, page, entries } = parsedRequest.data;
+
+    const candidatesResult = await serverBackendApi(accessToken).getEnaSubmissionCandidates({
+        organism,
+        page,
+        size: ENA_SUBMISSION_CANDIDATES_PAGE_SIZE,
+    });
+    if (candidatesResult.isErr()) {
+        return problemResponse(candidatesResult.error);
+    }
+
+    const candidates = candidatesResult.value.entries;
+    const notOnPage = Object.keys(entries).filter((accessionVersion) => !(accessionVersion in candidates));
+    if (notOnPage.length > 0) {
+        return errorResponse(409, `Not on this page of the submission candidates: ${notOnPage.join(', ')}`);
+    }
+
+    const enaDeposition = withResult(enaDepositionApi(enaDepositionUrl), { logger, serviceName: 'ena-deposition' });
+    const submitResult = await enaDeposition.submit(entries);
+    if (submitResult.isErr()) {
+        return problemResponse(submitResult.error);
+    }
+
+    logger.info(`Added to the ENA submission queue: ${submitResult.value.inserted.join(', ')}`);
+    return Response.json(submitResult.value);
+};
+
+function errorResponse(status: number, detail: string): Response {
+    return problemResponse({ title: 'Failed to submit to ENA', status, detail });
+}

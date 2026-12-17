@@ -29,7 +29,10 @@ import org.loculus.backend.service.submission.UpdateTrackerTable
 import org.loculus.backend.service.submission.dbtables.ACCESSION_EXTERNAL_METADATA_TABLE_NAME
 import org.loculus.backend.service.submission.dbtables.ACCESSION_VERSION_EXTERNAL_METADATA_TABLE_NAME
 import org.loculus.backend.service.submission.dbtables.CURRENT_PROCESSING_PIPELINE_TABLE_NAME
+import org.loculus.backend.types.AccessionVersion
 import org.loculus.backend.types.DataUseTerms
+import org.loculus.backend.types.EnaSubmissionCandidates
+import org.loculus.backend.types.EnaSubmissionEntry
 import org.loculus.backend.types.FileCategory
 import org.loculus.backend.types.FileCategoryFilesMap
 import org.loculus.backend.types.FileIdAndNameAndReadUrl
@@ -94,6 +97,43 @@ open class ReleasedDataModel(
                     organism,
                 )
             }
+    }
+
+    /** Returns a page of the entries that can be deposited to ENA, in the format the ena-deposition pod accepts. */
+    @Transactional(readOnly = true)
+    open fun getEnaSubmissionCandidates(
+        organism: Organism,
+        suppressedAccessionVersions: List<AccessionVersion>,
+        page: Int,
+        size: Int,
+    ): EnaSubmissionCandidates {
+        val (totalCount, candidates) = submissionDatabaseService.getEnaSubmissionCandidates(
+            organism,
+            suppressedAccessionVersions,
+            page,
+            size,
+        )
+        // Candidates are always the latest released version
+        val latestVersions = candidates.associate { it.data.accession to it.data.version }
+
+        return EnaSubmissionCandidates(
+            totalCount = totalCount,
+            entries = candidates.associate { (rawProcessedData, hasSubmitterProvidedEnaMetadata) ->
+                val releasedData = computeAdditionalMetadataFields(
+                    rawProcessedData,
+                    latestVersions,
+                    latestRevocationVersions = emptyMap(),
+                    earliestReleaseDateFinder = null,
+                    organism,
+                )
+                rawProcessedData.displayAccessionVersion() to EnaSubmissionEntry(
+                    organism = organism.name,
+                    metadata = releasedData.metadata,
+                    unalignedNucleotideSequences = releasedData.unalignedNucleotideSequences,
+                    hasSubmitterProvidedEnaMetadata = hasSubmitterProvidedEnaMetadata,
+                )
+            },
+        )
     }
 
     /**
