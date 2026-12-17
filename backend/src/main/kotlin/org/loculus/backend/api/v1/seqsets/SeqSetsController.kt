@@ -13,6 +13,9 @@ import org.loculus.backend.config.ENABLE_SEQSETS_TRUE_VALUE
 import org.loculus.backend.config.V1_API_VERSION
 import org.loculus.backend.errors.BadRequestException
 import org.loculus.backend.service.seqsetcitations.SeqSetCitationsDatabaseService
+import org.loculus.backend.types.AccessionVersion
+import org.loculus.backend.types.AccessionWithOptionalVersion
+import org.loculus.backend.types.AccessionWithoutVersion
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -50,26 +53,6 @@ private const val SEQSET_ID_DESCRIPTION =
 private const val UNVERSIONED_SEQSET_ID_DESCRIPTION = "The ID of the SeqSet. A version must not be provided."
 private const val VERSIONED_SEQSET_ID_DESCRIPTION = "The ID of the SeqSet. A version must also be provided."
 
-private fun parseSeqSetId(seqSetId: String): Pair<String, Long?> {
-    if ('.' !in seqSetId) {
-        return seqSetId to null
-    }
-    val version = seqSetId.substringAfterLast('.').toLongOrNull()
-        ?: throw BadRequestException("The version in SeqSet ID $seqSetId is not an integer.")
-    return seqSetId.substringBeforeLast('.') to version
-}
-
-private fun parseVersionedSeqSetId(seqSetId: String): Pair<String, Long> {
-    val (id, version) = parseSeqSetId(seqSetId)
-    return id to (version ?: throw BadRequestException("SeqSet ID $seqSetId must include a version."))
-}
-
-private fun requireUnversionedSeqSetId(seqSetId: String) {
-    if ('.' in seqSetId) {
-        throw BadRequestException("SeqSet ID $seqSetId must not include a version.")
-    }
-}
-
 @Tag(
     name = "SeqSets",
     description = "Create, update, get and delete SeqSets, create DOIs for them, and list and manage their citations.",
@@ -90,11 +73,8 @@ class SeqSetsController(private val seqSetCitationsService: SeqSetCitationsDatab
     fun getSeqSet(
         @Parameter(
             description = SEQSET_ID_DESCRIPTION,
-        ) @PathVariable seqSetId: String,
-    ): V1SeqSet {
-        val (id, version) = parseSeqSetId(seqSetId)
-        return V1SeqSet.from(seqSetCitationsService.getSeqSet(id, version))
-    }
+        ) @PathVariable seqSetId: AccessionWithOptionalVersion,
+    ): V1SeqSet = V1SeqSet.from(seqSetCitationsService.getSeqSet(seqSetId.accession, seqSetId.version))
 
     @Operation(summary = "List the records of a SeqSet", description = "List the records of a SeqSet.")
     @ApiResponse(responseCode = "200", description = "Returns the records of the requested SeqSet.")
@@ -106,11 +86,9 @@ class SeqSetsController(private val seqSetCitationsService: SeqSetCitationsDatab
     fun getSeqSetRecords(
         @Parameter(
             description = SEQSET_ID_DESCRIPTION,
-        ) @PathVariable seqSetId: String,
-    ): List<V1SeqSetRecord> {
-        val (id, version) = parseSeqSetId(seqSetId)
-        return seqSetCitationsService.getSeqSetRecords(id, version).map(V1SeqSetRecord::from)
-    }
+        ) @PathVariable seqSetId: AccessionWithOptionalVersion,
+    ): List<V1SeqSetRecord> =
+        seqSetCitationsService.getSeqSetRecords(seqSetId.accession, seqSetId.version).map(V1SeqSetRecord::from)
 
     @Operation(summary = "List the citations of a SeqSet", description = "List the citations of a SeqSet.")
     @ApiResponse(responseCode = "200", description = "Returns the citations of the requested SeqSet.")
@@ -122,11 +100,9 @@ class SeqSetsController(private val seqSetCitationsService: SeqSetCitationsDatab
     fun getSeqSetCitations(
         @Parameter(
             description = SEQSET_ID_DESCRIPTION,
-        ) @PathVariable seqSetId: String,
-    ): List<V1CitationSource> {
-        val (id, version) = parseSeqSetId(seqSetId)
-        return seqSetCitationsService.getSeqSetCitations(id, version).map(V1CitationSource::from)
-    }
+        ) @PathVariable seqSetId: AccessionWithOptionalVersion,
+    ): List<V1CitationSource> =
+        seqSetCitationsService.getSeqSetCitations(seqSetId.accession, seqSetId.version).map(V1CitationSource::from)
 
     @Operation(summary = "List the versions of a SeqSet", description = "List the versions of a SeqSet.")
     @ApiResponse(
@@ -141,11 +117,8 @@ class SeqSetsController(private val seqSetCitationsService: SeqSetCitationsDatab
     fun getSeqSetVersions(
         @Parameter(
             description = UNVERSIONED_SEQSET_ID_DESCRIPTION,
-        ) @PathVariable seqSetId: String,
-    ): List<V1SeqSet> {
-        requireUnversionedSeqSetId(seqSetId)
-        return seqSetCitationsService.getSeqSetVersions(seqSetId).map(V1SeqSet::from)
-    }
+        ) @PathVariable seqSetId: AccessionWithoutVersion,
+    ): List<V1SeqSet> = seqSetCitationsService.getSeqSetVersions(seqSetId.accession).map(V1SeqSet::from)
 
     @Operation(summary = "Get the author of a SeqSet", description = "Get the author of a SeqSet.")
     @ApiResponse(responseCode = "200", description = "Returns the author of the requested SeqSet.")
@@ -160,11 +133,9 @@ class SeqSetsController(private val seqSetCitationsService: SeqSetCitationsDatab
     fun getSeqSetAuthor(
         @Parameter(
             description = SEQSET_ID_DESCRIPTION,
-        ) @PathVariable seqSetId: String,
-    ): V1AuthorProfile {
-        val (id, version) = parseSeqSetId(seqSetId)
-        return V1AuthorProfile.from(seqSetCitationsService.getSeqSetAuthor(id, version))
-    }
+        ) @PathVariable seqSetId: AccessionWithOptionalVersion,
+    ): V1AuthorProfile =
+        V1AuthorProfile.from(seqSetCitationsService.getSeqSetAuthor(seqSetId.accession, seqSetId.version))
 
     @Operation(
         summary = "List the requesting user's SeqSets",
@@ -246,16 +217,13 @@ class SeqSetsController(private val seqSetCitationsService: SeqSetCitationsDatab
         @HiddenParam authenticatedUser: AuthenticatedUser,
         @Parameter(
             description = UNVERSIONED_SEQSET_ID_DESCRIPTION,
-        ) @PathVariable seqSetId: String,
+        ) @PathVariable seqSetId: AccessionWithoutVersion,
         @Parameter(description = "Details and records of the SeqSet being updated.")
         @RequestBody
         seqSet: V1SubmittedSeqSet,
-    ): V1SeqSet {
-        requireUnversionedSeqSetId(seqSetId)
-        return V1SeqSet.from(
-            seqSetCitationsService.updateSeqSet(authenticatedUser, seqSetId, seqSet.toServiceSubmittedSeqSet()),
-        )
-    }
+    ): V1SeqSet = V1SeqSet.from(
+        seqSetCitationsService.updateSeqSet(authenticatedUser, seqSetId.accession, seqSet.toServiceSubmittedSeqSet()),
+    )
 
     @Operation(
         summary = "Create a DOI for a SeqSet version",
@@ -286,11 +254,9 @@ class SeqSetsController(private val seqSetCitationsService: SeqSetCitationsDatab
         @HiddenParam authenticatedUser: AuthenticatedUser,
         @Parameter(
             description = VERSIONED_SEQSET_ID_DESCRIPTION,
-        ) @PathVariable seqSetId: String,
-    ): V1SeqSet {
-        val (id, version) = parseVersionedSeqSetId(seqSetId)
-        return V1SeqSet.from(seqSetCitationsService.createSeqSetDOI(authenticatedUser, id, version))
-    }
+        ) @PathVariable seqSetId: AccessionVersion,
+    ): V1SeqSet =
+        V1SeqSet.from(seqSetCitationsService.createSeqSetDOI(authenticatedUser, seqSetId.accession, seqSetId.version))
 
     @Operation(
         summary = "Delete a SeqSet version",
@@ -311,10 +277,9 @@ class SeqSetsController(private val seqSetCitationsService: SeqSetCitationsDatab
         @HiddenParam authenticatedUser: AuthenticatedUser,
         @Parameter(
             description = VERSIONED_SEQSET_ID_DESCRIPTION,
-        ) @PathVariable seqSetId: String,
+        ) @PathVariable seqSetId: AccessionVersion,
     ) {
-        val (id, version) = parseVersionedSeqSetId(seqSetId)
-        seqSetCitationsService.deleteSeqSet(authenticatedUser, id, version)
+        seqSetCitationsService.deleteSeqSet(authenticatedUser, seqSetId.accession, seqSetId.version)
     }
 
     @Operation(summary = "Validate SeqSet records", description = "Validate SeqSet records.")
@@ -420,11 +385,7 @@ class SeqSetsController(private val seqSetCitationsService: SeqSetCitationsDatab
     fun getSequenceCitations(
         @Parameter(
             description = "The accession of the sequence entry. A version must not be provided.",
-        ) @PathVariable accession: String,
-    ): List<V1SequenceCitation> {
-        if ('.' in accession) {
-            throw BadRequestException("Accession $accession must not include a version.")
-        }
-        return seqSetCitationsService.getSequenceCitations(accession).map(V1SequenceCitation::from)
-    }
+        ) @PathVariable accession: AccessionWithoutVersion,
+    ): List<V1SequenceCitation> =
+        seqSetCitationsService.getSequenceCitations(accession.accession).map(V1SequenceCitation::from)
 }
