@@ -98,9 +98,10 @@ def get_sample(db, version: int) -> SampleTableEntry:
 
 @patch("ena_deposition.create_project.create_ena_project", autospec=True)
 @patch("ena_deposition.call_loculus.get_group_info", autospec=True)
-def test_default_project_created_despite_supplied_project(
+def test_supplied_project_not_reused_for_submission_without_bioproject(
     mock_group_info: Mock, mock_create: Mock, db, config
 ):
+    """A project supplied for one sequence is not used for the group's other sequences."""
     mock_group_info.return_value = Group._create_example_for_tests()
     mock_create.return_value = CreationResult(
         errors=[], warnings=[], result={EnaResultField.BIOPROJECT: OWN_PROJECT}
@@ -121,11 +122,24 @@ def test_default_project_created_despite_supplied_project(
     assert project.result == {EnaResultField.BIOPROJECT: OWN_PROJECT}
 
 
-def test_supplied_project_is_marked(db, config):
+@patch("ena_deposition.create_project.accession_exists", autospec=True, return_value=True)
+@patch("ena_deposition.create_project.create_ena_project", autospec=True)
+@patch("ena_deposition.call_loculus.get_group_info", autospec=True)
+def test_supplied_project_is_used_instead_of_creating_one(
+    mock_group_info: Mock, mock_create: Mock, _mock_exists: Mock, db, config
+):
+    mock_group_info.return_value = Group._create_example_for_tests()
     add_project(db, OWN_PROJECT, submitter_provided=False)
     add_submission(db, 1, StatusAll.READY_TO_SUBMIT, bioprojectAccession=SUPPLIED_PROJECT)
+
     create_project.sync_state_with_submission_table(db, config)
-    project = find_conditions_in_db(db, ProjectTableEntry, {"status": Status.READY})[0]
+    create_project.project_table_create(db, config)
+    create_project.sync_state_with_submission_table(db, config)
+
+    mock_create.assert_not_called()
+    submission = get_submission(db, 1)
+    assert submission.status_all == StatusAll.SUBMITTED_PROJECT
+    project = find_conditions_in_db(db, ProjectTableEntry, {"project_id": submission.project_id})[0]
     assert project.submitter_provided
     assert project.result == {EnaResultField.BIOPROJECT: SUPPLIED_PROJECT}
 
