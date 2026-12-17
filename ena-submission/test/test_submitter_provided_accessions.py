@@ -153,18 +153,6 @@ def test_revision_keeps_project_of_previous_version(db, config):
     assert get_submission(db, 2).project_id == supplied_id
 
 
-def test_revision_ignores_project_of_rejected_version(db, config):
-    own_id = add_project(db, OWN_PROJECT, submitter_provided=False)
-    supplied_id = add_project(db, SUPPLIED_PROJECT, submitter_provided=True)
-    add_submission(db, 1, StatusAll.SUBMITTED_ALL, own_id)
-    add_submission(db, 2, StatusAll.SUBMITTED_SAMPLE, supplied_id)
-    add_to_db(db, AssemblyTableEntry(accession=ACCESSION, version=1, status=Status.SUBMITTED))
-    add_to_db(db, AssemblyTableEntry(accession=ACCESSION, version=2, status=Status.HAS_ERRORS))
-    add_submission(db, 3, StatusAll.READY_TO_SUBMIT)
-    create_project.sync_state_with_submission_table(db, config)
-    assert get_submission(db, 3).project_id == own_id
-
-
 @pytest.mark.parametrize(
     ("biosample", "submitter_provided"), [(OWN_SAMPLE, False), (SUPPLIED_SAMPLE, True)]
 )

@@ -131,7 +131,7 @@ In a loop:
 
 - Get sequences in `submission_table` in state READY_TO_SUBMIT
   - if (bioprojectAccession exists in the metadata): only consider entries in the `project_table` for (group_id, organism) with this bioproject accession
-  - else if (an earlier version of the accession already has a project): only consider that project (preferring versions whose assembly was accepted by ENA)
+  - else if (an earlier version of the accession already has a project): only consider the project of the latest such version
   - else: only consider the default project for (group_id, organism), i.e. the one created by us (`submitter_provided` is false)
   - if (there exists exactly one corresponding entry in the `project_table`):
     - if (entry is in status SUBMITTED): update `submission_table` to SUBMITTED_PROJECT (add center_name and project_id).
