@@ -1,6 +1,7 @@
 import logging
 import re
 import threading
+from collections import Counter
 from dataclasses import asdict
 from datetime import datetime
 
@@ -215,7 +216,7 @@ def sync_state_with_submission_table(db_engine: Engine, config: Config):
         f"Found {len(ready_to_submit)} entries in submission_table in status SUBMITTED_PROJECT"
     )
 
-    not_submitted_entries: dict[str, str] = {}
+    unsubmitted_sample_statuses: Counter[str] = Counter()
     for row in ready_to_submit:
         seq_key = asdict(row.pkey)
 
@@ -234,7 +235,7 @@ def sync_state_with_submission_table(db_engine: Engine, config: Config):
             )
             continue
         if len(corresponding_sample) == 1:
-            not_submitted_entries[str(seq_key)] = corresponding_sample[0].status
+            unsubmitted_sample_statuses[str(corresponding_sample[0].status)] += 1
             continue
         if len(corresponding_sample) > 1:
             logger.error(
@@ -256,11 +257,10 @@ def sync_state_with_submission_table(db_engine: Engine, config: Config):
                 submitter_provided=bool(biosample),
             ),
         )
-    if not_submitted_entries:
+    if unsubmitted_sample_statuses:
         logger.debug(
-            f"Could not add {len(not_submitted_entries)} entries to sample_table from "
-            f"submission_table, as they are already exist and have different "
-            f"statuses: {set(not_submitted_entries.values())}"
+            f"{unsubmitted_sample_statuses.total()} entries already in sample_table but not yet "
+            f"SUBMITTED, by status: {dict(unsubmitted_sample_statuses)}"
         )
 
 
