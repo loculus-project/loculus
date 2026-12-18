@@ -28,6 +28,7 @@ Environment variables mirror the historical shell scripts:
 - `SILO_RUN_TIMEOUT_SECONDS` (default `3600`)
 - `SILO_IMPORT_INCREMENTAL` (default `false`, `true` fetches only new and changed records from `get-released-data-changes` and applies them instead of rebuilding the database on every change. With more than 500,000 released records the importer fetches all records whenever something changed and rebuilds the database, as it does without the flag, because the hashes would exceed the request size limit of the backend)
 - `ROOT_DIR` (optional alternative root for the `/preprocessing` tree)
+- `KEYCLOAK_TOKEN_URL`, `KEYCLOAK_USERNAME`, `KEYCLOAK_PASSWORD` (needed when `SILO_IMPORT_INCREMENTAL` is `true`: `get-released-data-changes` requires a user with the `silo_importer` or `super_user` role)
 
 ## Container image
 

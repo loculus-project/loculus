@@ -87,6 +87,7 @@ def run_cycle(
         timeout: int = 300,
         method: str = "GET",
         body: dict[str, str] | None = None,
+        headers: dict[str, str] | None = None,  # ruff:ignore[unused-function-argument]
     ) -> HttpResponse:
         endpoint = url.rsplit("/", 1)[1].removesuffix("?compression=zstd")
         requests.append((method, endpoint, body if method == "POST" else etag))

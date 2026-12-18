@@ -84,6 +84,15 @@ spec:
               {{- else }}
               value: "http://loculus-backend-service:8079/{{ $key }}"
               {{- end }}
+            - name: KEYCLOAK_TOKEN_URL
+              value: {{ $keycloakTokenUrl | quote }}
+            - name: KEYCLOAK_USERNAME
+              value: "silo_importer"
+            - name: KEYCLOAK_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: service-accounts
+                  key: siloImporterPassword
             {{- if $lineageSystem }}
               {{- $defsBySystem := dict -}}
               {{- range $ls := $lineageSystem }}

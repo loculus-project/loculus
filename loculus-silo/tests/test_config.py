@@ -1,4 +1,4 @@
-# ruff:file-ignore[assert]
+# ruff:file-ignore[assert, hardcoded-password-string]
 from __future__ import annotations
 
 import json
@@ -65,3 +65,13 @@ def test_hierarchical_filters_invalid_json(monkeypatch: pytest.MonkeyPatch) -> N
 
     with pytest.raises(RuntimeError, match="HIERARCHICAL_FILTERS must be valid JSON"):
         ImporterConfig.from_env()
+
+
+def test_keycloak_password_not_in_repr(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BACKEND_BASE_URL", "http://example.com")
+    monkeypatch.setenv("KEYCLOAK_PASSWORD", "secret")
+
+    config = ImporterConfig.from_env()
+
+    assert config.keycloak_password == "secret"
+    assert "secret" not in repr(config)

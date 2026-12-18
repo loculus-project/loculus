@@ -91,6 +91,7 @@ def _download_file(
     timeout: int = 300,
     method: str = "GET",
     body: dict[str, str] | None = None,
+    headers: dict[str, str] | None = None,
 ) -> HttpResponse:
     """
     Download a file using requests.
@@ -102,6 +103,7 @@ def _download_file(
         timeout: Request timeout in seconds
         method: HTTP method
         body: Optional JSON request body
+        headers: Optional additional request headers
 
     Returns:
         HttpResponse with status code and headers
@@ -109,7 +111,7 @@ def _download_file(
     Raises:
         RuntimeError: If the download fails
     """
-    headers = {}
+    headers = dict(headers or {})
     if etag and etag != "0":
         headers["If-None-Match"] = etag
 
@@ -132,6 +134,20 @@ def _download_file(
     except requests.RequestException as exc:
         msg = f"Failed to download from {url}: {exc}"
         raise RuntimeError(msg) from exc
+
+
+def _auth_headers(config: ImporterConfig) -> dict[str, str]:
+    if not config.keycloak_token_url:
+        return {}
+    data = {
+        "client_id": "backend-client",
+        "username": config.keycloak_username,
+        "password": config.keycloak_password,
+        "grant_type": "password",
+    }
+    response = requests.post(config.keycloak_token_url, data=data, timeout=30)
+    response.raise_for_status()
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
 # Type for download function (allows test mocking)
@@ -201,6 +217,7 @@ class DownloadManager:
                     300,
                     "POST",
                     known_hashes,
+                    _auth_headers(config),
                 )
 
             if response.status_code >= BAD_REQUEST:

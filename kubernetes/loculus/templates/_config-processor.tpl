@@ -37,6 +37,11 @@
         secretKeyRef:
           name: service-accounts
           key: externalMetadataUpdaterPassword
+    - name: LOCULUSSUB_siloImporterPassword
+      valueFrom:
+        secretKeyRef:
+          name: service-accounts
+          key: siloImporterPassword
     - name: LOCULUSSUB_backendUserPassword
       valueFrom:
         secretKeyRef:
