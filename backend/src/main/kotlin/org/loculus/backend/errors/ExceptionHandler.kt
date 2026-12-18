@@ -2,6 +2,7 @@ package org.loculus.backend.errors
 
 import jakarta.validation.ConstraintViolationException
 import mu.KotlinLogging
+import org.springframework.beans.TypeMismatchException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
@@ -111,6 +112,17 @@ class ExceptionHandler : ResponseEntityExceptionHandler() {
             )
     }
 
+    @ExceptionHandler(TooManyRequestsException::class)
+    @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+    fun handleTooManyRequestsException(e: TooManyRequestsException): ResponseEntity<ProblemDetail> {
+        log.info { "Caught too many requests exception: ${e.message}" }
+
+        return responseEntity(
+            HttpStatus.TOO_MANY_REQUESTS,
+            e.message,
+        )
+    }
+
     @ExceptionHandler(ServiceUnavailableException::class)
     @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
     fun handleServiceUnavailableException(e: ServiceUnavailableException): ResponseEntity<ProblemDetail> {
@@ -152,6 +164,18 @@ class ExceptionHandler : ResponseEntityExceptionHandler() {
         return super.createProblemDetail(ex, status, defaultDetail, detailMessageCode, detailMessageArguments, request)
     }
 
+    override fun handleTypeMismatch(
+        ex: TypeMismatchException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+        val reason = (ex.mostSpecificCause as? UnprocessableEntityException)?.message
+            ?: return super.handleTypeMismatch(ex, headers, status, request)
+        val body = createProblemDetail(ex, status, reason, null, null, request)
+        return handleExceptionInternal(ex, body, headers, status, request)
+    }
+
     override fun handleHttpMessageNotReadable(
         ex: HttpMessageNotReadableException,
         headers: HttpHeaders,
@@ -171,4 +195,5 @@ class NotFoundException(message: String) : RuntimeException(message)
 class ProcessingValidationException(message: String) : RuntimeException(message)
 class DuplicateKeyException(message: String) : RuntimeException(message)
 class ConflictException(message: String) : RuntimeException(message)
+class TooManyRequestsException(message: String) : RuntimeException(message)
 class ServiceUnavailableException(message: String) : RuntimeException(message)
