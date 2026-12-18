@@ -45,6 +45,7 @@ class SecurityConfig {
                 "/api-docs/**",
                 "/api-docs.yaml/**",
                 "/swagger-ui/**",
+                "/*/lapis/**",
             ).permitAll()
             auth.requestMatchers(HttpMethod.OPTIONS).permitAll()
             v1AccessRules(auth)

@@ -88,6 +88,15 @@ fileSharing:
   outputFileUrlType: website
   maxFileSizeBytes: 2147483648 # 2 GiB
 resources:
+  organismSpecific:
+    hcv:
+      ingest: # parses the whole NCBI download before subsampling
+        requests:
+          memory: "1Gi"
+          cpu: "200m"
+        limits:
+          cpu: "1000m"
+          memory: "20Gi"
   website:
     requests:
       memory: "100Mi"
@@ -148,7 +157,7 @@ resources:
       memory: "500Mi"
       cpu: "100m"
     limits:
-      memory: "3Gi"
+      memory: "5Gi" # the query engine holds every organism's released data, including all of HCV
   preprocessing:
     requests:
       memory: "200Mi"
@@ -179,3 +188,13 @@ defaultOrganisms:
   cchf: *fileSharingOrganismDefaults
   cchf-multi-ref: *fileSharingOrganismDefaults
   enteroviruses: *fileSharingOrganismDefaults
+  hcv:
+    enabled: true
+    ingest:
+      configFile:
+        subsample_fraction: 1.0 # all of NCBI's HCV, to test the query engine at scale
+# Preview of the backend's query engine (branch feat/released-data-changelog): the website queries the backend
+queryEngine:
+  enabled: true
+# keep the databases across commits: refilling all of HCV takes about 15 hours
+developmentDatabasePersistence: true
