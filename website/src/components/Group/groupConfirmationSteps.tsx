@@ -107,14 +107,19 @@ export const insdcPreviewStep = ({
                 </table>
                 <p className='text-xs text-gray-600 mt-1'>
                     *We will create one BioProject for each organism this group submits sequences for. In the BioProject
-                    title, <code>&lt;organism&gt;</code> will be replaced with the organism's scientific name, e.g.{' '}
+                    title, <code>&lt;organism&gt;</code> will be replaced with the organism's scientific name, e.g.,{' '}
                     <em>Monkeypox virus</em>.
                 </p>
                 {isEdit && (
                     <p className='text-sm text-gray-800 mt-4'>
-                        <strong>Editing group information won't change records already in the INSDC.</strong>{' '}
+                        <strong>Editing group information on {instanceName} won't update existing INSDC records.</strong>{' '}
                         Furthermore, updating group information on {instanceName} after you've already submitted
-                        sequences through the group may lead to inconsistent annotations on future INSDC records.
+                        sequences through the group may lead to inconsistent annotations on future INSDC records. You
+                        may consider{' '}
+                        <a href={routes.createGroup()} target='_blank' className='underline'>
+                            creating a new group
+                        </a>{' '}
+                        instead to avoid this.
                     </p>
                 )}
             </>
