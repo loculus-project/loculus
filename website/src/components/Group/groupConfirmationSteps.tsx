@@ -112,7 +112,9 @@ export const insdcPreviewStep = ({
                 </p>
                 {isEdit && (
                     <p className='text-sm text-gray-800 mt-4'>
-                        <strong>Editing group information on {instanceName} won't update existing INSDC records.</strong>{' '}
+                        <strong>
+                            Editing group information on {instanceName} won't update existing INSDC records.
+                        </strong>{' '}
                         Furthermore, updating group information on {instanceName} after you've already submitted
                         sequences through the group may lead to inconsistent annotations on future INSDC records. You
                         may consider{' '}

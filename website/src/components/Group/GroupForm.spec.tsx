@@ -232,7 +232,7 @@ describe('GroupForm', () => {
         ).toBeVisible();
         expect(within(dialog).getByText('institution, City, state, Zimbabwe')).toBeVisible();
         expect(
-            within(dialog).queryByText(/editing group information won't change records already in the insdc/i),
+            within(dialog).queryByText(/editing group information on/i),
         ).not.toBeInTheDocument();
         expect(onSubmit).not.toHaveBeenCalled();
 
@@ -262,7 +262,7 @@ describe('GroupForm', () => {
         // the group being edited doesn't count as a duplicate, so the INSDC preview is the only step
         expect(within(dialog).queryByText(/group name already in use/i)).not.toBeInTheDocument();
         expect(
-            within(dialog).getByText(/editing group information won't change records already in the insdc/i),
+            within(dialog).getByText(/editing group information on/i),
         ).toBeVisible();
     });
 
