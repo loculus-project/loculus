@@ -9,16 +9,6 @@ ARG COMMIT=8d38b2739524cca52857d9d09ff05e9373cea4df
 # Install the binary into /usr/local/cargo/bin
 RUN cargo install --git $REPO --rev $COMMIT
 
-# --- SILO binary download stage ---
-FROM curlimages/curl:8.23.0 AS silo-downloader
-
-# must match the rhydb version in pyproject.toml
-ARG SILO_VERSION=0.17.6
-ARG TARGETARCH
-
-RUN curl -fsSL "https://github.com/GenSpectrum/LAPIS-SILO/releases/download/v${SILO_VERSION}/silo-linux-${TARGETARCH}.tar.gz" \
-    | tar -xz -C /tmp && mv /tmp/silo-linux-${TARGETARCH} /tmp/silo && chmod +x /tmp/silo
-
 # --- Python runtime stage ---
 FROM python:3.11.18-slim
 
@@ -38,6 +28,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 COPY --from=rust-builder /usr/local/cargo/bin/legacy-ndjson-transformer /usr/local/bin/legacy-ndjson-transformer
 
 # Copy the SILO binary
-COPY --from=silo-downloader /tmp/silo /usr/local/bin/silo
+# RhyDB with the LAPIS shim, built in https://github.com/corneliusroemer-agent/RhyDB/tree/lapis-perf
+COPY --from=ghcr.io/corneliusroemer-agent/rhydb-lapis-shim:3506d4a1fae49a7ac4661ec9e9b711bc7fc51539 /usr/local/bin/rhydb /usr/local/bin/silo
 
 ENTRYPOINT ["silo-import"]
