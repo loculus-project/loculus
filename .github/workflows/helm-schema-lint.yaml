@@ -35,3 +35,6 @@ jobs:
 
       - name: Test backend issuer config rendering
         run: bash kubernetes/test-backend-auth-config.sh
+
+      - name: Test ephemeral dev recovery rendering
+        run: bash kubernetes/test-ephemeral-dev-recovery.sh
