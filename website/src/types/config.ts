@@ -42,6 +42,7 @@ export const linkMenuItem = z.object({
 
 export const customDisplayTypes = z.enum([
     'badge',
+    'commaSeparatedLinks',
     'dataUseTerms',
     'fileList',
     'generatedBadge',

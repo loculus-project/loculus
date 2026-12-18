@@ -58,9 +58,13 @@ def extract_names_df(archive: io.BytesIO) -> pd.DataFrame:
         .loc[:, ["tax_id", "name_txt", "name_class"]]
     )
 
-    df = df[df["name_class"].isin({"scientific name", "common name", "genbank common name"})]
+    df = df[
+        df["name_class"].isin({"scientific name", "common name", "genbank common name"})
+    ]
     df["name_class"] = (
-        df["name_class"].replace("genbank common name", "common name").astype("category")
+        df["name_class"]
+        .replace("genbank common name", "common name")
+        .astype("category")
     )
 
     df_wide = (
@@ -71,7 +75,9 @@ def extract_names_df(archive: io.BytesIO) -> pd.DataFrame:
             aggfunc=lambda x: "; ".join(sorted(x)),
         )
         .reset_index()
-        .rename(columns={"scientific name": "scientific_name", "common name": "common_name"})
+        .rename(
+            columns={"scientific name": "scientific_name", "common name": "common_name"}
+        )
     )
 
     df_wide.columns.name = None
@@ -101,7 +107,9 @@ def add_tree_depth(df: pd.DataFrame, root_id: int):
             f"Expected pd.DataFrame with columns '['tax_id', 'parent_id']', got '{df.columns}'"
         )
     if not df["tax_id"].nunique() == df.shape[0]:
-        raise ValueError("At least one tax_id has multiple parents, this should not be possible")
+        raise ValueError(
+            "At least one tax_id has multiple parents, this should not be possible"
+        )
 
     # Build a directed graph from the dataframe
     # Include all tax_ids, but since the root is specified as
@@ -109,7 +117,9 @@ def add_tree_depth(df: pd.DataFrame, root_id: int):
     G = nx.DiGraph()
     G.add_nodes_from(df["tax_id"])
     G.add_edges_from(
-        df[df["tax_id"] != root_id][["parent_id", "tax_id"]].itertuples(index=False, name=None)
+        df[df["tax_id"] != root_id][["parent_id", "tax_id"]].itertuples(
+            index=False, name=None
+        )
     )
 
     depth_map: dict[int, int] = nx.single_source_shortest_path_length(G, root_id)
@@ -137,7 +147,9 @@ def write_to_sqlite(df: pd.DataFrame, output_db: Path) -> None:
     with sqlite3.connect(output_db) as conn:
         df.to_sql("taxonomy", conn, if_exists="replace", index=False)
 
-        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_tax_id ON taxonomy(tax_id);")
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_tax_id ON taxonomy(tax_id);"
+        )
         conn.execute("CREATE INDEX IF NOT EXISTS idx_parent_id ON taxonomy(parent_id);")
         conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_scientific_name ON taxonomy(scientific_name COLLATE NOCASE);"

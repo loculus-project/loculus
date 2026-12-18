@@ -3,7 +3,8 @@ import React from 'react';
 import { AuthorList } from './AuthorList';
 import DataTableEntry from './DataTableEntry';
 import { type DataTableData } from './getDataTableData';
-import { type TableDataEntry } from './types';
+import { getNextcladeDatasetUrl } from './getNextcladeDatasets';
+import { type NextcladeDatasetInfo, type TableDataEntry } from './types';
 import { type DataUseTermsHistoryEntry } from '../../types/backend';
 import { DEFAULT_AA_MUTATION_DETAILS_HEADER, DEFAULT_NUC_MUTATION_DETAILS_HEADER } from '../../types/config';
 import { type ReferenceAccession, type ReferenceGenomesInfo } from '../../types/referencesGenomes';
@@ -14,6 +15,7 @@ import {
     type SegmentReferenceSelections,
 } from '../../utils/sequenceTypeHelpers';
 import CitationList from '../SeqSetCitations/CitationList';
+import { HoverTooltip } from '../common/HoverTooltip';
 import AkarInfo from '~icons/ri/information-line';
 
 interface Props {
@@ -21,6 +23,7 @@ interface Props {
     dataUseTermsHistory: DataUseTermsHistoryEntry[];
     referenceGenomesInfo: ReferenceGenomesInfo;
     segmentReferences?: SegmentReferenceSelections;
+    nextcladeDatasets?: NextcladeDatasetInfo[];
     sequenceCitations?: SequenceCitation[];
 }
 
@@ -40,11 +43,47 @@ const ReferenceDisplay = ({ reference }: { reference: ReferenceAccession[] }) =>
     ));
 };
 
+const NextcladeDatasetDisplay = ({
+    datasets,
+    showSegment,
+}: {
+    datasets: NextcladeDatasetInfo[];
+    showSegment: boolean;
+}) =>
+    datasets.map((dataset) => {
+        const label = showSegment ? dataset.segment : dataset.name.split('/').pop();
+        const tooltip = dataset.tag !== undefined ? `${dataset.name}\nTag: ${dataset.tag}` : dataset.name;
+        const description = dataset.tag !== undefined ? `${dataset.name}, tag ${dataset.tag}` : dataset.name;
+        const url = getNextcladeDatasetUrl(dataset);
+        const className = 'ml-1.5 rounded border border-primary-200 bg-primary-50 px-2 font-semibold text-primary-700';
+        return (
+            <HoverTooltip key={dataset.segment} content={tooltip}>
+                {url !== undefined ? (
+                    <a
+                        className={`${className} hover:bg-primary-100`}
+                        target='_blank'
+                        rel='noopener noreferrer'
+                        href={url}
+                        aria-label={description}
+                    >
+                        {label} ↗
+                    </a>
+                ) : (
+                    <span className={className}>
+                        {label}
+                        <span className='sr-only'>{description}</span>
+                    </span>
+                )}
+            </HoverTooltip>
+        );
+    });
+
 const DataTableComponent: React.FC<Props> = ({
     dataTableData,
     dataUseTermsHistory,
     referenceGenomesInfo,
     segmentReferences,
+    nextcladeDatasets,
     sequenceCitations,
 }) => {
     const references = getInsdcAccessionsFromSegmentReferences(referenceGenomesInfo, segmentReferences);
@@ -62,6 +101,7 @@ const DataTableComponent: React.FC<Props> = ({
     const mutationSections = dataTableData.table.filter(
         ({ header }) => header === DEFAULT_NUC_MUTATION_DETAILS_HEADER || header === DEFAULT_AA_MUTATION_DETAILS_HEADER,
     );
+    const isMultiSegmented = Object.keys(referenceGenomesInfo.segmentReferenceGenomes).length > 1;
     const hasSequenceCitations = sequenceCitations !== undefined && sequenceCitations.length > 0;
 
     return (
@@ -128,6 +168,15 @@ const DataTableComponent: React.FC<Props> = ({
             {alignmentSections.length > 0 && (
                 <div>
                     <h2 className='text-xl font-bold mb-2'>Alignment and QC</h2>
+                    {nextcladeDatasets !== undefined && nextcladeDatasets.length > 0 && (
+                        <p className='text-xs text-gray-500'>
+                            <AkarInfo className='inline-block h-4 w-4 mr-1 -mt-0.5' />
+                            {isMultiSegmented
+                                ? `Computed with Nextclade ${nextcladeDatasets.length > 1 ? 'datasets for segments' : 'dataset for segment'}:`
+                                : 'Computed with Nextclade dataset:'}
+                            <NextcladeDatasetDisplay datasets={nextcladeDatasets} showSegment={isMultiSegmented} />
+                        </p>
+                    )}
                 </div>
             )}
 

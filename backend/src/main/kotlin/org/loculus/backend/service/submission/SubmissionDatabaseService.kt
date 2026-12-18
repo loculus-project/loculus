@@ -25,6 +25,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
+import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.longParam
@@ -58,6 +59,7 @@ import org.loculus.backend.errors.BadRequestException
 import org.loculus.backend.errors.ProcessingValidationException
 import org.loculus.backend.errors.UnprocessableEntityException
 import org.loculus.backend.log.AuditLogger
+import org.loculus.backend.log.SubmitterEvents
 import org.loculus.backend.metrics.STORE_PREPROCESSED_DATA_PHASE
 import org.loculus.backend.metrics.SUBMIT_PROCESSED_DATA_ENDPOINT
 import org.loculus.backend.metrics.SubmissionMetrics
@@ -457,6 +459,7 @@ class SubmissionDatabaseService(
                 }
                 rejectDuplicates(storedResults, seenAccessionVersions)
                 storeProcessedResults(storedResults, organism, pipelineVersion)
+                logProcessingAnnotations(storedResults, pipelineVersion)
 
                 submittedProcessedDataBatch.forEach { submittedProcessedData ->
                     processedAccessionVersions.add(submittedProcessedData.displayAccessionVersion())
@@ -720,6 +723,32 @@ class SubmissionDatabaseService(
         }
         if (failedResult != null) {
             throwInsertFailedException(failedResult.submitted, organism, pipelineVersion)
+        }
+    }
+
+    private fun logProcessingAnnotations(storedResults: List<StoredProcessedResult>, pipelineVersion: Long) {
+        val annotatedResults = storedResults.filter { it.errors.isNotEmpty() || it.warnings.isNotEmpty() }
+        if (annotatedResults.isEmpty()) {
+            return
+        }
+
+        val groupIdsOfUnreleasedEntries = SequenceEntriesTable
+            .select(accessionColumn, versionColumn, groupIdColumn)
+            .where {
+                SequenceEntriesTable.accessionVersionIsIn(annotatedResults.map { it.submitted }) and
+                    SequenceEntriesTable.releasedAtTimestampColumn.isNull()
+            }
+            .associate {
+                AccessionVersion(it[accessionColumn], it[versionColumn]) to it[groupIdColumn]
+            }
+        for (result in annotatedResults) {
+            val groupId = groupIdsOfUnreleasedEntries[
+                AccessionVersion(result.submitted.accession, result.submitted.version),
+            ] ?: continue
+            result.errors.forEach { SubmitterEvents.processingError(result.submitted, groupId, pipelineVersion, it) }
+            result.warnings.forEach {
+                SubmitterEvents.processingWarning(result.submitted, groupId, pipelineVersion, it)
+            }
         }
     }
 
@@ -1397,18 +1426,33 @@ class SubmissionDatabaseService(
         val groupCondition = getGroupCondition(groupIdsFilter, authenticatedUser)
         val organismCondition = SequenceEntriesView.organismIs(organism)
 
-        val sequenceEntriesToDelete = SequenceEntriesView
-            .select(SequenceEntriesView.accessionColumn, SequenceEntriesView.versionColumn)
+        val rowsToDelete = SequenceEntriesView
+            .select(
+                SequenceEntriesView.accessionColumn,
+                SequenceEntriesView.versionColumn,
+                SequenceEntriesView.groupIdColumn,
+                SequenceEntriesView.processingResultColumn,
+            )
             .where { accessionCondition and scopeCondition and groupCondition and organismCondition }
-            .map {
-                AccessionVersion(
-                    it[SequenceEntriesView.accessionColumn],
-                    it[SequenceEntriesView.versionColumn],
-                )
-            }
+            .toList()
+        val sequenceEntriesToDelete = rowsToDelete.map {
+            AccessionVersion(
+                it[SequenceEntriesView.accessionColumn],
+                it[SequenceEntriesView.versionColumn],
+            )
+        }
 
         for (accessionVersionsChunk in sequenceEntriesToDelete.chunked(1000)) {
             SequenceEntriesTable.deleteWhere { accessionVersionIsIn(accessionVersionsChunk) }
+        }
+
+        rowsToDelete.groupBy { it[SequenceEntriesView.groupIdColumn] }.forEach { (groupId, rows) ->
+            SubmitterEvents.entriesDeleted(
+                groupId = groupId,
+                entries = rows.size,
+                withErrors = rows.count { it[SequenceEntriesView.processingResultColumn] == HAS_ERRORS.name },
+                withWarningsOnly = rows.count { it[SequenceEntriesView.processingResultColumn] == HAS_WARNINGS.name },
+            )
         }
 
         auditLogger.log(

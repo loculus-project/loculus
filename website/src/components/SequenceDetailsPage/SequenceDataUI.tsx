@@ -71,7 +71,8 @@ export const SequenceDataUI: FC<Props> = ({
     sequenceCitations,
     onRevokeSuccess,
 }: Props) => {
-    const { tableData, dataUseTermsHistory, segmentReferences, sequenceEntryHistory, isRevocation } = sequenceData;
+    const { tableData, dataUseTermsHistory, segmentReferences, nextcladeDatasets, sequenceEntryHistory, isRevocation } =
+        sequenceData;
 
     const isRestricted = isRestrictedUse(tableData);
 
@@ -87,6 +88,7 @@ export const SequenceDataUI: FC<Props> = ({
             <DataTable
                 dataTableData={dataTableData}
                 segmentReferences={segmentReferences}
+                nextcladeDatasets={isRevocation ? undefined : nextcladeDatasets}
                 dataUseTermsHistory={dataUseTermsHistory}
                 referenceGenomesInfo={referenceGenomesInfo}
                 sequenceCitations={isRevocation ? undefined : sequenceCitations}
