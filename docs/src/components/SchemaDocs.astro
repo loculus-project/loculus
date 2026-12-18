@@ -127,20 +127,18 @@ if (schema.properties) {
             </tr>
         </thead>
         <tbody>
-            {
-                rows.map((row) => (
-                    <tr>
-                        <td>
-                            <code>{row.key}</code>
-                        </td>
-                        <td>{row.type}</td>
-                        <td>{row.default}</td>
-                        <td>
-                            <MarkdownRenderer content={row.description} />
-                        </td>
-                    </tr>
-                ))
-            }
+            {rows.map((row) => (
+                <tr>
+                    <td>
+                        <code>{row.key}</code>
+                    </td>
+                    <td>{row.type}</td>
+                    <td>{row.default}</td>
+                    <td>
+                        <MarkdownRenderer content={row.description} />
+                    </td>
+                </tr>
+            ))}
         </tbody>
     </table>
 </div>

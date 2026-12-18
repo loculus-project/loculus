@@ -6,12 +6,10 @@ export interface Props {
 const { link } = Astro.props;
 ---
 
-{
-    link === undefined ? (
+{link === undefined ? (
+    <slot />
+) : (
+    <a href={link} class='text-inherit no-underline'>
         <slot />
-    ) : (
-        <a href={link} class='text-inherit no-underline'>
-            <slot />
-        </a>
-    )
-}
+    </a>
+)}

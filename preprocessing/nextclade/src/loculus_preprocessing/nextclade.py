@@ -774,6 +774,17 @@ def assign_segment_for_alignment(
     return batch
 
 
+def read_dataset_tag(dataset_path: str) -> str | None:
+    """Returns the tag of a downloaded Nextclade dataset, if its pathogen.json records one"""
+    pathogen_json = os.path.join(dataset_path, "pathogen.json")
+    try:
+        with open(pathogen_json, encoding="utf-8") as f:
+            return json.load(f).get("version", {}).get("tag")
+    except (OSError, json.JSONDecodeError) as e:
+        logger.warning(f"Could not read dataset tag from {pathogen_json}: {e}")
+        return None
+
+
 def enrich_with_nextclade(  # noqa: PLR0914
     unprocessed: Sequence[UnprocessedEntry], dataset_dir: str, config: Config
 ) -> dict[AccessionVersion, UnprocessedAfterNextclade]:
@@ -923,3 +934,8 @@ def download_nextclade_dataset(dataset_dir: str, config: Config) -> None:
             msg = "Dataset download failed"
             raise RuntimeError(msg)
         logger.info("Nextclade dataset downloaded successfully")
+        if not sequence_and_dataset.nextclade_dataset_tag:
+            # Record the tag that was downloaded, so it can be added to the metadata
+            tag = read_dataset_tag(f"{dataset_dir}/{sequence_and_dataset.name}")
+            if tag:
+                config._downloaded_dataset_tags[sequence_and_dataset.name] = tag

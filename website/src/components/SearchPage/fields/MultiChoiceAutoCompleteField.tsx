@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { createOptionsProviderHook, type OptionsProvider } from './AutoCompleteOptions.ts';
+import { useOptionsProviderHook, type OptionsProvider } from './AutoCompleteOptions.ts';
 import { FloatingLabelContainer } from './FloatingLabelContainer.tsx';
 import { getClientLogger } from '../../../clientLogger.ts';
 import { type GroupedMetadataFilter, type MetadataFilter, type SetSomeFieldValues } from '../../../types/config.ts';
@@ -42,7 +42,7 @@ export const MultiChoiceAutoCompleteField = ({
     // Maximum number of badges to show before switching to summary
     const MAX_VISIBLE_BADGES = 2;
 
-    const hook = createOptionsProviderHook(optionsProvider);
+    const hook = useOptionsProviderHook(optionsProvider);
     const { options, isPending: isOptionListPending, error, load } = hook();
 
     // Track selected values as a Set (NULL_QUERY_VALUE for nulls)

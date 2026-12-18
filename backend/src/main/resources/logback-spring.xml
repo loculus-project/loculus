@@ -8,9 +8,19 @@
         </encoder>
     </appender>
 
+    <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="org.springframework.boot.logging.logback.StructuredLogEncoder">
+            <format>logstash</format>
+        </encoder>
+    </appender>
+
     <root level="info">
         <appender-ref ref="STDOUT"/>
     </root>
+
+    <logger name="org.loculus.backend.log.SubmitterEvents" level="info" additivity="false">
+        <appender-ref ref="JSON"/>
+    </logger>
 
     <logger name="Exposed" level="warn" />
 

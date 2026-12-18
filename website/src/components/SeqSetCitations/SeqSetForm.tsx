@@ -1,20 +1,24 @@
-import { AxiosError } from 'axios';
 import { capitalCase } from 'change-case';
-import { type FC, type FormEvent, useState, useEffect } from 'react';
+import { type FC, type FormEvent, useState, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 
 import { getClientLogger } from '../../clientLogger';
+import { useBackendMutation } from '../../hooks/useBackend.ts';
 import { routes } from '../../routes/routes.ts';
-import { seqSetCitationClientHooks } from '../../services/serviceHooks';
-import type { ProblemDetail } from '../../types/backend.ts';
+import { getErrorMessage } from '../../services/apiRequest.ts';
 import type { ClientConfig } from '../../types/runtimeConfig';
 import { type SeqSet, type SeqSetRecord } from '../../types/seqSetCitation';
-import { createAuthorizationHeader } from '../../utils/createAuthorizationHeader';
 import { deserializeAccessionInput, serializeSeqSetRecords } from '../../utils/parseAccessionInput';
 import { Button } from '../common/Button';
 import { Spinner } from '../common/Spinner';
 
 const logger = getClientLogger('SeqSetForm');
+
+/**
+ * Not shown to users. Exposed as a data attribute so tests can wait for the validation result,
+ * since a successful validation doesn't change anything visible.
+ */
+type RecordValidationState = 'idle' | 'pending' | 'valid' | 'invalid';
 
 type SeqSetFormProps = {
     clientConfig: ClientConfig;
@@ -32,15 +36,22 @@ export const SeqSetForm: FC<SeqSetFormProps> = ({ clientConfig, accessToken, edi
         serializeSeqSetRecords(editSeqSetRecords, false),
     );
     const [seqSetRecordValidation, setSeqSetRecordValidation] = useState('');
+    const [recordValidationState, setRecordValidationState] = useState<RecordValidationState>(
+        editSeqSetRecords !== undefined && editSeqSetRecords.length > 0 ? 'pending' : 'idle',
+    );
 
     const { createSeqSet, updateSeqSet, validateSeqSetRecords, isPending } = useActionHooks(
         clientConfig,
         accessToken,
         (message) => toast.error(message, { position: 'top-center', autoClose: false }),
-        setSeqSetRecordValidation,
     );
 
+    // Bumped on every input change so responses to requests for older input are ignored.
+    const latestValidationRequest = useRef(0);
+
     useEffect(() => {
+        const requestId = ++latestValidationRequest.current;
+        const isLatestRequest = () => requestId === latestValidationRequest.current;
         const validationDelay = setTimeout(() => {
             const seqSetRecords = [
                 ...deserializeAccessionInput(focalAccessionsInput, true),
@@ -48,14 +59,29 @@ export const SeqSetForm: FC<SeqSetFormProps> = ({ clientConfig, accessToken, edi
             ];
             if (seqSetRecords.length === 0) {
                 setSeqSetRecordValidation('');
+                setRecordValidationState('idle');
                 return;
             }
-            validateSeqSetRecords(seqSetRecords);
+            validateSeqSetRecords(seqSetRecords, {
+                onSuccess: () => {
+                    if (!isLatestRequest()) return;
+                    setSeqSetRecordValidation('');
+                    setRecordValidationState('valid');
+                },
+                onError: (error) => {
+                    if (!isLatestRequest()) return;
+                    const message = getErrorMessage(error);
+                    void logger.info(`Failed to validate seqSet records: ${message}`);
+                    setRecordValidationState('invalid');
+                    setSeqSetRecordValidation(message);
+                },
+            });
         }, 1000);
         return () => clearTimeout(validationDelay);
     }, [focalAccessionsInput, backgroundAccessionsInput, validateSeqSetRecords]);
 
     const setAccessionInput = (accessionInput: string, isFocal: boolean) => {
+        setRecordValidationState('pending');
         if (isFocal) {
             setFocalAccessionsInput(accessionInput);
         } else {
@@ -187,7 +213,11 @@ export const SeqSetForm: FC<SeqSetFormProps> = ({ clientConfig, accessToken, edi
                 <h1 className='text-lg font-semibold py-4'>Accessions</h1>
                 {renderAccessionInputField(true)}
                 {renderAccessionInputField(false)}
-                <div className='max-w-md w-full'>
+                <div
+                    className='max-w-md w-full'
+                    data-testid='seqset-record-validation'
+                    data-validation-state={recordValidationState}
+                >
                     {seqSetRecordValidation !== '' ? (
                         <p className='pb-4 text-red-500 text-sm italic'>{seqSetRecordValidation}</p>
                     ) : null}
@@ -214,67 +244,34 @@ export const SeqSetForm: FC<SeqSetFormProps> = ({ clientConfig, accessToken, edi
     );
 };
 
-function useActionHooks(
-    clientConfig: ClientConfig,
-    accessToken: string,
-    openErrorFeedback: (message: string) => void,
-    setSeqSetRecordValidation: (message: string) => void,
-) {
-    const hooks = seqSetCitationClientHooks(clientConfig);
-    const create = hooks.useCreateSeqSet(
-        { headers: createAuthorizationHeader(accessToken) },
-        {
-            onSuccess: async (response) => {
-                await logger.info(`Successfully created seqSet with seqSetId: ${response.seqSetId}`);
-                const redirectUrl = `/seqsets/${response.seqSetId}.${response.seqSetVersion}`;
-                location.href = redirectUrl;
-            },
-            onError: async (error: unknown) => {
-                await logger.info(`Failed to create seqSet. Error: '${JSON.stringify(error)})}'`);
-                if (error instanceof AxiosError) {
-                    const responseData = error.response?.data as ProblemDetail | undefined;
-                    if (responseData !== undefined) {
-                        openErrorFeedback(`Failed to create seqSet. ${responseData.title}. ${responseData.detail}`);
-                    }
-                }
-            },
+function useActionHooks(clientConfig: ClientConfig, accessToken: string, openErrorFeedback: (message: string) => void) {
+    const context = { clientConfig, accessToken };
+    const create = useBackendMutation(context, 'createSeqSet', {
+        onSuccess: async (response) => {
+            await logger.info(`Successfully created seqSet with seqSetId: ${response.seqSetId}`);
+            const redirectUrl = `/seqsets/${response.seqSetId}.${response.seqSetVersion}`;
+            location.href = redirectUrl;
         },
-    );
-    const update = hooks.useUpdateSeqSet(
-        { headers: createAuthorizationHeader(accessToken) },
-        {
-            onSuccess: async (response) => {
-                await logger.info(`Successfully updated seqSet with seqSetId: ${response.seqSetId}`);
-                const redirectUrl = `/seqsets/${response.seqSetId}.${response.seqSetVersion}`;
-                location.href = redirectUrl;
-            },
-            onError: async (error) => {
-                await logger.info(`Failed to update seqSet. Error: '${JSON.stringify(error)})}'`);
-                if (error instanceof AxiosError) {
-                    const responseData = error.response?.data as ProblemDetail | undefined;
-                    if (responseData !== undefined) {
-                        openErrorFeedback(`Failed to update seqSet. ${responseData.title}. ${responseData.detail}`);
-                    }
-                }
-            },
+        onError: async (error: unknown) => {
+            const message = `Failed to create seqSet: ${getErrorMessage(error)}`;
+            await logger.info(message);
+            openErrorFeedback(message);
         },
-    );
-    const validateRecords = hooks.useValidateSeqSetRecords(
-        { headers: createAuthorizationHeader(accessToken) },
-        {
-            onSuccess: () => {
-                setSeqSetRecordValidation('');
-            },
-            onError: async (error) => {
-                await logger.info(`Failed to validate seqSet records. Error: '${JSON.stringify(error)})}'`);
-                if (error instanceof AxiosError && error.response?.data !== undefined) {
-                    const responseData = error.response.data as ProblemDetail;
-                    const message = `${responseData.title}. ${responseData.detail}`;
-                    setSeqSetRecordValidation(message);
-                }
-            },
+    });
+    const update = useBackendMutation(context, 'updateSeqSet', {
+        onSuccess: async (response) => {
+            await logger.info(`Successfully updated seqSet with seqSetId: ${response.seqSetId}`);
+            const redirectUrl = `/seqsets/${response.seqSetId}.${response.seqSetVersion}`;
+            location.href = redirectUrl;
         },
-    );
+        onError: async (error) => {
+            const message = `Failed to update seqSet: ${getErrorMessage(error)}`;
+            await logger.info(message);
+            openErrorFeedback(message);
+        },
+    });
+    // Callbacks are passed per call to mutate(), so they only run for the latest validation request
+    const validateRecords = useBackendMutation(context, 'validateSeqSetRecords');
     return {
         createSeqSet: create.mutate,
         updateSeqSet: update.mutate,

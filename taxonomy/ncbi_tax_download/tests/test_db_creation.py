@@ -3,6 +3,7 @@ from io import BytesIO
 from pathlib import Path
 
 import pytest
+
 from ncbi_tax_download.ncbi import (
     create_taxonomy_df,
     extract_names_df,
@@ -70,7 +71,13 @@ def test_taxonomy_df_creation(archive_correct: BytesIO, archive_incorrect: Bytes
     df_taxonomy = create_taxonomy_df(archive_correct)
 
     expected_shape = (7, 5)
-    expected_columns = ["tax_id", "common_name", "scientific_name", "parent_id", "depth"]
+    expected_columns = [
+        "tax_id",
+        "common_name",
+        "scientific_name",
+        "parent_id",
+        "depth",
+    ]
     expected_parents = [1, 1, 2, 6, 1, 9, 9]
     expected_depths = [0, 1, 2, 3, 1, 2, 2]
     expected_common_name = "bacteria; eubacteria"
