@@ -10,6 +10,7 @@ data class BackendConfig(
     val name: String = PROJECT_NAME,
     val websiteUrl: String,
     val backendUrl: String,
+    val lapisUrls: Map<String, String> = emptyMap(),
     val organisms: Map<String, InstanceConfig>,
     val accessionPrefix: String,
     val dataUseTerms: DataUseTerms,
@@ -20,6 +21,10 @@ data class BackendConfig(
 ) {
     fun getInstanceConfig(organism: Organism) = organisms[organism.name] ?: throw IllegalArgumentException(
         "Organism: ${organism.name} not found in backend config. Available organisms: ${organisms.keys}",
+    )
+
+    fun getLapisUrl(organism: Organism) = lapisUrls[organism.name] ?: throw IllegalArgumentException(
+        "Organism: ${organism.name} has no LAPIS URL in backend config. Available organisms: ${lapisUrls.keys}",
     )
 
     fun consensusSequencesEnabled(organism: Organism): Boolean =
@@ -62,6 +67,7 @@ data class Schema(
     val organismName: String,
     val metadata: List<Metadata>,
     val externalMetadata: List<ExternalMetadata> = emptyList(),
+    val queryMetadata: List<QueryMetadata> = emptyList(),
     val earliestReleaseDate: EarliestReleaseDate = EarliestReleaseDate(false, emptyList()),
     val submissionDataTypes: SubmissionDataTypes = SubmissionDataTypes(),
     val files: List<FileCategory> = emptyList(), // Allowed file categories for output files
@@ -103,6 +109,9 @@ enum class MetadataType {
     @JsonProperty("authors")
     AUTHORS,
 
+    @JsonProperty("timestamp")
+    TIMESTAMP,
+
     ;
 
     override fun toString(): String = lowerCase(name)
@@ -127,5 +136,7 @@ data class ExternalMetadata(
     override val type: MetadataType,
     override val required: Boolean = false,
 ) : BaseMetadata()
+
+data class QueryMetadata(val name: String, val type: MetadataType)
 
 data class EarliestReleaseDate(val enabled: Boolean = false, val externalFields: List<String>)
