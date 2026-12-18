@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 
 import { getInsdcGroupFields } from './insdcGroupFields';
+import { routes } from '../../routes/routes';
 import type { Group, NewGroup } from '../../types/backend';
 import type { ConfirmationWizardStep } from '../common/ConfirmationWizard';
 
@@ -73,10 +74,13 @@ export const insdcPreviewStep = ({
             <>
                 <h3 className='font-bold text-lg pr-8'>Check how your group will appear in INSDC</h3>
                 <p className='text-sm text-gray-800 mt-2'>
-                    Sequences submitted by this group under OPEN data use terms are deposited with the INSDC.
-                    Information entered during group creation affects how your sequences will appear in public records
-                    on the INSDC. Please review the information below carefully, as we cannot update this information on
-                    INSDC records after they've been created.
+                    Sequences submitted by this group under{' '}
+                    <a href={routes.datauseTermsPage()} target='_blank' className='underline'>
+                        OPEN data use terms
+                    </a>{' '}
+                    are deposited with the INSDC. Information entered during group creation affects how your sequences
+                    will appear there. Please review the information below carefully, as this information on INSDC
+                    records will not be updated after they've been created.
                 </p>
                 <table className='mt-4 w-full table-fixed text-sm border border-gray-200'>
                     <colgroup>
@@ -90,10 +94,7 @@ export const insdcPreviewStep = ({
                         </tr>
                     </thead>
                     <tbody>
-                        <InsdcPreviewRow
-                            externalField='BioProject title (one per organism)*'
-                            preview={fields.bioProjectTitle}
-                        />
+                        <InsdcPreviewRow externalField='BioProject title*' preview={fields.bioProjectTitle} />
                         <InsdcPreviewRow
                             externalField='Center name of BioProjects and BioSamples'
                             preview={fields.centerName}
@@ -105,17 +106,15 @@ export const insdcPreviewStep = ({
                     </tbody>
                 </table>
                 <p className='text-xs text-gray-600 mt-1'>
-                    *<code>&lt;organism&gt;</code> will be replaced with the organism's scientific name, e.g.{' '}
+                    *We will create one BioProject for each organism this group submits sequences for. In the BioProject
+                    title, <code>&lt;organism&gt;</code> will be replaced with the organism's scientific name, e.g.{' '}
                     <em>Monkeypox virus</em>.
                 </p>
                 {isEdit && (
                     <p className='text-sm text-gray-800 mt-4'>
-                        <strong>Editing group information won't change records already in the INSDC.</strong> For
-                        organisms where {instanceName} has already created a BioProject for this group, new BioSamples
-                        will keep using old group information. Only the submitter address of new sequence records will
-                        use the updated group information. If you're editing group information to change how your
-                        submissions will be shown on the INSDC, it is recommended to instead make a new group to submit
-                        your sequences through.
+                        <strong>Editing group information won't change records already in the INSDC.</strong>{' '}
+                        Furthermore, updating group information on {instanceName} after you've already submitted
+                        sequences through the group may lead to inconsistent annotations on future INSDC records.
                     </p>
                 )}
             </>
