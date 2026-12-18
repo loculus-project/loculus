@@ -109,13 +109,13 @@ spec:
             - name: HIERARCHICAL_FILTERS
               value: {{ $hierarchicalFilters | toJson | quote }}
             {{- end }}
-            - name: SILO_RUN_TIMEOUT_SECONDS
+            - name: PREPROCESSING_TIMEOUT_SECONDS
               value: {{ $.Values.siloImport.siloTimeoutSeconds | quote }}
             - name: HARD_REFRESH_INTERVAL
               value: {{ $.Values.siloImport.hardRefreshIntervalSeconds | quote }}
-            - name: SILO_IMPORT_POLL_INTERVAL_SECONDS
+            - name: IMPORT_POLL_INTERVAL_SECONDS
               value: {{ $.Values.siloImport.pollIntervalSeconds | quote }}
-            - name: SILO_IMPORT_INCREMENTAL
+            - name: IMPORT_INCREMENTAL
               value: {{ $.Values.siloImport.incremental | quote }}
             - name: PREPROCESSING_CONFIG
               value: "/app/preprocessing_config.yaml"
