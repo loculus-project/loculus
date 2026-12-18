@@ -66,7 +66,7 @@ from ena_deposition.create_sample import (
     sync_state_with_submission_table as create_sample_sync_state_with_submission_table,
 )
 from ena_deposition.ena_builders import create_manifest
-from ena_deposition.ena_client import CreationResult
+from ena_deposition.ena_client import CreationResult, create_ena_sample
 from ena_deposition.loculus_models import Group
 from ena_deposition.notifications import SlackConfig
 from ena_deposition.submission_db_helper import (
@@ -590,6 +590,21 @@ def _test_successful_sample_submission(
     check_sample_submission_submitted(db_engine, config, sequences_to_upload)
 
 
+def _test_successful_sample_revision(
+    db_engine: Engine, config: Config, sequences_to_upload: dict[str, Any]
+) -> None:
+    """The revision's metadata contains the biosample we created for the original version. It must
+    not be mistaken for a submitter provided one: sample changes are still sent to ENA."""
+    for data in sequences_to_upload.values():
+        assert data["metadata"][config.loculus_accession_fields.biosample]
+    with patch(
+        "ena_deposition.create_sample.create_ena_sample", wraps=create_ena_sample
+    ) as sample_creator:
+        _test_successful_sample_submission(db_engine, config, sequences_to_upload)
+    assert sample_creator.call_count == len(sequences_to_upload)
+    assert all(call.kwargs["revision"] for call in sample_creator.call_args_list)
+
+
 def _test_successful_project_submission(
     db_engine: Engine, config: Config, sequences_to_upload: dict[str, Any]
 ) -> None:
@@ -640,6 +655,7 @@ def get_sequences(
 
 def get_revisions(
     config: Config,
+    original_accessions: dict[str, Any],
     modify_assembly_manifest: bool = False,
     modify_raw_reads_manifest: bool = False,
     modify_assembly: bool = True,
@@ -647,6 +663,8 @@ def get_revisions(
     with_raw_reads: bool = False,
     set_insert_size: bool = True,
 ) -> dict[str, Any]:
+    """Revise all sequences. As in the backend, the accession-scoped accessions ENA assigned to
+    the original version (`original_accessions`) are also in the metadata of the revision."""
     with open(INPUT_FILE, encoding="utf-8") as json_file:
         sequences: dict[str, Any] = json.load(json_file)
         revised_sequences: dict[str, Any] = {}
@@ -656,6 +674,9 @@ def get_revisions(
             accession_version = accession + ".2"
             new_value["metadata"]["version"] = 2
             new_value["metadata"]["accessionVersion"] = accession_version
+            new_value["metadata"].update(
+                {k: v for k, v in original_accessions.items() if is_accession_scoped(config, k)}
+            )
             if with_raw_reads:
                 add_raw_reads_to_sequences(new_value, config)
             if modify_assembly:
@@ -728,11 +749,9 @@ class ExternalMetadataUploads:
             f"expected exactly one new external-metadata upload (#{self._consumed + 1}), "
             f"but {len(calls) - self._consumed} happened since the last check"
         )
-        payload = calls[self._consumed].args[0]
+        payloads = calls[self._consumed].args[0]
         self._consumed += 1
-        assert payload["accession"] == TEST_ACCESSION
-        assert payload["version"] == TEST_VERSION
-        return payload["externalMetadata"]
+        return accessions_of_upload(payloads)
 
     def assert_no_further_uploads(self) -> None:
         calls = self._mock.call_args_list
@@ -741,10 +760,52 @@ class ExternalMetadataUploads:
         )
 
 
-def last_external_metadata_accessions(mock: Mock) -> dict[str, Any]:
+def last_external_metadata_accessions(mock: Mock, version: int = TEST_VERSION) -> dict[str, Any]:
     """ENA accessions of the most recent `submit_external_metadata` call."""
     mock.assert_called()
-    return mock.call_args.args[0]["externalMetadata"]
+    return accessions_of_upload(mock.call_args.args[0], version)
+
+
+# ENA accessions that describe the sample/project apply to all versions of an accession,
+# whereas assembly accessions only apply to the deposited accession version.
+ACCESSION_SCOPED_FIELDS = ("bioproject", "biosample", "insdc_accession_prefix")
+
+
+def is_accession_scoped(config: Config, field: str) -> bool:
+    fields = config.loculus_accession_fields
+    # Multi-segment organisms suffix INSDC accessions with the segment, e.g. `_L`
+    return field in {getattr(fields, name) for name in ACCESSION_SCOPED_FIELDS} or field.startswith(
+        f"{fields.insdc_accession_prefix}_"
+    )
+
+
+def accessions_of_upload(
+    payloads: list[dict[str, Any]], version: int = TEST_VERSION
+) -> dict[str, Any]:
+    """Check the scoping of one upload's payloads and return all of its ENA accessions."""
+    config = get_config(CONFIG_FILE)
+
+    # Payloads without external metadata are omitted, so either scope may be missing
+    accession_scoped = [p for p in payloads if "version" not in p]
+    version_scoped = [p for p in payloads if "version" in p]
+    assert len(accession_scoped) <= 1
+    assert len(version_scoped) <= 1
+    assert payloads
+
+    accessions: dict[str, Any] = {}
+    for payload in accession_scoped:
+        assert payload["accession"] == TEST_ACCESSION
+        assert payload["externalMetadata"]
+        assert all(is_accession_scoped(config, field) for field in payload["externalMetadata"])
+        accessions.update(payload["externalMetadata"])
+    for payload in version_scoped:
+        assert payload["accession"] == TEST_ACCESSION
+        assert payload["version"] == version
+        assert payload["externalMetadata"]
+        assert not any(is_accession_scoped(config, field) for field in payload["externalMetadata"])
+        accessions.update(payload["externalMetadata"])
+
+    return accessions
 
 
 def multi_segment_submission(
@@ -1408,7 +1469,7 @@ class TestRevisionAssemblyModificationTests(TestSubmission):
     ) -> None:
         self.config.set_alias_suffix = "revision" + str(uuid.uuid4())
         self.config.allow_revision_with_manifest_changes = True
-        multi_segment_submission(
+        original_accessions = multi_segment_submission(
             self.db_engine,
             self.config,
             self.slack_config,
@@ -1421,6 +1482,7 @@ class TestRevisionAssemblyModificationTests(TestSubmission):
         mock_submit_external_metadata.return_value = mock_requests_post()
         sequences_to_upload = get_revisions(
             config=self.config,
+            original_accessions=original_accessions,
             modify_assembly=modify_assembly,
             modify_assembly_manifest=modify_manifest,
         )
@@ -1433,7 +1495,7 @@ class TestRevisionAssemblyModificationTests(TestSubmission):
         create_project_sync_state_with_submission_table(self.db_engine, self.config)
         project_table_create(self.db_engine, self.config)
         check_project_submission_submitted(self.db_engine, self.config, sequences_to_upload)
-        _test_successful_sample_submission(self.db_engine, self.config, sequences_to_upload)
+        _test_successful_sample_revision(self.db_engine, self.config, sequences_to_upload)
         _test_successful_assembly_submission(self.db_engine, self.config, sequences_to_upload)
 
         # send to loculus
@@ -1448,7 +1510,7 @@ class TestRevisionNoAssemblyModificationTests(TestSubmission):
     @patch("ena_deposition.call_loculus.get_group_info", autospec=True)
     def test_revise(self, mock_get_group_info: Mock, mock_submit_external_metadata: Mock) -> None:
         self.config.set_alias_suffix = "revision" + str(uuid.uuid4())
-        multi_segment_submission(
+        original_accessions = multi_segment_submission(
             self.db_engine,
             self.config,
             self.slack_config,
@@ -1459,7 +1521,9 @@ class TestRevisionNoAssemblyModificationTests(TestSubmission):
         # get data
         mock_get_group_info.return_value = TEST_GROUP
         mock_submit_external_metadata.return_value = mock_requests_post()
-        sequences_to_upload = get_revisions(config=self.config, modify_assembly=False)
+        sequences_to_upload = get_revisions(
+            config=self.config, original_accessions=original_accessions, modify_assembly=False
+        )
 
         # upload sequences
         upload_sequences(self.config, self.db_engine, sequences_to_upload)
@@ -1469,7 +1533,7 @@ class TestRevisionNoAssemblyModificationTests(TestSubmission):
         create_project_sync_state_with_submission_table(self.db_engine, self.config)
         project_table_create(self.db_engine, self.config)
         check_project_submission_submitted(self.db_engine, self.config, sequences_to_upload)
-        _test_successful_sample_submission(self.db_engine, self.config, sequences_to_upload)
+        _test_successful_sample_revision(self.db_engine, self.config, sequences_to_upload)
         _test_successful_assembly_submission_no_wait(
             self.db_engine, self.config, sequences_to_upload
         )
@@ -1493,7 +1557,7 @@ class TestRevisionWithAssemblyManifestChangeTests(TestSubmission):
     ) -> None:
         self.config.set_alias_suffix = "revision" + str(uuid.uuid4())
         self.config.allow_revision_with_manifest_changes = False
-        multi_segment_submission(
+        original_accessions = multi_segment_submission(
             self.db_engine,
             self.config,
             self.slack_config,
@@ -1503,7 +1567,11 @@ class TestRevisionWithAssemblyManifestChangeTests(TestSubmission):
         # get data
         mock_get_group_info.return_value = TEST_GROUP
         mock_submit_external_metadata.return_value = mock_requests_post()
-        sequences_to_upload = get_revisions(config=self.config, modify_assembly_manifest=True)
+        sequences_to_upload = get_revisions(
+            config=self.config,
+            original_accessions=original_accessions,
+            modify_assembly_manifest=True,
+        )
 
         # upload sequences
         upload_sequences(self.config, self.db_engine, sequences_to_upload)
@@ -1512,7 +1580,7 @@ class TestRevisionWithAssemblyManifestChangeTests(TestSubmission):
         # submit
         create_project_sync_state_with_submission_table(self.db_engine, self.config)
         check_project_submission_submitted(self.db_engine, self.config, sequences_to_upload)
-        _test_successful_sample_submission(self.db_engine, self.config, sequences_to_upload)
+        _test_successful_sample_revision(self.db_engine, self.config, sequences_to_upload)
 
         # check notified cannot submit assembly
         _test_assembly_submission_errored(
@@ -1680,7 +1748,7 @@ class TestRevisionRawReadsOnlyModificationTests(TestSubmission):
         """
         mock_create_manifest.side_effect = create_manifest
         self.config.set_alias_suffix = "revision" + str(uuid.uuid4())
-        multi_segment_submission(
+        original_accessions = multi_segment_submission(
             self.db_engine,
             self.config,
             self.slack_config,
@@ -1699,6 +1767,7 @@ class TestRevisionRawReadsOnlyModificationTests(TestSubmission):
         mock_submit_external_metadata.return_value = mock_requests_post()
         sequences_to_upload = get_revisions(
             config=self.config,
+            original_accessions=original_accessions,
             modify_raw_reads=True,
             modify_assembly=False,
             with_raw_reads=True,
@@ -1712,7 +1781,7 @@ class TestRevisionRawReadsOnlyModificationTests(TestSubmission):
         create_project_sync_state_with_submission_table(self.db_engine, self.config)
         project_table_create(self.db_engine, self.config)
         check_project_submission_submitted(self.db_engine, self.config, sequences_to_upload)
-        _test_successful_sample_submission(self.db_engine, self.config, sequences_to_upload)
+        _test_successful_sample_revision(self.db_engine, self.config, sequences_to_upload)
         _test_successful_raw_reads_submission(
             self.db_engine, self.config, sequences_to_upload, self.slack_config
         )
@@ -1774,6 +1843,7 @@ class TestRevisionRawReadsModificationTests(TestSubmission):
         mock_submit_external_metadata.return_value = mock_requests_post()
         sequences_to_upload = get_revisions(
             config=self.config,
+            original_accessions=original_accessions,
             modify_raw_reads=True,
             with_raw_reads=True,
             set_insert_size=set_insert_size,
@@ -1787,7 +1857,7 @@ class TestRevisionRawReadsModificationTests(TestSubmission):
         create_project_sync_state_with_submission_table(self.db_engine, self.config)
         project_table_create(self.db_engine, self.config)
         check_project_submission_submitted(self.db_engine, self.config, sequences_to_upload)
-        _test_successful_sample_submission(self.db_engine, self.config, sequences_to_upload)
+        _test_successful_sample_revision(self.db_engine, self.config, sequences_to_upload)
         _test_successful_raw_reads_submission(
             self.db_engine, self.config, sequences_to_upload, self.slack_config
         )
@@ -1797,7 +1867,9 @@ class TestRevisionRawReadsModificationTests(TestSubmission):
         get_external_metadata_and_send_to_loculus(self.db_engine, self.config)
 
         run_field = self.config.loculus_accession_fields.run
-        revised_run = last_external_metadata_accessions(mock_submit_external_metadata)[run_field]
+        revised_run = last_external_metadata_accessions(
+            mock_submit_external_metadata, version=TEST_VERSION + 1
+        )[run_field]
         assert original_accessions[run_field] != revised_run, (
             "When raw reads are modified, insdcRawReadsAccession should change"
         )
@@ -1831,7 +1903,11 @@ class TestRevisionNoRawReadsNoAssemblyModificationTests(TestSubmission):
         mock_get_group_info.return_value = TEST_GROUP
         mock_submit_external_metadata.return_value = mock_requests_post()
         sequences_to_upload = get_revisions(
-            config=self.config, modify_assembly=False, modify_raw_reads=False, with_raw_reads=True
+            config=self.config,
+            original_accessions=original_accessions,
+            modify_assembly=False,
+            modify_raw_reads=False,
+            with_raw_reads=True,
         )
 
         # upload sequences
@@ -1842,7 +1918,7 @@ class TestRevisionNoRawReadsNoAssemblyModificationTests(TestSubmission):
         create_project_sync_state_with_submission_table(self.db_engine, self.config)
         project_table_create(self.db_engine, self.config)
         check_project_submission_submitted(self.db_engine, self.config, sequences_to_upload)
-        _test_successful_sample_submission(self.db_engine, self.config, sequences_to_upload)
+        _test_successful_sample_revision(self.db_engine, self.config, sequences_to_upload)
         _test_successful_raw_reads_submission(
             self.db_engine, self.config, sequences_to_upload, self.slack_config
         )
@@ -1854,7 +1930,9 @@ class TestRevisionNoRawReadsNoAssemblyModificationTests(TestSubmission):
         get_external_metadata_and_send_to_loculus(self.db_engine, self.config)
 
         run_field = self.config.loculus_accession_fields.run
-        revised_run = last_external_metadata_accessions(mock_submit_external_metadata)[run_field]
+        revised_run = last_external_metadata_accessions(
+            mock_submit_external_metadata, version=TEST_VERSION + 1
+        )[run_field]
         assert original_accessions[run_field] == revised_run, (
             "When raw reads are not modified, insdcRawReadsAccession should stay the same"
         )
@@ -1877,7 +1955,7 @@ class TestRevisionWithNotAllowedRawReadsManifestChangeTest(TestSubmission):
     ) -> None:
         self.config.set_alias_suffix = "revision" + str(uuid.uuid4())
         self.config.allow_revision_with_manifest_changes = False
-        multi_segment_submission(
+        original_accessions = multi_segment_submission(
             self.db_engine,
             self.config,
             self.slack_config,
@@ -1890,7 +1968,10 @@ class TestRevisionWithNotAllowedRawReadsManifestChangeTest(TestSubmission):
         mock_get_group_info.return_value = TEST_GROUP
         mock_submit_external_metadata.return_value = mock_requests_post()
         sequences_to_upload = get_revisions(
-            config=self.config, modify_raw_reads_manifest=True, with_raw_reads=True
+            config=self.config,
+            original_accessions=original_accessions,
+            modify_raw_reads_manifest=True,
+            with_raw_reads=True,
         )
 
         # upload sequences
@@ -1900,7 +1981,7 @@ class TestRevisionWithNotAllowedRawReadsManifestChangeTest(TestSubmission):
         # submit
         create_project_sync_state_with_submission_table(self.db_engine, self.config)
         check_project_submission_submitted(self.db_engine, self.config, sequences_to_upload)
-        _test_successful_sample_submission(self.db_engine, self.config, sequences_to_upload)
+        _test_successful_sample_revision(self.db_engine, self.config, sequences_to_upload)
 
         # check notified cannot submit raw reads
         _test_raw_reads_submission_errored(
@@ -1936,7 +2017,11 @@ class TestRevisionWithNotAllowedRawReadsManifestChangeTest(TestSubmission):
 #         mock_get_group_info.return_value = TEST_GROUP
 #         mock_submit_external_metadata.return_value = mock_requests_post()
 #         sequences_to_upload = get_revisions(
-#             config=self.config, modify_raw_reads_manifest=True, with_raw_reads=True)
+#             config=self.config,
+#             original_accessions=original_accessions,
+#             modify_raw_reads_manifest=True,
+#             with_raw_reads=True,
+#         )
 
 #         # upload sequences
 #         upload_sequences(self.config, self.db_engine, sequences_to_upload)
@@ -1945,7 +2030,7 @@ class TestRevisionWithNotAllowedRawReadsManifestChangeTest(TestSubmission):
 #         # submit
 #         create_project_sync_state_with_submission_table(self.db_engine)
 #         check_project_submission_submitted(self.db_engine, sequences_to_upload)
-#         _test_successful_sample_submission(self.db_engine, self.config, sequences_to_upload)
+#         _test_successful_sample_revision(self.db_engine, self.config, sequences_to_upload)
 #         _test_successful_raw_reads_submission(
 #             self.db_engine, self.config, sequences_to_upload, self.slack_config
 #         )
