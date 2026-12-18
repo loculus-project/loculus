@@ -231,9 +231,7 @@ describe('GroupForm', () => {
             within(dialog).getByText('<organism>: Genome sequencing by Group Name, institution, City, Zimbabwe'),
         ).toBeVisible();
         expect(within(dialog).getByText('institution, City, state, Zimbabwe')).toBeVisible();
-        expect(
-            within(dialog).queryByText(/editing group information on/i),
-        ).not.toBeInTheDocument();
+        expect(within(dialog).queryByText(/editing group information on/i)).not.toBeInTheDocument();
         expect(onSubmit).not.toHaveBeenCalled();
 
         await userEvent.click(within(dialog).getByRole('button', { name: 'Submit' }));
@@ -261,9 +259,7 @@ describe('GroupForm', () => {
         const dialog = await screen.findByRole('dialog', { name: WIZARD_NAME });
         // the group being edited doesn't count as a duplicate, so the INSDC preview is the only step
         expect(within(dialog).queryByText(/group name already in use/i)).not.toBeInTheDocument();
-        expect(
-            within(dialog).getByText(/editing group information on/i),
-        ).toBeVisible();
+        expect(within(dialog).getByText(/editing group information on/i)).toBeVisible();
     });
 
     test('shows the duplicate name step before the INSDC preview, and cancelling does not submit', async () => {
