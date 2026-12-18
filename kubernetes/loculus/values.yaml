@@ -2882,8 +2882,8 @@ images:
     tag: "15.19"
     pullPolicy: IfNotPresent
   keycloak:
-    repository: "ghcr.io/loculus-project/mirror/keycloak"
-    tag: "23.0"
+    repository: "ghcr.io/loculus-project/keycloak-forked"
+    tag: "23.0.7-patched-0e08dac"
     pullPolicy: IfNotPresent
   minio:
     repository: "ghcr.io/loculus-project/mirror/minio"
