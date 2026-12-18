@@ -1611,7 +1611,7 @@ defaultOrganismConfig: &defaultOrganismConfig
         definition: "Accession of corresponding raw reads in ENA, e.g. ERR27477368. Multiple raw reads accessions can be provided in comma-separated format, e.g. ERR27477368,ERR27477369"
         guidance: "Only add this field if you have already submitted raw reads to ENA, read more at https://pathoplexus.org/docs/how-to/upload-sequences. NCBI SRA runs (with prefix SRR) are not supported."
         customDisplay:
-          type: link
+          type: commaSeparatedLinks
           url: "https://www.ncbi.nlm.nih.gov/sra/?term=__value__"
         preprocessing:
           function: check_ena_accession
@@ -1622,6 +1622,38 @@ defaultOrganismConfig: &defaultOrganismConfig
         header: "INSDC"
         orderOnDetailsPage: 1120
         ingest: ncbiSraAccessions
+      # nextcladeDataset Name, Tag, and Server field names are hardcoded in the website (settings.ts)
+      # Ensure to also update settings.ts when changing these field names
+      - name: nextcladeDatasetName
+        type: string
+        header: "Alignment and QC metrics"
+        noInput: true
+        perSegment: true
+        displayName: "Nextclade dataset"
+        definition: "Nextclade dataset used to process the sequence."
+        hideOnSequenceDetailsPage: true
+        preprocessing:
+          inputs: {input: NEXTCLADE_DATASET_NAME}
+      - name: nextcladeDatasetTag
+        type: string
+        header: "Alignment and QC metrics"
+        noInput: true
+        perSegment: true
+        displayName: "Nextclade dataset tag"
+        definition: "Version tag of the Nextclade dataset used to process the sequence."
+        hideOnSequenceDetailsPage: true
+        preprocessing:
+          inputs: {input: NEXTCLADE_DATASET_TAG}
+      - name: nextcladeDatasetServer
+        type: string
+        header: "Alignment and QC metrics"
+        noInput: true
+        perSegment: true
+        displayName: "Nextclade dataset server"
+        definition: "Server that hosts the Nextclade dataset used to process the sequence."
+        hideOnSequenceDetailsPage: true
+        preprocessing:
+          inputs: {input: NEXTCLADE_DATASET_SERVER}
       - name: totalSnps
         type: int
         isSequenceFilter: true

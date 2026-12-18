@@ -35,20 +35,20 @@ export const ReferenceSelector: FC<ReferenceSelectorProps> = ({
     lapisSearchParameters,
     segmentName,
 }) => {
-    const multiRefSegments = segmentsWithMultipleReferences(referenceGenomesInfo);
-    if (multiRefSegments.length === 0) return null;
-    if (!multiRefSegments.includes(segmentName)) return null;
     const fieldName = useMemo(() => {
         return getReferenceIdentifier(referenceIdentifierField, segmentName, referenceGenomesInfo.isMultiSegmented);
     }, [referenceIdentifierField, segmentName, referenceGenomesInfo.isMultiSegmented]);
     const label = useMemo(() => {
         return fieldName ? filterSchema.filterNameToLabelMap()[fieldName] : undefined;
-    }, [filterSchema, referenceIdentifierField]);
+    }, [filterSchema, fieldName]);
 
     const referenceDisplayNameMap = useMemo(
         () => getReferenceDisplayNameMap(referenceGenomesInfo, segmentName),
         [referenceGenomesInfo.segmentReferenceGenomes, segmentName],
     );
+
+    const multiRefSegments = segmentsWithMultipleReferences(referenceGenomesInfo);
+    if (!multiRefSegments.includes(segmentName)) return null;
 
     return (
         <div key={segmentName} className='bg-gray-50 border border-gray-300 rounded-md p-3 mb-3'>

@@ -3,8 +3,9 @@ import { type ChangeEvent, type FC, useState } from 'react';
 import { toast } from 'react-toastify';
 
 import { ReviewCard } from './ReviewCard.tsx';
-import { useSubmissionOperations } from '../../hooks/useSubmissionOperations.ts';
+import { useSubmissionOperations } from './useSubmissionOperations.ts';
 import { routes } from '../../routes/routes.ts';
+import { getErrorMessage } from '../../services/apiRequest.ts';
 import {
     approveAllDataScope,
     deleteAllDataScope,
@@ -126,10 +127,10 @@ const InnerReviewPage: FC<ReviewPageProps> = ({
         setPageQuery({ pageOneIndexed: 1, size: newSize });
     };
 
-    const sequencesData = hooks.getSequences.data;
+    const sequencesData = hooks.getReviewData.data;
 
-    if (hooks.getSequences.isError) {
-        return <div>Error: {hooks.getSequences.error.message}</div>;
+    if (hooks.getReviewData.isError) {
+        return <div>Failed to load sequences: {getErrorMessage(hooks.getReviewData.error)}</div>;
     }
     if (sequencesData === undefined) {
         return <div>Loading..</div>;
@@ -154,7 +155,7 @@ const InnerReviewPage: FC<ReviewPageProps> = ({
 
     // If we narrowed the selection and the selected page doesn't exist anymore, go to the last existing page instead
     const lastPage = Math.max(1, Math.ceil(selectedCount / pageQuery.size));
-    if (!hooks.getSequences.isPreviousData && pageQuery.pageOneIndexed > lastPage) {
+    if (!hooks.getReviewData.isPreviousData && pageQuery.pageOneIndexed > lastPage) {
         setPageQuery({ ...pageQuery, pageOneIndexed: lastPage });
     }
 
@@ -376,7 +377,7 @@ const InnerReviewPage: FC<ReviewPageProps> = ({
     );
 
     return (
-        <div className={hooks.getSequences.isPreviousData ? 'opacity-50 pointer-events-none' : ''}>
+        <div className={hooks.getReviewData.isPreviousData ? 'opacity-50 pointer-events-none' : ''}>
             <div className='sticky top-0 z-10'>
                 <div className='flex sm:justify-between items-bottom flex-col md:flex-row gap-5 bg-white pb-1'>
                     {controlPanel}

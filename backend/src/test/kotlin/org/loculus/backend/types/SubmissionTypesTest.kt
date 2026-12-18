@@ -32,4 +32,13 @@ class SubmissionTypesTest {
             `is`("Invalid version in accession version 'LOC_123.invalid', expected a number"),
         )
     }
+
+    @Test
+    fun `GIVEN invalid versions THEN throws exception`() {
+        listOf("LOC_123.+1", "LOC_123.01", "LOC_123.0", "LOC_123.-1").forEach {
+            assertThrows<UnprocessableEntityException> {
+                AccessionVersion.fromString(it)
+            }
+        }
+    }
 }
