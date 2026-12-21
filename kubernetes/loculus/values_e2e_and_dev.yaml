@@ -1,3 +1,5 @@
+lapisShim:
+  enabled: true
 dateFieldForGroupGraph: earliestReleaseDate
 secrets:
   service-accounts:

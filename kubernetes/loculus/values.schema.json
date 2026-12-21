@@ -2140,6 +2140,15 @@
       },
       "additionalProperties": false
     },
+    "lapisShim": {
+      "groups": ["silo"],
+      "type": "object",
+      "description": "Serve the LAPIS API from the RhyDB process instead of a separate LAPIS deployment",
+      "properties": {
+        "enabled": { "groups": ["silo"], "type": "boolean", "default": false }
+      },
+      "additionalProperties": false
+    },
     "registrationTermsMessage": {
       "type": "string",
       "description": "TODO",
