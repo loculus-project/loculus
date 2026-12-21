@@ -226,7 +226,7 @@ def host_taxon_setup(
         post_calls.append((url, list(taxa)))
         return fake_response
 
-    monkeypatch.setattr(lineage, "_post_silo_lineage", fake_post)
+    monkeypatch.setattr(lineage, "_post_rhydb_lineage", fake_post)
 
     return config, paths, post_calls
 
@@ -256,7 +256,7 @@ def test_runner_writes_hierarchical_filter_yaml(
     host_taxon_yaml = paths.input_dir / f"{HOST_TAXON_NAME}.yaml"
     assert host_taxon_yaml.read_text(encoding="utf-8") == "lineage: host\n"
     assert len(post_calls) == 1
-    assert post_calls[0][0] == "http://taxonomy:5000/silo-lineage"
+    assert post_calls[0][0] == "http://taxonomy:5000/rhydb-lineage"
     assert post_calls[0][1] == ["10090", "9606"]
     assert runner.hierarchical_filter_values == {HOST_TAXON_NAME: {"9606", "10090"}}
 

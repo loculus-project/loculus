@@ -78,16 +78,16 @@ def fetch_updated_hierarchy(
         _write_text(destination, "{}\n")
         return
 
-    url = f"{service_url.rstrip('/')}/silo-lineage"
+    url = f"{service_url.rstrip('/')}/rhydb-lineage"
     logger.info("Fetching %s hierarchy over %d values", file_base, len(values))
     sorted_values = sorted(values)
     try:  # ruff:ignore[too-many-statements-in-try-clause]
-        response = _post_silo_lineage(url, sorted_values)
+        response = _post_rhydb_lineage(url, sorted_values)
         if response.status_code == codes.request_entity_too_large:
             logger.warning(
                 "Unpruned %s lineage exceeds size threshold; retrying with prune=true", file_base
             )
-            response = _post_silo_lineage(url, sorted_values, prune=True)
+            response = _post_rhydb_lineage(url, sorted_values, prune=True)
         response.raise_for_status()
         _write_text(destination, response.text)
     except requests.RequestException as exc:
@@ -101,9 +101,9 @@ def _download_lineage_file(url: str, destination: Path) -> None:
     _write_text(destination, response.text)
 
 
-def _post_silo_lineage(url: str, values: list[str], prune: bool = False) -> requests.Response:
+def _post_rhydb_lineage(url: str, values: list[str], prune: bool = False) -> requests.Response:
     """The service providing hierarchical filter lineage files is expected to
-    expose a POST /silo-lineage endpoint that takes a {values: [<values>]}
+    expose a POST /rhydb-lineage endpoint that takes a {values: [<values>]}
     request body and a ?prune=<boolean> query param
     """
     params = {"prune": "true"} if prune else None

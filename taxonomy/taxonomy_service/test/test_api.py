@@ -140,7 +140,7 @@ class ApiTest(unittest.TestCase):
         )
 
 
-class PostSiloLineageTest(unittest.TestCase):
+class PostRhyDbLineageTest(unittest.TestCase):
     def setUp(self) -> None:
         self.config: Config = get_config(config_file)
         init_app(self.config)
@@ -151,7 +151,7 @@ class PostSiloLineageTest(unittest.TestCase):
 
     def _post(self, values, params=None):
         return client.post(
-            "/silo-lineage",
+            "/rhydb-lineage",
             json={"values": [str(t) for t in values]},
             params=params,
         )
@@ -183,7 +183,7 @@ class PostSiloLineageTest(unittest.TestCase):
         assert lineage == {}
 
     def test_non_numeric_tax_id_returns_422(self):
-        response = client.post("/silo-lineage", json={"values": ["not-a-number"]})
+        response = client.post("/rhydb-lineage", json={"values": ["not-a-number"]})
 
         assert response.status_code == codes.unprocessable_entity
         assert "Input should be a valid integer" in response.json()["detail"][0]["msg"]
