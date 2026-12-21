@@ -11,9 +11,17 @@ interface GroupEditFormProps {
     prefetchedGroupDetails: GroupDetails;
     clientConfig: ClientConfig;
     accessToken: string;
+    enableEnaDeposition: boolean;
+    instanceName: string;
 }
 
-const InnerGroupEditForm: FC<GroupEditFormProps> = ({ prefetchedGroupDetails, clientConfig, accessToken }) => {
+const InnerGroupEditForm: FC<GroupEditFormProps> = ({
+    prefetchedGroupDetails,
+    clientConfig,
+    accessToken,
+    enableEnaDeposition,
+    instanceName,
+}) => {
     const { groupId, ...groupInfo } = prefetchedGroupDetails.group;
 
     const backend = backendApi(clientConfig.backendUrl, accessToken);
@@ -31,6 +39,8 @@ const InnerGroupEditForm: FC<GroupEditFormProps> = ({ prefetchedGroupDetails, cl
             defaultGroupData={groupInfo}
             editingGroupId={groupId}
             getGroups={(name) => backend.getGroups({ name })}
+            enableEnaDeposition={enableEnaDeposition}
+            instanceName={instanceName}
         />
     );
 };
