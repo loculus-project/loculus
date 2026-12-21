@@ -13,8 +13,8 @@ node "Kubernetes Cluster" as loculus {
     node "One instance per organism" {
         component "Processing Pipeline" as processing
         component "LAPIS" as lapis
-        component "SILO API" as silo
-        component "SILO Preprocessing" as silo_processing
+        component "RhyDB API" as rhydb
+        component "RhyDB Preprocessing" as rhydb_processing
         component "Ingest" as ingest
         component "ENA Deposition" as deposition
     }

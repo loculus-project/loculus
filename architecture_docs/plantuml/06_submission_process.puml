@@ -23,7 +23,7 @@ start
 |Backend|
 :Update status to "approved";
 
-|LAPIS/SILO|
+|LAPIS/RhyDB|
 :Load all approved sequence data;
 
 |User on Website|

@@ -10,7 +10,7 @@ frame INSDC {
 
 frame Loculus {
     component "Loculus Website" as website
-    component "SILO preprocessing" as silo_prepro
+    component "RhyDB preprocessing" as rhydb_prepro
 
     frame "Loculus Backend Infrastructure" {
         component "Backend API" as backend
@@ -24,7 +24,7 @@ frame Loculus {
 
 submitter -left-> backend
 website --> backend
-silo_prepro --> backend
+rhydb_prepro --> backend
 backend --> db
 prepro --> backend : Fetch unprocessed data /\nSubmit processed data
 

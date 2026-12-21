@@ -8,21 +8,21 @@ frame Loculus {
     component "Loculus Website" as website
     component "Loculus Backend" as backend
 
-    frame "LAPIS / SILO" {
+    frame "LAPIS / RhyDB" {
         component LAPIS as lapis
-        component "SILO API" as silo
+        component "RhyDB API" as rhydb
         file "Shared Volume" as serialized_data
-        component "SILO preprocessing" as silo_prepro
+        component "RhyDB preprocessing" as rhydb_prepro
     }
 }
 
 user -right-> lapis
 website --> lapis
-lapis -right-> silo
-silo --> serialized_data : Load new database state
+lapis -right-> rhydb
+rhydb --> serialized_data : Load new database state
 
-silo_prepro -right-> serialized_data : Store database state
-silo_prepro -down-> backend : Cronjob fetching new data
+rhydb_prepro -right-> serialized_data : Store database state
+rhydb_prepro -down-> backend : Cronjob fetching new data
 
 
 @enduml
