@@ -682,13 +682,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@storybook/builder-vite@npm:11.0.2":
-  version: 11.0.2
-  resolution: "@storybook/builder-vite@npm:11.0.2"
+"@storybook/builder-vite@npm:11.0.4":
+  version: 11.0.4
+  resolution: "@storybook/builder-vite@npm:11.0.4"
   peerDependencies:
-    storybook: ^11.0.2
+    storybook: ^11.0.4
     vite: ^6.3.0 || ^7.0.0 || ^8.0.0
-  checksum: 10c0/56f8098ac305375e5ca5529783611abc76c8c6b37d3593c02637f4d85145da9fbcb65f8802daf8dce9c5dcf0b1c12df1f03c63b1a0328c6c8bb8b8a28c73a7de
+  checksum: 10c0/f5c4f56fbef45e5c573751f521a57ecc05b1137b143e2599f45dc6c3777e6db09ca3a6663cbb6b28ea574c822aa5e6584d119d7934269ce91bd3d4e99e7d04b8
   languageName: node
   linkType: hard
 
@@ -709,19 +709,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@storybook/react-vite@npm:^11.0.2":
-  version: 11.0.2
-  resolution: "@storybook/react-vite@npm:11.0.2"
+"@storybook/react-vite@npm:^11.0.4":
+  version: 11.0.4
+  resolution: "@storybook/react-vite@npm:11.0.4"
   dependencies:
-    "@storybook/builder-vite": "npm:11.0.2"
-    "@storybook/react": "npm:11.0.2"
+    "@storybook/builder-vite": "npm:11.0.4"
+    "@storybook/react": "npm:11.0.4"
   peerDependencies:
     "@joshwooding/vite-plugin-react-docgen-typescript": ^0.7.0
     react: ^18.0.0 || ^19.0.0
     react-docgen: ^8.0.2
     react-docgen-typescript: ^2.2.2
     react-dom: ^18.0.0 || ^19.0.0
-    storybook: ^11.0.2
+    storybook: ^11.0.4
     typescript: ^5.9.0 || ^6.0.0 || ^7.0.0
     vite: ^6.3.0 || ^7.0.0 || ^8.0.0
   peerDependenciesMeta:
@@ -731,13 +731,13 @@ __metadata:
       optional: true
     react-docgen-typescript:
       optional: true
-  checksum: 10c0/edd504896528d3b9f0f16aceaa5a8cd3d848040bd8bd1e5644090f7573cab3b9929c006507156395c12eb963a08905921b42baa5697df64c5be6509eaa316e8b
+  checksum: 10c0/8cd1a8a903c21d9476856db6bb06c2785cd5480bb747e1aa09c440ea41730c62fd759ba0da58185230a6ca046bb580fefee91592a35f1a2def9b76e8a56329bc
   languageName: node
   linkType: hard
 
-"@storybook/react@npm:11.0.2":
-  version: 11.0.2
-  resolution: "@storybook/react@npm:11.0.2"
+"@storybook/react@npm:11.0.4":
+  version: 11.0.4
+  resolution: "@storybook/react@npm:11.0.4"
   peerDependencies:
     "@types/react": ^18.0.0 || ^19.0.0
     "@types/react-dom": ^18.0.0 || ^19.0.0
@@ -745,7 +745,7 @@ __metadata:
     react-docgen: ^8.0.2
     react-docgen-typescript: ^2.2.2
     react-dom: ^18.0.0 || ^19.0.0
-    storybook: ^11.0.2
+    storybook: ^11.0.4
     typescript: ^5.9.0 || ^6.0.0 || ^7.0.0
   peerDependenciesMeta:
     "@types/react":
@@ -756,7 +756,7 @@ __metadata:
       optional: true
     react-docgen-typescript:
       optional: true
-  checksum: 10c0/25d7a5a4724bc851823631bbb8047b425dce38edbdfa9f16d3cdc3bd23875d29515aa783331b8cccae01112baed016f04d3880f120eeb76d82141adeab9ef5b2
+  checksum: 10c0/eea15cadae529d0b26564debf61a1b24142e5b7cc766e05d0a1ce4c0506996dd04511845d2eed53a74f787701fe7fcf11f75b75dd70b2d98eba17add9af41f7a
   languageName: node
   linkType: hard
 
@@ -1457,7 +1457,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "loculus-keycloak-theme@workspace:."
   dependencies:
-    "@storybook/react-vite": "npm:^11.0.2"
+    "@storybook/react-vite": "npm:^11.0.4"
     "@types/react": "npm:^18.3.13"
     "@types/react-dom": "npm:^18.3.1"
     "@vitejs/plugin-react": "npm:^6.3.1"
