@@ -135,7 +135,7 @@ open class ReleasedDataModel(
         val lastUpdateTime = query
             .mapNotNull { it[UpdateTrackerTable.lastTimeUpdatedDbColumn] }
             .maxOrNull()
-            // Replace not strictly necessary but does no harm and a) shows UTC, b) simplifies silo import script logic
+            // Replace not strictly necessary but does no harm and a) shows UTC, b) simplifies RhyDB import script logic
             ?.replace(" ", "Z")
             ?: ""
         return lastUpdateTime

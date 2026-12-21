@@ -51,7 +51,7 @@ Keycloak is an [open-source identity and access management software](https://git
 
 ### LAPIS
 
-LAPIS is an [open-source software](https://github.com/GenSpectrum/LAPIS) for querying genomic sequences. It provides convenient APIs to filter and download data and get aggregated information. It uses [SILO](#silo) for the main computations. Users may directly use the LAPIS APIs to retrieve data and there is an [R package](https://github.com/GenSpectrum/lapisR) under development. In Loculus, there is a LAPIS instance for each [organism](#organism).
+LAPIS is an [open-source software](https://github.com/GenSpectrum/LAPIS) for querying genomic sequences. It provides convenient APIs to filter and download data and get aggregated information. It uses [RhyDB](#rhydb) for the main computations. Users may directly use the LAPIS APIs to retrieve data and there is an [R package](https://github.com/GenSpectrum/lapisR) under development. In Loculus, there is a LAPIS instance for each [organism](#organism).
 
 ### Metadata
 
@@ -93,6 +93,10 @@ A revision adds an updated version of a [sequence entry](#sequence-entry).
 
 A revocation adds a new version that declares a [sequence entry](#sequence-entry) to be revoked. Revoked sequences are still publicly available but are highlighted as revoked.
 
+### RhyDB
+
+RhyDB is an [open-source query engine](https://github.com/RhyOrg/RhyDB) for genomic sequences, formerly known as SILO. It is usually used together with [LAPIS](#lapis) which provides more convenient APIs. In Loculus, there is a RhyDB instance for each [organism](#organism).
+
 ### S3 (Simple Storage Service)
 
 S3 refers to a class of object storage services. It is hosted by several cloud provider (e.g., [AWS S3](https://aws.amazon.com/s3/), [Cloudflare R2](https://www.cloudflare.com/developer-platform/solutions/s3-compatible-object-storage/), [Hetzner Object Storage](https://www.hetzner.com/storage/object-storage/)) and can be self-hosted (e.g., with [Garage](https://garagehq.deuxfleurs.fr/)). Loculus uses S3 for the [file sharing feature](#file-sharing-feature).
@@ -120,10 +124,6 @@ A segment refers to a part of a genome. Some viruses only have one segment (e.g.
 ### Sequence entry
 
 A sequence entry consists of a genome sequence (or sequences if the organisms has a segmented genome) and associated [metadata](#metadata). It is the main entity of the Loculus application. Users submit sequence entries and search for sequence entries. Each sequence entry has its own [accession](#accession). Changes to sequence entries are [versioned](#version), meaning that a sequence entry can have multiple versions.
-
-### SILO
-
-SILO is an [open-source query engine](https://github.com/GenSpectrum/LAPIS-SILO) for genomic sequences. It is usually used together with [LAPIS](#lapis) which provides more convenient APIs. In Loculus, there is a SILO instance for each [organism](#organism).
 
 ### Submission
 
