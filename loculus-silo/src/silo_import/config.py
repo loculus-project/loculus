@@ -4,6 +4,7 @@ import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import quote
 
 MetadataField = str
 HierarchicalServiceUrl = str
@@ -19,6 +20,7 @@ class ImporterConfig:
     root_dir: Path
     preprocessing_config: Path
     hierarchical_filters: dict[MetadataField, HierarchicalServiceUrl] | None = None
+    incremental: bool = False
 
     @classmethod
     def from_env(cls) -> ImporterConfig:
@@ -57,6 +59,7 @@ class ImporterConfig:
         silo_run_timeout = int(env.get("SILO_RUN_TIMEOUT_SECONDS", "3600"))
         root_raw = env.get("ROOT_DIR")
         root_dir = Path(root_raw).resolve() if root_raw else Path("/")
+        incremental = env.get("SILO_IMPORT_INCREMENTAL", "").lower() == "true"
         preprocessing_config = Path(
             env.get("PREPROCESSING_CONFIG", "/app/preprocessing_config.yaml")
         )
@@ -70,11 +73,18 @@ class ImporterConfig:
             root_dir=root_dir,
             preprocessing_config=preprocessing_config,
             hierarchical_filters=hierarchical_filters,
+            incremental=incremental,
         )
 
     @property
     def released_data_endpoint(self) -> str:
         return f"{self.backend_base_url}/get-released-data?compression=zstd"
+
+    def released_data_changes_endpoint(self, cursor: str) -> str:
+        return (
+            f"{self.backend_base_url}/get-released-data-changes"
+            f"?compression=zstd&since={quote(cursor, safe='')}"
+        )
 
 
 def _parse_hierarchical_filters(

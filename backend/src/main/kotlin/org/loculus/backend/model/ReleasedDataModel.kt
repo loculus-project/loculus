@@ -20,7 +20,10 @@ import org.loculus.backend.service.datauseterms.DATA_USE_TERMS_TABLE_NAME
 import org.loculus.backend.service.files.S3Service
 import org.loculus.backend.service.groupmanagement.GROUPS_TABLE_NAME
 import org.loculus.backend.service.submission.METADATA_UPLOAD_AUX_TABLE_NAME
+import org.loculus.backend.service.submission.RELEASED_DATA_CHANGES_TABLE_NAME
 import org.loculus.backend.service.submission.RawProcessedData
+import org.loculus.backend.service.submission.ReleasedDataChangesCursor
+import org.loculus.backend.service.submission.ReleasedDataChangesService
 import org.loculus.backend.service.submission.SEQUENCE_ENTRIES_PREPROCESSED_DATA_TABLE_NAME
 import org.loculus.backend.service.submission.SEQUENCE_ENTRIES_TABLE_NAME
 import org.loculus.backend.service.submission.SEQUENCE_UPLOAD_AUX_TABLE_NAME
@@ -49,6 +52,11 @@ import java.nio.charset.StandardCharsets
 
 private val log = KotlinLogging.logger { }
 
+private const val CHANGED_ACCESSIONS_CHUNK_SIZE = 1000
+
+/** Line of get-released-data-changes: [removedAccession] has no released version any more. */
+data class RemovedAccession(val removedAccession: Accession)
+
 val RELEASED_DATA_RELATED_TABLES: List<String> =
     listOf(
         CURRENT_PROCESSING_PIPELINE_TABLE_NAME,
@@ -57,6 +65,7 @@ val RELEASED_DATA_RELATED_TABLES: List<String> =
         SEQUENCE_ENTRIES_TABLE_NAME,
         SEQUENCE_ENTRIES_PREPROCESSED_DATA_TABLE_NAME,
         DATA_USE_TERMS_TABLE_NAME,
+        RELEASED_DATA_CHANGES_TABLE_NAME,
     )
 
 @Service
@@ -66,11 +75,44 @@ open class ReleasedDataModel(
     private val dateProvider: DateProvider,
     private val s3Service: S3Service,
     private val objectMapper: ObjectMapper,
+    private val releasedDataChangesService: ReleasedDataChangesService,
 ) {
     @Transactional(readOnly = true)
     open fun getReleasedData(organism: Organism): Sequence<ReleasedData> {
         log.info { "Fetching released submissions from database for organism $organism" }
+        return streamReleasedData(organism, submissionDatabaseService.streamReleasedSubmissions(organism))
+    }
 
+    /**
+     * Released data of the accessions that changed since [cursor], in the same format as [getReleasedData]:
+     * all released versions of each changed accession, sorted by accession and version. Then one
+     * [RemovedAccession] for each changed accession without any released version left.
+     *
+     * Consumers replace all rows of every accession in the response.
+     * Must be called inside a transaction.
+     */
+    open fun getReleasedDataChanges(organism: Organism, cursor: ReleasedDataChangesCursor): Sequence<Any> {
+        val changedAccessions = releasedDataChangesService.changedAccessions(organism, cursor)
+        log.info { "Fetching released data of ${changedAccessions.size} changed accessions for organism $organism" }
+
+        // Sorted chunks keep the overall order by accession and version that EarliestReleaseDateFinder needs.
+        val rawData = changedAccessions.asSequence()
+            .chunked(CHANGED_ACCESSIONS_CHUNK_SIZE)
+            .flatMap { chunk -> submissionDatabaseService.streamReleasedSubmissions(organism, chunk) }
+
+        val accessionsWithReleasedData = HashSet<Accession>()
+        val records = streamReleasedData(organism, rawData).onEach {
+            accessionsWithReleasedData.add(it.metadata["accession"]!!.textValue())
+        }
+        return sequence {
+            yieldAll(records)
+            changedAccessions
+                .filterNot { it in accessionsWithReleasedData }
+                .forEach { yield(RemovedAccession(it)) }
+        }
+    }
+
+    private fun streamReleasedData(organism: Organism, rawData: Sequence<RawProcessedData>): Sequence<ReleasedData> {
         val latestVersions = submissionDatabaseService.getLatestVersions(organism)
         val latestRevocationVersions = submissionDatabaseService.getLatestRevocationVersions(organism)
 
@@ -82,7 +124,7 @@ open class ReleasedDataModel(
         }
 
         log.info { "Starting to stream released submissions for organism $organism" }
-        return submissionDatabaseService.streamReleasedSubmissions(organism)
+        return rawData
             .map {
                 computeAdditionalMetadataFields(
                     it,
