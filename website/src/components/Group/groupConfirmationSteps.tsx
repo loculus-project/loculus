@@ -106,9 +106,8 @@ export const insdcPreviewStep = ({
                     </tbody>
                 </table>
                 <p className='text-xs text-gray-600 mt-1'>
-                    *We will create one BioProject for each organism this group submits sequences for. In the BioProject
-                    title, <code>&lt;organism&gt;</code> will be replaced with the organism's scientific name, e.g.,{' '}
-                    <em>Monkeypox virus</em>.
+                    *Each group gets one BioProject per orgamism it submits sequences for. In the BioProject titles,{' '}
+                    <code>&lt;organism&gt;</code> is replaced with the organism's name, e.g., <em>Monkeypox virus</em>.
                 </p>
                 {isEdit && (
                     <p className='text-sm text-gray-800 mt-4'>

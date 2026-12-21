@@ -1,7 +1,7 @@
 import { type FC } from 'react';
 
 import { type AuthorListOccurrence, parseAuthors } from './authorNames';
-import { type ConfirmationWizardStep, displayConfirmationWizard } from '../common/ConfirmationWizard';
+import type { ConfirmationWizardStep } from '../common/ConfirmationWizard';
 
 const MAX_DISPLAYED_AUTHOR_LISTS = 100;
 
@@ -71,75 +71,52 @@ const AuthorNamesTable: FC<{ authorLists: AuthorListOccurrence[] }> = ({ authorL
     );
 };
 
-export type SubmissionConfirmationStep =
-    { type: 'openDataUseTerms' } | { type: 'authorNames'; authorLists: AuthorListOccurrence[] } | { type: 'nextSteps' };
+export const openDataUseTermsStep = (): ConfirmationWizardStep => ({
+    id: 'openDataUseTerms',
+    content: (
+        <>
+            <h3 className='font-bold text-lg pr-8'>Open data use terms</h3>
+            <p className='text-sm text-gray-800 mt-2'>
+                You have selected the Open Data Use Terms. Once released under the Open Data Use Terms, sequences will
+                be deposited to INSDC and cannot be changed to the Restricted-Use Data Use Terms.
+            </p>
+        </>
+    ),
+    confirmButtonText: 'Continue under Open terms',
+    closeButtonText: 'Cancel',
+});
 
-const toWizardStep = (step: SubmissionConfirmationStep): ConfirmationWizardStep => {
-    switch (step.type) {
-        case 'openDataUseTerms':
-            return {
-                id: step.type,
-                content: (
-                    <>
-                        <h3 className='font-bold text-lg pr-8'>Open data use terms</h3>
-                        <p className='text-sm text-gray-800 mt-2'>
-                            You have selected the Open Data Use Terms. Once released under the Open Data Use Terms,
-                            sequences will be deposited to INSDC and cannot be changed to the Restricted-Use Data Use
-                            Terms.
-                        </p>
-                    </>
-                ),
-                confirmButtonText: 'Continue under Open terms',
-                closeButtonText: 'Cancel',
-            };
-        case 'authorNames':
-            return {
-                id: step.type,
-                content: (
-                    <>
-                        <h3 className='font-bold text-lg pr-8'>Are first and last names assigned correctly?</h3>
-                        <p className='text-sm text-gray-800 mt-2'>
-                            In your submission, authors must be given as <i>last name, first name</i>, separated by
-                            semicolons (e.g. <code>Smith, Anna; Perez, Tom J.</code>). Please check that the names below
-                            have been split correctly. If not, please go back and change your metadata input.
-                        </p>
-                        <AuthorNamesTable authorLists={step.authorLists} />
-                    </>
-                ),
-                confirmButtonText: 'Names are correct',
-                closeButtonText: 'Go back and edit',
-            };
-        case 'nextSteps':
-            return {
-                id: step.type,
-                content: (
-                    <>
-                        <h3 className='font-bold text-lg pr-8'>What happens next</h3>
-                        <p className='text-sm text-gray-800 mt-2'>
-                            When you click <i>Upload</i> your sequences will enter processing. On the next page you will
-                            be able to review and <i>release</i> the processed sequences.
-                        </p>
-                        <p className='text-sm text-gray-800 mt-2'>
-                            <strong>The sequences will not be released until you review and release them.</strong>
-                        </p>
-                    </>
-                ),
-                confirmButtonText: 'Upload',
-                closeButtonText: 'Cancel',
-            };
-    }
-};
+export const authorNamesStep = (authorLists: AuthorListOccurrence[]): ConfirmationWizardStep => ({
+    id: 'authorNames',
+    content: (
+        <>
+            <h3 className='font-bold text-lg pr-8'>Are first and last names assigned correctly?</h3>
+            <p className='text-sm text-gray-800 mt-2'>
+                In your submission, authors must be given as <i>last name, first name</i>, separated by semicolons (e.g.{' '}
+                <code>Smith, Anna; Perez, Tom J.</code>). Please check that the names below have been split correctly.
+                If not, please go back and change your metadata input.
+            </p>
+            <AuthorNamesTable authorLists={authorLists} />
+        </>
+    ),
+    confirmButtonText: 'Names are correct',
+    closeButtonText: 'Go back and edit',
+});
 
-/**
- * Walks the user through the confirmations needed before submitting, one step at a time.
- * Confirming the last step calls `onConfirmation`.
- */
-export const displaySubmissionConfirmationWizard = ({
-    steps,
-    onConfirmation,
-}: {
-    steps: SubmissionConfirmationStep[];
-    onConfirmation: () => void;
-}) => {
-    displayConfirmationWizard({ steps: steps.map(toWizardStep), ariaLabel: 'Confirm submission', onConfirmation });
-};
+export const nextStepsStep = (): ConfirmationWizardStep => ({
+    id: 'nextSteps',
+    content: (
+        <>
+            <h3 className='font-bold text-lg pr-8'>What happens next</h3>
+            <p className='text-sm text-gray-800 mt-2'>
+                When you click <i>Upload</i> your sequences will enter processing. On the next page you will be able to
+                review and <i>release</i> the processed sequences.
+            </p>
+            <p className='text-sm text-gray-800 mt-2'>
+                <strong>The sequences will not be released until you review and release them.</strong>
+            </p>
+        </>
+    ),
+    confirmButtonText: 'Upload',
+    closeButtonText: 'Cancel',
+});
