@@ -58,7 +58,7 @@ interface GroupFormProps {
      * Whether this instance deposits to INSDC. If so, the user is shown how the group's
      * fields will appear in INSDC records before the group is saved.
      */
-    enableEnaDeposition?: boolean;
+    enableEnaDeposition: boolean;
     /**
      * The name of this instance, used in the INSDC preview.
      */
@@ -72,7 +72,7 @@ export const GroupForm: FC<GroupFormProps> = ({
     editingGroupId,
     onSubmit,
     getGroups,
-    enableEnaDeposition = false,
+    enableEnaDeposition,
     instanceName,
 }) => {
     const [isSubmitting, setIsSubmitting] = useState(false);

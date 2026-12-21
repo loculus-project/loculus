@@ -62,6 +62,7 @@ describe('GroupForm', () => {
                 onSubmit={noOpSubmit}
                 getGroups={mockGetGroupsWithNoGroups}
                 instanceName={INSTANCE_NAME}
+                enableEnaDeposition={false}
             />,
         );
 
@@ -81,6 +82,7 @@ describe('GroupForm', () => {
                 defaultGroupData={MOCK_GROUP}
                 getGroups={mockGetGroupsWithNoGroups}
                 instanceName={INSTANCE_NAME}
+                enableEnaDeposition={false}
             />,
         );
 
@@ -106,6 +108,7 @@ describe('GroupForm', () => {
                 defaultGroupData={MOCK_GROUP}
                 getGroups={mockGetGroupsWithGroup}
                 instanceName={INSTANCE_NAME}
+                enableEnaDeposition={false}
             />,
         );
 
@@ -127,6 +130,7 @@ describe('GroupForm', () => {
                 defaultGroupData={MOCK_GROUP}
                 getGroups={mockGetGroupsWithNoGroups}
                 instanceName={INSTANCE_NAME}
+                enableEnaDeposition={false}
             />,
         );
 
@@ -154,6 +158,7 @@ describe('GroupForm', () => {
                 editingGroupId={MOCK_GROUP.groupId}
                 getGroups={mockGetGroupsWithGroup}
                 instanceName={INSTANCE_NAME}
+                enableEnaDeposition={false}
             />,
         );
 
@@ -179,6 +184,7 @@ describe('GroupForm', () => {
                 defaultGroupData={MOCK_GROUP}
                 getGroups={getGroups}
                 instanceName={INSTANCE_NAME}
+                enableEnaDeposition={false}
             />,
         );
 
@@ -200,6 +206,7 @@ describe('GroupForm', () => {
                 defaultGroupData={MOCK_GROUP}
                 getGroups={mockGetGroupsWithNoGroups}
                 instanceName={INSTANCE_NAME}
+                enableEnaDeposition={false}
             />,
         );
 
