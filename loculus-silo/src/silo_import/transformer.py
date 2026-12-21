@@ -12,7 +12,7 @@ class TransformationError(Exception):
 
 def transform_data_format(data_path, transformed_path):
     """
-    See https://github.com/GenSpectrum/LAPIS-SILO/tree/main/tools/legacyNdjsonTransformer
+    See https://github.com/RhyOrg/RhyDB/tree/main/tools/legacyNdjsonTransformer
     for details on input and output format.
     """
     data_path = Path(data_path)
