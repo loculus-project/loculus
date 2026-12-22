@@ -10,7 +10,7 @@ plugins {
     // Then commit the changes
     id 'org.jetbrains.kotlin.jvm' version '2.4.21'
     id 'org.jetbrains.kotlin.plugin.spring' version '2.4.21'
-    id 'org.jlleitschuh.gradle.ktlint' version '14.2.0'
+    id 'org.jlleitschuh.gradle.ktlint' version '15.0.0'
     id 'org.springdoc.openapi-gradle-plugin' version '2.1.0'
 }
 
@@ -71,7 +71,7 @@ dependencies {
     implementation "org.jetbrains.kotlinx:kotlinx-datetime:0.8.0-0.6.x-compat"
     implementation "org.keycloak:keycloak-admin-client:26.0.13"
     implementation("io.minio:minio:9.0.4")
-    implementation("software.amazon.awssdk:s3:2.59.11")
+    implementation("software.amazon.awssdk:s3:2.60.0")
 
     implementation "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server"
     implementation "org.springframework.boot:spring-boot-starter-security"
