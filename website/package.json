@@ -21,10 +21,8 @@
     "dependencies": {
         "@astrojs/mdx": "^8.1.6",
         "@astrojs/node": "^11.1.15",
-        "@emotion/react": "^11.14.0",
         "@headlessui/react": "^2.2.10",
         "@lokalise/xlsx": "^0.20.3",
-        "@mui/material": "~5.14.20",
         "@svgr/core": "^8.1.0",
         "@svgr/plugin-jsx": "^8.1.0",
         "@tanstack/react-query": "^4.44.0",
@@ -64,7 +62,6 @@
     "devDependencies": {
         "@astrojs/check": "^0.9.12",
         "@astrojs/react": "^7.1.9",
-        "@emotion/styled": "^11.14.1",
         "@eslint-react/eslint-plugin": "^5.30.8",
         "@eslint/js": "^9.39.2",
         "@iconify/json": "^2.2.566",
