@@ -21,7 +21,7 @@ export const ErrorFeedback: FC<ErrorFeedbackProps> = ({ message, onClose }) => {
     return (
         <div
             role='alert'
-            className='fixed z-[1400] top-2 left-2 right-2 sm:top-6 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:min-w-72 flex flex-wrap items-center rounded bg-neutral-800 px-4 py-1.5 text-sm text-white shadow-lg'
+            className='fixed z-50 top-2 left-2 right-2 sm:top-6 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:min-w-72 flex flex-wrap items-center rounded bg-neutral-800 px-4 py-1.5 text-sm text-white shadow-lg'
         >
             <div className='min-w-0 py-2 wrap-anywhere'>{message}</div>
             <div className='ml-auto -mr-2 pl-4'>
