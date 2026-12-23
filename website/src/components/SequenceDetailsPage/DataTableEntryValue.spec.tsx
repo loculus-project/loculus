@@ -93,6 +93,33 @@ describe('VariantReferenceComponent', () => {
     });
 });
 
+describe('QcStatus', () => {
+    const renderQcStatus = (value: string) =>
+        render(
+            <CustomDisplayComponent
+                data={makeData({}, { value, customDisplay: { type: 'qcStatus' } })}
+                dataUseTermsHistory={[]}
+                referenceGenomesInfo={singleSegInfo}
+            />,
+        );
+
+    it.each([
+        ['good', 'text-green-700'],
+        ['mediocre', 'text-yellow-700'],
+        ['bad', 'text-red-700'],
+    ])('shows "%s" in its colour', (status, className) => {
+        renderQcStatus(status);
+
+        expect(screen.getByText(status)).toHaveClass(className);
+    });
+
+    it('shows an unknown status without a colour', () => {
+        renderQcStatus('excellent');
+
+        expect(screen.getByText('excellent')).not.toHaveAttribute('class');
+    });
+});
+
 describe('CommaSeparatedLinks', () => {
     const renderCommaSeparatedLinks = (value: string) =>
         render(

@@ -12,6 +12,7 @@ import type { MutationBadgeData } from '../../types/config.ts';
 import type { FileEntry } from '../../types/lapis.ts';
 import type { ReferenceGenomesInfo } from '../../types/referencesGenomes.ts';
 import { getReferenceDisplayNameMap } from '../../utils/sequenceTypeHelpers.ts';
+import { QcStatus } from '../common/QcStatus.tsx';
 
 interface Props {
     data: TableDataEntry;
@@ -260,6 +261,7 @@ const CustomDisplayComponent: React.FC<Props> = ({ data, dataUseTermsHistory, re
                 {customDisplay?.type === 'fileList' && typeof value == 'string' && (
                     <FileListComponent jsonString={value} />
                 )}
+                {customDisplay?.type === 'qcStatus' && typeof value == 'string' && <QcStatus status={value} />}
             </div>
         </div>
     );
