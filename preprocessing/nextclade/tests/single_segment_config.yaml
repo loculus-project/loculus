@@ -36,6 +36,12 @@ processing_spec:
     function: identity
     inputs:
       input: nextclade.totalDeletions
+  nextcladeQcOverallStatus:
+    args:
+      type: string
+    function: identity
+    inputs:
+      input: nextclade.qc.overallStatus
   nonExistentField: # Regression test for #5628
     args:
       type: str

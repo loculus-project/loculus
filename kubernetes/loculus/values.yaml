@@ -1653,6 +1653,22 @@ defaultOrganismConfig: &defaultOrganismConfig
         hideOnSequenceDetailsPage: true
         preprocessing:
           inputs: {input: NEXTCLADE_DATASET_SERVER}
+      - name: nextcladeQcOverallStatus
+        type: string
+        isSequenceFilter: true
+        header: "Alignment and QC metrics"
+        noInput: true
+        perSegment: true
+        generateIndex: true
+        autocomplete: true
+        initiallyVisible: true
+        displayName: Nextclade QC status
+        definition: "Overall quality status assigned by Nextclade (good, mediocre or bad), based on the QC rules enabled in the Nextclade dataset used. May change when the dataset is updated."
+        orderOnDetailsPage: 2690
+        customDisplay:
+          type: qcStatus
+        preprocessing:
+          inputs: {input: nextclade.qc.overallStatus}
       - name: totalSnps
         type: int
         isSequenceFilter: true

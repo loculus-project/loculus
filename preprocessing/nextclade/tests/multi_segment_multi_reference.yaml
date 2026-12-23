@@ -60,6 +60,20 @@ processing_spec:
     function: identity
     inputs:
       input: nextclade.totalSubstitutions
+  nextcladeQcOverallStatus_S:
+    args:
+      segment: S
+      type: string
+    function: identity
+    inputs:
+      input: nextclade.qc.overallStatus
+  nextcladeQcOverallStatus_L:
+    args:
+      segment: L
+      type: string
+    function: identity
+    inputs:
+      input: nextclade.qc.overallStatus
   length_L:
     args:
       segment: L
