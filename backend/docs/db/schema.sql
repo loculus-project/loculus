@@ -51,6 +51,107 @@ CREATE FUNCTION public.jsonb_concat(a jsonb, b jsonb) RETURNS jsonb
 ALTER FUNCTION public.jsonb_concat(a jsonb, b jsonb) OWNER TO postgres;
 
 --
+-- Name: released_data_changes_by_accession(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.released_data_changes_by_accession() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+begin
+    insert into released_data_changes (organism, accession)
+    select distinct se.organism, se.accession
+    from (select distinct accession from changed_rows) cr
+    join sequence_entries se on se.accession = cr.accession
+    where se.released_at is not null
+    on conflict do nothing;
+    return null;
+end;
+$$;
+
+
+ALTER FUNCTION public.released_data_changes_by_accession() OWNER TO postgres;
+
+--
+-- Name: released_data_changes_from_group_rename(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.released_data_changes_from_group_rename() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+begin
+    insert into released_data_changes (organism, accession)
+    select distinct se.organism, se.accession
+    from sequence_entries se
+    where se.group_id = new.group_id and se.released_at is not null
+    on conflict do nothing;
+    return null;
+end;
+$$;
+
+
+ALTER FUNCTION public.released_data_changes_from_group_rename() OWNER TO postgres;
+
+--
+-- Name: released_data_changes_from_pipeline(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.released_data_changes_from_pipeline() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+begin
+    insert into released_data_changes (organism, accession)
+    select distinct se.organism, se.accession
+    from sequence_entries se
+    where se.organism in (select organism from changed_rows) and se.released_at is not null
+    on conflict do nothing;
+    return null;
+end;
+$$;
+
+
+ALTER FUNCTION public.released_data_changes_from_pipeline() OWNER TO postgres;
+
+--
+-- Name: released_data_changes_from_preprocessed_data(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.released_data_changes_from_preprocessed_data() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+begin
+    insert into released_data_changes (organism, accession)
+    select distinct se.organism, se.accession
+    from (select distinct accession, version, pipeline_version from changed_rows) cr
+    join sequence_entries se on se.accession = cr.accession and se.version = cr.version
+    join current_processing_pipeline cpp on cpp.organism = se.organism and cpp.version = cr.pipeline_version
+    where se.released_at is not null
+    on conflict do nothing;
+    return null;
+end;
+$$;
+
+
+ALTER FUNCTION public.released_data_changes_from_preprocessed_data() OWNER TO postgres;
+
+--
+-- Name: released_data_changes_from_sequence_entries(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.released_data_changes_from_sequence_entries() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+begin
+    insert into released_data_changes (organism, accession)
+    select distinct organism, accession from changed_rows where released_at is not null
+    on conflict do nothing;
+    return null;
+end;
+$$;
+
+
+ALTER FUNCTION public.released_data_changes_from_sequence_entries() OWNER TO postgres;
+
+--
 -- Name: update_current_processing_pipeline_tracker(); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -448,6 +549,59 @@ CREATE TABLE public.preprocessing_queue_versions (
 
 
 ALTER TABLE public.preprocessing_queue_versions OWNER TO postgres;
+
+--
+-- Name: query_accessions; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.query_accessions (
+    organism text NOT NULL,
+    accession text NOT NULL,
+    seq bigint NOT NULL,
+    rows jsonb NOT NULL
+);
+
+
+ALTER TABLE public.query_accessions OWNER TO postgres;
+
+--
+-- Name: query_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.query_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.query_seq OWNER TO postgres;
+
+--
+-- Name: query_state; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.query_state (
+    organism text NOT NULL,
+    config_hash text NOT NULL,
+    swept_on date
+);
+
+
+ALTER TABLE public.query_state OWNER TO postgres;
+
+--
+-- Name: released_data_changes; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.released_data_changes (
+    organism text NOT NULL,
+    accession text NOT NULL
+);
+
+
+ALTER TABLE public.released_data_changes OWNER TO postgres;
 
 --
 -- Name: seqset_citation_source; Type: TABLE; Schema: public; Owner: postgres
@@ -870,6 +1024,30 @@ ALTER TABLE ONLY public.preprocessing_queue_versions
 
 
 --
+-- Name: query_accessions query_accessions_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.query_accessions
+    ADD CONSTRAINT query_accessions_pkey PRIMARY KEY (organism, accession);
+
+
+--
+-- Name: query_state query_state_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.query_state
+    ADD CONSTRAINT query_state_pkey PRIMARY KEY (organism);
+
+
+--
+-- Name: released_data_changes released_data_changes_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.released_data_changes
+    ADD CONSTRAINT released_data_changes_pkey PRIMARY KEY (organism, accession);
+
+
+--
 -- Name: seqset_citation_source seqset_citation_source_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -987,6 +1165,13 @@ CREATE INDEX flyway_schema_history_s_idx ON public.flyway_schema_history USING b
 
 
 --
+-- Name: query_accessions_organism_seq_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX query_accessions_organism_seq_idx ON public.query_accessions USING btree (organism, seq);
+
+
+--
 -- Name: sepd_processing_attempt_idx; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -1075,6 +1260,90 @@ CREATE INDEX sequence_entries_submitter_idx ON public.sequence_entries USING btr
 --
 
 CREATE INDEX user_groups_table_user_name_idx ON public.user_groups_table USING btree (user_name);
+
+
+--
+-- Name: external_metadata released_data_changes_delete; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER released_data_changes_delete AFTER DELETE ON public.external_metadata REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION public.released_data_changes_by_accession();
+
+
+--
+-- Name: sequence_entries released_data_changes_delete; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER released_data_changes_delete AFTER DELETE ON public.sequence_entries REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION public.released_data_changes_from_sequence_entries();
+
+
+--
+-- Name: current_processing_pipeline released_data_changes_insert; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER released_data_changes_insert AFTER INSERT ON public.current_processing_pipeline REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION public.released_data_changes_from_pipeline();
+
+
+--
+-- Name: data_use_terms_table released_data_changes_insert; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER released_data_changes_insert AFTER INSERT ON public.data_use_terms_table REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION public.released_data_changes_by_accession();
+
+
+--
+-- Name: external_metadata released_data_changes_insert; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER released_data_changes_insert AFTER INSERT ON public.external_metadata REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION public.released_data_changes_by_accession();
+
+
+--
+-- Name: sequence_entries released_data_changes_insert; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER released_data_changes_insert AFTER INSERT ON public.sequence_entries REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION public.released_data_changes_from_sequence_entries();
+
+
+--
+-- Name: sequence_entries_preprocessed_data released_data_changes_insert; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER released_data_changes_insert AFTER INSERT ON public.sequence_entries_preprocessed_data REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION public.released_data_changes_from_preprocessed_data();
+
+
+--
+-- Name: current_processing_pipeline released_data_changes_update; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER released_data_changes_update AFTER UPDATE ON public.current_processing_pipeline REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION public.released_data_changes_from_pipeline();
+
+
+--
+-- Name: external_metadata released_data_changes_update; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER released_data_changes_update AFTER UPDATE ON public.external_metadata REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION public.released_data_changes_by_accession();
+
+
+--
+-- Name: groups_table released_data_changes_update; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER released_data_changes_update AFTER UPDATE ON public.groups_table FOR EACH ROW WHEN (((old.group_name)::text IS DISTINCT FROM (new.group_name)::text)) EXECUTE FUNCTION public.released_data_changes_from_group_rename();
+
+
+--
+-- Name: sequence_entries released_data_changes_update; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER released_data_changes_update AFTER UPDATE ON public.sequence_entries REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION public.released_data_changes_from_sequence_entries();
+
+
+--
+-- Name: sequence_entries_preprocessed_data released_data_changes_update; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER released_data_changes_update AFTER UPDATE ON public.sequence_entries_preprocessed_data REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION public.released_data_changes_from_preprocessed_data();
 
 
 --
