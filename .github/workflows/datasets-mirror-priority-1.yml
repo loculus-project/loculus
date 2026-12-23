@@ -8,6 +8,7 @@ jobs:
     strategy:
       matrix:
         taxon_id:
+          - 1335626  # Middle East respiratory syndrome-related coronavirus (MERS-CoV)
           - 1868215  # Orthopneumovirus (RSV)
           - 1980456  # Orthohantavirus andesense
           - 3046277  # Orthoflavivirus flavi
