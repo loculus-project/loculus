@@ -9,6 +9,7 @@ import type { CustomDisplayType, Schema } from '../../types/config.ts';
 import type { FileEntry, Metadatum, OrderBy, OrderDirection } from '../../types/lapis.ts';
 import { deduplicateSemicolonSeparated } from '../../utils/deduplicateSemicolonSeparated';
 import { formatNumberWithDefaultLocale } from '../../utils/formatNumber.tsx';
+import { QcStatus } from '../common/QcStatus.tsx';
 import MaterialSymbolsClose from '~icons/material-symbols/close';
 import MaterialSymbolsSearchOff from '~icons/material-symbols/search-off';
 import MdiTriangle from '~icons/mdi/triangle';
@@ -67,6 +68,7 @@ type CellContentProps = {
     type: string;
     columnWidth: number | undefined;
     fieldName: string;
+    customDisplayType?: CustomDisplayType;
 };
 
 const useTruncationTooltip = <T extends HTMLElement>(text: string) => {
@@ -84,7 +86,7 @@ const useTruncationTooltip = <T extends HTMLElement>(text: string) => {
     return { ref, isTruncated, tooltipText };
 };
 
-const CellContent: FC<CellContentProps> = ({ value, type, columnWidth, fieldName }) => {
+const CellContent: FC<CellContentProps> = ({ value, type, columnWidth, fieldName, customDisplayType }) => {
     const formattedValue = formatField(value, type, fieldName);
     const { ref, isTruncated, tooltipText } = useTruncationTooltip<HTMLSpanElement>(formattedValue);
 
@@ -96,7 +98,11 @@ const CellContent: FC<CellContentProps> = ({ value, type, columnWidth, fieldName
             data-tooltip-id={isTruncated ? 'table-tip' : undefined}
             data-tooltip-content={isTruncated ? tooltipText : undefined}
         >
-            {formattedValue}
+            {customDisplayType === 'qcStatus' && formattedValue !== '' ? (
+                <QcStatus status={formattedValue} />
+            ) : (
+                formattedValue
+            )}
         </span>
     );
 };
@@ -397,6 +403,7 @@ export const Table: FC<TableProps> = ({
                                                     type={c.type}
                                                     columnWidth={c.columnWidth}
                                                     fieldName={c.field}
+                                                    customDisplayType={c.customDisplayType}
                                                 />
                                             )}
                                         </td>
