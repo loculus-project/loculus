@@ -59,6 +59,8 @@ object BackendSpringProperty {
     const val S3_BUCKET_REGION = "loculus.s3.bucket.region"
     const val S3_BUCKET_ACCESS_KEY = "loculus.s3.bucket.access-key"
     const val S3_BUCKET_SECRET_KEY = "loculus.s3.bucket.secret-key"
+
+    const val RESTART_ON_EMPTY_SCHEMA = "loculus.health.restart-on-empty-schema"
 }
 
 const val DEBUG_MODE_ON_VALUE = "true"
