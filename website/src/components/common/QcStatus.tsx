@@ -11,7 +11,7 @@ const statusColors = new Map([
 /** Shows a Nextclade QC status as a pill in its associated colour. Unknown statuses are shown in grey. */
 export const QcStatus: FC<{ status: string }> = ({ status }) => (
     <span
-        className='px-[4px] py-[2px] rounded-[3px] font-mono text-xs text-gray-900 bg-gray-200'
+        className='px-[4px] py-[2px] rounded-[3px] text-gray-900 bg-gray-200'
         style={{ backgroundColor: statusColors.get(status) }}
     >
         {status}
