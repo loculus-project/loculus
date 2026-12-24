@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 
 import { Table, type TableSequenceData } from './Table';
 import type { Schema } from '../../types/config';
+import { COLORS } from '../SequenceDetailsPage/MutationBadge';
 
 const schema: Schema = {
     organismName: '',
@@ -14,6 +15,7 @@ const schema: Schema = {
         { name: 'length', type: 'int' },
         { name: 'coverage', type: 'float' },
         { name: 'isRevocation', type: 'boolean' },
+        { name: 'qcStatus', type: 'string', customDisplay: { type: 'qcStatus' } },
     ],
     tableColumns: ['id', 'country', 'host', 'length', 'coverage', 'isRevocation'],
     primaryKey: 'id',
@@ -25,8 +27,8 @@ const schema: Schema = {
 };
 
 const data: TableSequenceData[] = [
-    { id: '1', country: 'Switzerland', length: 29903, coverage: 0.5, isRevocation: true },
-    { id: '2', country: null, isRevocation: false },
+    { id: '1', country: 'Switzerland', length: 29903, coverage: 0.5, isRevocation: true, qcStatus: 'mediocre' },
+    { id: '2', country: null, isRevocation: false, qcStatus: null },
     { id: '3' },
 ];
 
@@ -43,7 +45,7 @@ const TestWrapper = () => {
             orderBy={{ field: 'id', type: 'ascending' }}
             setOrderByField={() => {}}
             setOrderDirection={() => {}}
-            columnsToShow={['country', 'host', 'length', 'coverage', 'isRevocation']}
+            columnsToShow={['country', 'host', 'length', 'coverage', 'isRevocation', 'qcStatus']}
         />
     );
 };
@@ -75,9 +77,18 @@ describe('Table', () => {
         );
 
         expect(rows).toEqual([
-            ['Switzerland', '', '29,903', '0.5', 'True'],
-            ['', '', '', '', 'False'],
-            ['', '', '', '', ''],
+            ['Switzerland', '', '29,903', '0.5', 'True', 'mediocre'],
+            ['', '', '', '', 'False', ''],
+            ['', '', '', '', '', ''],
         ]);
+    });
+
+    test('shows QC statuses as coloured pills and leaves missing ones empty', () => {
+        render(<TestWrapper />);
+        expect(screen.getByText('mediocre')).toHaveStyle({ backgroundColor: COLORS.L });
+
+        const rowWithoutStatus = screen.getAllByTestId('sequence-row')[1];
+        const statusCell = within(rowWithoutStatus).getAllByRole('cell').at(-1)!;
+        expect(statusCell.querySelector('.bg-gray-200')).toBeNull();
     });
 });

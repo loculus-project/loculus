@@ -8,6 +8,7 @@ import {
 } from '../SequenceDetailsPage/MutationBadge';
 import { PlainValueDisplay } from '../SequenceDetailsPage/PlainValueDisplay';
 import type { TableDataEntry } from '../SequenceDetailsPage/types';
+import { QcStatus } from '../common/QcStatus';
 
 const none = <span className='italic'>None</span>;
 
@@ -80,6 +81,12 @@ export function DiffFieldValue({ entry, blankWhenEmpty = false }: { entry: Table
         case 'fileList':
             return typeof value === 'string' ? (
                 <FileListComponent jsonString={value} />
+            ) : (
+                <PlainValueDisplay value={value} />
+            );
+        case 'qcStatus':
+            return typeof value === 'string' && value !== '' ? (
+                <QcStatus status={value} />
             ) : (
                 <PlainValueDisplay value={value} />
             );

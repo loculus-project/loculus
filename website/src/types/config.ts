@@ -54,6 +54,7 @@ export const customDisplayTypes = z.enum([
     'linkWithMenu',
     'list',
     'percentage',
+    'qcStatus',
     'submittingGroup',
     'variantReference',
 ]);

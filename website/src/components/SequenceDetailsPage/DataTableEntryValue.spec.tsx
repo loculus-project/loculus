@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import CustomDisplayComponent from './DataTableEntryValue';
+import { COLORS } from './MutationBadge';
 import type { TableDataEntry } from './types';
 import type { ReferenceGenomesInfo } from '../../types/referencesGenomes';
 
@@ -90,6 +91,33 @@ describe('VariantReferenceComponent', () => {
 
         expect(screen.getByText('Reference A')).toBeInTheDocument();
         expect(screen.queryByText(/variant/)).not.toBeInTheDocument();
+    });
+});
+
+describe('QcStatus', () => {
+    const renderQcStatus = (value: string) =>
+        render(
+            <CustomDisplayComponent
+                data={makeData({}, { value, customDisplay: { type: 'qcStatus' } })}
+                dataUseTermsHistory={[]}
+                referenceGenomesInfo={singleSegInfo}
+            />,
+        );
+
+    it.each([
+        ['good', COLORS.T],
+        ['mediocre', COLORS.L],
+        ['bad', COLORS.N],
+    ])('shows "%s" in its colour', (status, backgroundColor) => {
+        renderQcStatus(status);
+
+        expect(screen.getByText(status)).toHaveStyle({ backgroundColor });
+    });
+
+    it('shows an unknown status without a status colour', () => {
+        renderQcStatus('excellent');
+
+        expect(screen.getByText('excellent').style.backgroundColor).toBe('');
     });
 });
 
