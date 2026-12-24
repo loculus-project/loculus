@@ -8,14 +8,14 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 
-class SiloRunner:
+class RhyDbRunner:
     def __init__(self, preprocessing_config: Path) -> None:
         self._preprocessing_config = preprocessing_config
 
     def run_preprocessing(
         self, timeout_seconds: int, changes: Path | None = None, total_records: int | None = None
     ) -> None:
-        logger.info("Starting SILO preprocessing")
+        logger.info("Starting RhyDB preprocessing")
         command = [sys.executable, "-m", "silo_import.preprocess", str(self._preprocessing_config)]
         if changes:
             command += [str(changes), str(total_records)]
@@ -28,11 +28,11 @@ class SiloRunner:
                 check=False,
             )
             if result.returncode != 0:
-                logger.error("SILO preprocessing stderr: %s", result.stderr)
-                logger.error("SILO preprocessing stdout: %s", result.stdout)
-                msg = f"SILO preprocessing failed with exit code {result.returncode}"
+                logger.error("RhyDB preprocessing stderr: %s", result.stderr)
+                logger.error("RhyDB preprocessing stdout: %s", result.stdout)
+                msg = f"RhyDB preprocessing failed with exit code {result.returncode}"
                 raise RuntimeError(msg)
-            logger.info("SILO preprocessing completed successfully")
+            logger.info("RhyDB preprocessing completed successfully")
         except subprocess.TimeoutExpired as e:
-            msg = f"SILO preprocessing timed out after {timeout_seconds}s"
+            msg = f"RhyDB preprocessing timed out after {timeout_seconds}s"
             raise TimeoutError(msg) from e

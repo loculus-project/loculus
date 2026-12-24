@@ -15,7 +15,7 @@ from .errors import (
     RecordCountMismatchError,
 )
 from .filesystem import prune_timestamped_directories, safe_remove
-from .instruct_silo import SiloRunner
+from .instruct_rhydb import RhyDbRunner
 from .lineage import update_hierarchical_filters, update_lineage_definitions
 from .paths import ImporterPaths
 
@@ -28,7 +28,7 @@ class ImporterRunner:
         self.paths = paths
         self.paths.ensure_directories()
         self._clear_download_directories()
-        self.silo = SiloRunner(paths.preprocessing_config)
+        self.rhydb = RhyDbRunner(paths.preprocessing_config)
         self.download_manager = DownloadManager()
         self.current_etag = SPECIAL_ETAG_NONE
         self.last_hard_refresh: float = 0
@@ -73,8 +73,8 @@ class ImporterRunner:
         logger.info("Applying %s changed records", download.analysis.record_count)
         stored_hashes, self.record_hashes = self.record_hashes or {}, None
         try:
-            self.silo.run_preprocessing(
-                self.config.silo_run_timeout,
+            self.rhydb.run_preprocessing(
+                self.config.preprocessing_timeout,
                 changes=download.transformed_path,
                 total_records=download.total_records,
             )
@@ -136,19 +136,19 @@ class ImporterRunner:
             self.hierarchical_filter_values = download.analysis.hierarchical_filter_values
         except Exception:
             logger.exception("Failed to download lineage definitions; cleaning up input")
-            safe_remove(self.paths.silo_input_data_path)
+            safe_remove(self.paths.rhydb_input_data_path)
             safe_remove(download.directory)
             raise
 
-        # Prepare input for SILO
-        safe_remove(self.paths.silo_input_data_path)
-        shutil.copyfile(download.transformed_path, self.paths.silo_input_data_path)
+        # Prepare input for RhyDB
+        safe_remove(self.paths.rhydb_input_data_path)
+        shutil.copyfile(download.transformed_path, self.paths.rhydb_input_data_path)
 
         try:
-            self.silo.run_preprocessing(self.config.silo_run_timeout)
+            self.rhydb.run_preprocessing(self.config.preprocessing_timeout)
         except Exception:
-            logger.exception("SILO preprocessing failed; cleaning up input")
-            safe_remove(self.paths.silo_input_data_path)
+            logger.exception("RhyDB preprocessing failed; cleaning up input")
+            safe_remove(self.paths.rhydb_input_data_path)
             safe_remove(download.directory)
             raise
 
@@ -169,5 +169,5 @@ def run_forever(config: ImporterConfig, paths: ImporterPaths) -> None:
         try:
             runner.run_once()
         except Exception:
-            logger.exception("SILO import cycle failed")
+            logger.exception("RhyDB import cycle failed")
         time.sleep(config.poll_interval)

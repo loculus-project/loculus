@@ -27,14 +27,14 @@ def make_config(
     tmp_path: Path,
     lineage_definitions: dict[str, dict[int, str]] | None = None,
     hard_refresh_interval: int = 1000,
-    silo_run_timeout: int = 5,
+    preprocessing_timeout: int = 5,
 ) -> ImporterConfig:
     return ImporterConfig(
         backend_base_url="http://backend",
         lineage_definitions=lineage_definitions,
         hard_refresh_interval=hard_refresh_interval,
         poll_interval=1,
-        silo_run_timeout=silo_run_timeout,
+        preprocessing_timeout=preprocessing_timeout,
         root_dir=tmp_path,
         preprocessing_config=tmp_path / "config.yaml",
     )
@@ -77,12 +77,12 @@ def test_full_import_cycle_with_real_zstd_data(
     runner = ImporterRunner(config, paths)
     runner.download_manager = DownloadManager(download_func=mock_download)
 
-    with patch.object(runner.silo, "run_preprocessing"):
+    with patch.object(runner.rhydb, "run_preprocessing"):
         runner.run_once()
 
     # Verify complete import
-    assert paths.silo_input_data_path.exists(), "SILO input data should exist"
-    output_records = read_ndjson_file(paths.silo_input_data_path)
+    assert paths.rhydb_input_data_path.exists(), "RhyDB input data should exist"
+    output_records = read_ndjson_file(paths.rhydb_input_data_path)
     assert output_records == mock_transformed_records(), (
         "Output records should match transformed format"
     )
@@ -135,7 +135,7 @@ def test_multiple_runs_with_state_persistence(
     runner = ImporterRunner(config, paths)
     runner.download_manager = DownloadManager(download_func=mock_download_r1)
 
-    with patch.object(runner.silo, "run_preprocessing"):
+    with patch.object(runner.rhydb, "run_preprocessing"):
         runner.run_once()
 
     assert runner.current_etag == 'W/"etag1"'
@@ -173,7 +173,7 @@ def test_multiple_runs_with_state_persistence(
     mock_download_r3, _ = make_mock_download_func(responses_r3)
     runner.download_manager = DownloadManager(download_func=mock_download_r3)
 
-    with patch.object(runner.silo, "run_preprocessing"):
+    with patch.object(runner.rhydb, "run_preprocessing"):
         runner.run_once()
 
     assert runner.current_etag == 'W/"etag2"', "ETag should update on new data"
@@ -183,7 +183,7 @@ def test_multiple_runs_with_state_persistence(
     assert len(input_dirs) == 1, "Old directory should be pruned, keeping only latest"
 
     # Verify latest data is correct
-    output_records = read_ndjson_file(paths.silo_input_data_path)
+    output_records = read_ndjson_file(paths.rhydb_input_data_path)
     assert output_records == [mock_transformed_records()[1]]
 
 
@@ -215,7 +215,7 @@ def test_hard_refresh_forces_redownload(tmp_path: Path, monkeypatch: pytest.Monk
     runner = ImporterRunner(config, paths)
     runner.download_manager = DownloadManager(download_func=mock_download_r1)
 
-    with patch.object(runner.silo, "run_preprocessing"):
+    with patch.object(runner.rhydb, "run_preprocessing"):
         runner.run_once()
 
     assert runner.current_etag == 'W/"initial"'
@@ -233,7 +233,7 @@ def test_hard_refresh_forces_redownload(tmp_path: Path, monkeypatch: pytest.Monk
     mock_download_r2, responses_list_r2 = make_mock_download_func(responses_r2)
     runner.download_manager = DownloadManager(download_func=mock_download_r2)
 
-    with patch.object(runner.silo, "run_preprocessing"):
+    with patch.object(runner.rhydb, "run_preprocessing"):
         runner.run_once()
 
     # Hard refresh should update timestamp even if data unchanged
@@ -244,7 +244,7 @@ def test_hard_refresh_forces_redownload(tmp_path: Path, monkeypatch: pytest.Monk
 def test_error_recovery_cleans_up_properly(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Test that errors during import properly clean up artifacts."""
     config = make_config(
-        tmp_path, lineage_definitions={"test": {1: "http://lineage"}}, silo_run_timeout=2
+        tmp_path, lineage_definitions={"test": {1: "http://lineage"}}, preprocessing_timeout=2
     )
     paths = make_paths(tmp_path)
     paths.ensure_directories()
@@ -268,15 +268,17 @@ def test_error_recovery_cleans_up_properly(tmp_path: Path, monkeypatch: pytest.M
     runner = ImporterRunner(config, paths)
     runner.download_manager = DownloadManager(download_func=mock_download)
 
-    # Make SILO preprocessing raise TimeoutError
+    # Make RhyDB preprocessing raise TimeoutError
     with (
-        patch.object(runner.silo, "run_preprocessing", side_effect=TimeoutError("timed out")),
+        patch.object(runner.rhydb, "run_preprocessing", side_effect=TimeoutError("timed out")),
         pytest.raises(TimeoutError, match="timed out"),
     ):
         runner.run_once()
 
     # Verify cleanup happened
-    assert not paths.silo_input_data_path.exists(), "SILO input should be cleaned up after timeout"
+    assert not paths.rhydb_input_data_path.exists(), (
+        "RhyDB input should be cleaned up after timeout"
+    )
 
     # Verify no timestamped directories remain with processing flag
     input_dirs = [p for p in paths.input_dir.iterdir() if p.is_dir() and p.name.isdigit()]
@@ -313,9 +315,9 @@ def test_lineage_download_failure_cleanup(tmp_path: Path, monkeypatch: pytest.Mo
     with pytest.raises(RuntimeError, match="Simulated lineage download failure"):
         runner.run_once()
 
-    # Verify cleanup: no SILO input file should exist
-    assert not paths.silo_input_data_path.exists(), (
-        "SILO input should be cleaned up after lineage failure"
+    # Verify cleanup: no RhyDB input file should exist
+    assert not paths.rhydb_input_data_path.exists(), (
+        "RhyDB input should be cleaned up after lineage failure"
     )
 
     # Verify timestamped directory was cleaned up
@@ -349,7 +351,7 @@ def test_interrupted_run_cleanup_and_hash_skip(
     runner = ImporterRunner(config, paths)
     runner.download_manager = DownloadManager(download_func=mock_download_r1)
 
-    with patch.object(runner.silo, "run_preprocessing"):
+    with patch.object(runner.rhydb, "run_preprocessing"):
         runner.run_once()
 
     # Verify a timestamped directory was created
@@ -374,7 +376,7 @@ def test_interrupted_run_cleanup_and_hash_skip(
     mock_download_r2, _ = make_mock_download_func(responses_r2)
     runner2.download_manager = DownloadManager(download_func=mock_download_r2)
 
-    with patch.object(runner2.silo, "run_preprocessing"):
+    with patch.object(runner2.rhydb, "run_preprocessing"):
         runner2.run_once()
 
     # ETag should be updated
