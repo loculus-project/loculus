@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 MetadataField = str
@@ -20,6 +20,9 @@ class ImporterConfig:
     preprocessing_config: Path
     hierarchical_filters: dict[MetadataField, HierarchicalServiceUrl] | None = None
     incremental: bool = False
+    keycloak_token_url: str | None = None
+    keycloak_username: str | None = None
+    keycloak_password: str | None = field(default=None, repr=False)
 
     @classmethod
     def from_env(cls) -> ImporterConfig:
@@ -72,6 +75,9 @@ class ImporterConfig:
             preprocessing_config=preprocessing_config,
             hierarchical_filters=hierarchical_filters,
             incremental=env.get("SILO_IMPORT_INCREMENTAL", "").lower() == "true",
+            keycloak_token_url=env.get("KEYCLOAK_TOKEN_URL"),
+            keycloak_username=env.get("KEYCLOAK_USERNAME"),
+            keycloak_password=env.get("KEYCLOAK_PASSWORD"),
         )
 
     @property

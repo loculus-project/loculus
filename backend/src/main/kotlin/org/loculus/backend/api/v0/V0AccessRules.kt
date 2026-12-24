@@ -2,6 +2,7 @@ package org.loculus.backend.api.v0
 
 import org.loculus.backend.auth.Roles.EXTERNAL_METADATA_UPDATER
 import org.loculus.backend.auth.Roles.PREPROCESSING_PIPELINE
+import org.loculus.backend.auth.Roles.SILO_IMPORTER
 import org.loculus.backend.auth.Roles.SUPER_USER
 import org.springframework.http.HttpMethod
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
@@ -33,7 +34,7 @@ private val headEndpointsThatArePublic = arrayOf(
     "/*/get-released-data-changes",
 )
 
-val postEndpointsThatArePublic = arrayOf(
+private val postEndpointsForSiloImporter = arrayOf(
     "/*/get-released-data-changes",
 )
 
@@ -44,7 +45,7 @@ private val adminEndpoints = arrayOf(
 fun v0AccessRules(auth: AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry) {
     auth.requestMatchers(HttpMethod.GET, *getEndpointsThatArePublic).permitAll()
     auth.requestMatchers(HttpMethod.HEAD, *headEndpointsThatArePublic).permitAll()
-    auth.requestMatchers(HttpMethod.POST, *postEndpointsThatArePublic).permitAll()
+    auth.requestMatchers(HttpMethod.POST, *postEndpointsForSiloImporter).hasAnyAuthority(SILO_IMPORTER, SUPER_USER)
     auth.requestMatchers(*endpointsForPreprocessingPipeline).hasAuthority(PREPROCESSING_PIPELINE)
     auth.requestMatchers(
         *endpointsForExternalMetadataUpdater,

@@ -18,6 +18,7 @@ object Roles {
     const val SUPER_USER = "super_user"
     const val PREPROCESSING_PIPELINE = "preprocessing_pipeline"
     const val EXTERNAL_METADATA_UPDATER = "external_metadata_updater"
+    const val SILO_IMPORTER = "silo_importer"
 }
 
 open class User

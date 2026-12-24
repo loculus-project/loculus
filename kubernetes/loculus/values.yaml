@@ -2937,6 +2937,7 @@ secrets:
       insdcIngestUserPassword: ""
       preprocessingPipelinePassword: ""
       externalMetadataUpdaterPassword: ""
+      siloImporterPassword: ""
       backendUserPassword: ""
   keycloak-admin:
     type: raw

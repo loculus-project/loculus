@@ -141,3 +141,9 @@ You can similarly unassign a role by selecting it from the current roles of the 
 ## Processing pipeline
 
 The processing pipeline requires a technical user to authenticate with the Loculus API. To create a new technical user, you can use the usual user registration form on the website. Afterwards, go to the Keycloak admin console, click on "Users" in the left navigation bar, select the user, click on "Role Mappings" and assign the `preprocessing_pipeline` role.
+
+## SILO importer
+
+The SILO importer fetches released data from the backend via the `get-released-data-changes` endpoint, which requires the `silo_importer` (or `super_user`) role.
+New deployments create a `silo_importer` user with this role automatically; its password is read from the `siloImporterPassword` key of the `service-accounts` secret.
+Keycloak only imports the realm configuration when the realm is first created, so on an existing deployment you need to create the `silo_importer` realm role and a `silo_importer` user with that role (and the password from `siloImporterPassword`) yourself in the Keycloak admin console.

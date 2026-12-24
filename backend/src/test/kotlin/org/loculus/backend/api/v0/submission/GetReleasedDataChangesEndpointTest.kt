@@ -23,7 +23,11 @@ import org.loculus.backend.config.BackendConfig
 import org.loculus.backend.service.submission.CompressionService
 import org.loculus.backend.testutil.EndpointTest
 import org.loculus.backend.testutil.dateMonthsFromNow
+import org.loculus.backend.testutil.expectForbiddenResponse
 import org.loculus.backend.testutil.expectNdjsonAndGetContent
+import org.loculus.backend.testutil.expectUnauthorizedResponse
+import org.loculus.backend.testutil.jwtForDefaultUser
+import org.loculus.backend.testutil.jwtForSuperUser
 import org.loculus.backend.types.DataUseTerms
 import org.loculus.backend.types.VersionStatus
 import org.loculus.backend.utils.DateProvider
@@ -45,6 +49,32 @@ class GetReleasedDataChangesEndpointTest(
 
     @MockkSpyBean
     lateinit var backendConfig: BackendConfig
+
+    @Test
+    fun `GIVEN invalid authorization token THEN returns 401 Unauthorized`() {
+        expectUnauthorizedResponse { submissionControllerClient.getReleasedDataChanges(jwt = it) }
+    }
+
+    @Test
+    fun `GIVEN authorization token without silo importer or super user role THEN returns 403 Forbidden`() {
+        expectForbiddenResponse { submissionControllerClient.getReleasedDataChanges(jwt = jwtForDefaultUser) }
+    }
+
+    @Test
+    fun `GIVEN super user THEN returns released data`() {
+        convenienceClient.prepareDefaultSequenceEntriesToApprovedForRelease()
+
+        assertThat(
+            submissionControllerClient.getReleasedDataChanges(jwt = jwtForSuperUser)
+                .expectNdjsonAndGetContent<JsonNode>(),
+            hasSize(NUMBER_OF_SEQUENCES),
+        )
+    }
+
+    @Test
+    fun `GIVEN no authorization token THEN head responds without authentication`() {
+        submissionControllerClient.headReleasedDataChanges().andExpect(status().isOk)
+    }
 
     @Test
     fun `GIVEN no known hashes THEN returns all released data with a hash, GIVEN these hashes THEN returns no data`() {
