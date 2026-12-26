@@ -9,11 +9,8 @@ import {
     type SubmissionFileMapping,
 } from './FileUpload/fileMapping.ts';
 import { type FileFactory, FormOrUploadWrapper, type InputMode } from './FormOrUploadWrapper.tsx';
-import {
-    displaySubmissionConfirmationWizard,
-    type SubmissionConfirmationStep,
-} from './SubmissionConfirmationWizard.tsx';
 import { extractAuthorLists } from './authorNames.ts';
+import { authorNamesStep, nextStepsStep, openDataUseTermsStep } from './submissionConfirmationSteps.tsx';
 import { getClientLogger } from '../../clientLogger.ts';
 import { FolderUploadComponent } from './FileUpload/FolderUploadComponent.tsx';
 import { deriveFileMapping, validateFileUploadStates, type FileUploadState } from './FileUpload/fileUpload.ts';
@@ -39,6 +36,7 @@ import { dateTimeInMonths } from '../../utils/utcDates.ts';
 import { MAX_SUBMITTED_DATA_DOWNLOAD_ENTRIES } from '../SearchPage/DownloadDialog/DownloadSubmittedDataButton.tsx';
 import { Button } from '../common/Button';
 import { Checkbox } from '../common/Checkbox';
+import { type ConfirmationWizardStep, displayConfirmationWizard } from '../common/ConfirmationWizard.tsx';
 import { Spinner } from '../common/Spinner';
 import { withQueryProvider } from '../common/withQueryProvider.tsx';
 
@@ -164,9 +162,9 @@ const InnerDataUploadForm = ({
             }
         };
 
-        const confirmationSteps: SubmissionConfirmationStep[] = [];
+        const confirmationSteps: ConfirmationWizardStep[] = [];
         if (action === 'submit' && dataUseTermsEnabled && dataUseTermsType === openDataUseTermsOption) {
-            confirmationSteps.push({ type: 'openDataUseTerms' });
+            confirmationSteps.push(openDataUseTermsStep());
         }
         let authorLists;
         try {
@@ -177,11 +175,15 @@ const InnerDataUploadForm = ({
             return;
         }
         if (authorLists.length > 0) {
-            confirmationSteps.push({ type: 'authorNames', authorLists });
+            confirmationSteps.push(authorNamesStep(authorLists));
         }
-        confirmationSteps.push({ type: 'nextSteps' });
+        confirmationSteps.push(nextStepsStep());
 
-        displaySubmissionConfirmationWizard({ steps: confirmationSteps, onConfirmation: submitSequenceData });
+        displayConfirmationWizard({
+            steps: confirmationSteps,
+            ariaLabel: 'Confirm submission',
+            onConfirmation: submitSequenceData,
+        });
     };
 
     return (

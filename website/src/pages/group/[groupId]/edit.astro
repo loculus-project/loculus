@@ -2,7 +2,7 @@
 import { GroupEditForm } from '../../../components/User/GroupEditForm';
 import ErrorBox from '../../../components/common/ErrorBox.tsx';
 import NeedToLogin from '../../../components/common/NeedToLogin.astro';
-import { getRuntimeConfig } from '../../../config';
+import { enaDepositionIsEnabled, getRuntimeConfig, getWebsiteConfig } from '../../../config';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import { serverBackendApi } from '../../../services/serverApi.ts';
 import { getAccessToken } from '../../../utils/getAccessToken';
@@ -31,6 +31,8 @@ const groupDetailsResult = await serverBackendApi(accessToken).getGroupDetails({
                     prefetchedGroupDetails={groupDetails}
                     accessToken={accessToken}
                     clientConfig={clientConfig}
+                    enableEnaDeposition={enaDepositionIsEnabled()}
+                    instanceName={getWebsiteConfig().name}
                     client:load
                 />
             ),
