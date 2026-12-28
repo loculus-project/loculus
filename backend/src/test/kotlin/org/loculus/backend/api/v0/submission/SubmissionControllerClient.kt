@@ -289,6 +289,22 @@ class SubmissionControllerClient(private val mockMvc: MockMvc, private val objec
             },
     )
 
+    fun getReleasedDataChanges(
+        since: String,
+        organism: String = DEFAULT_ORGANISM,
+        compression: String? = null,
+        ifNoneMatch: String? = null,
+    ): ResultActions = mockMvc.perform(
+        get(addOrganismToPath("/get-released-data-changes", organism = organism))
+            .param("since", since)
+            .also {
+                if (compression != null) it.param("compression", compression)
+            }
+            .also {
+                if (ifNoneMatch != null) it.header("If-None-Match", ifNoneMatch)
+            },
+    )
+
     fun deleteSequenceEntries(
         scope: DeleteSequenceScope,
         accessionVersionsFilter: List<AccessionVersionInterface>? = null,

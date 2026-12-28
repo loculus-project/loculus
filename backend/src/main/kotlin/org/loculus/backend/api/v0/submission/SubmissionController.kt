@@ -14,6 +14,7 @@ import jakarta.validation.constraints.Min
 import mu.KotlinLogging
 import org.apache.commons.compress.compressors.zstandard.ZstdCompressorOutputStream
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.loculus.backend.api.LoculusCustomHeaders.X_CHANGES_CURSOR
 import org.loculus.backend.api.LoculusCustomHeaders.X_TOTAL_RECORDS
 import org.loculus.backend.auth.AuthenticatedUser
 import org.loculus.backend.auth.HiddenParam
@@ -24,6 +25,7 @@ import org.loculus.backend.log.ORGANISM_MDC_KEY
 import org.loculus.backend.log.REQUEST_ID_MDC_KEY
 import org.loculus.backend.log.RequestIdContext
 import org.loculus.backend.metrics.EXTRACT_UNPROCESSED_DATA_ENDPOINT
+import org.loculus.backend.metrics.GET_RELEASED_DATA_CHANGES_ENDPOINT
 import org.loculus.backend.metrics.GET_RELEASED_DATA_ENDPOINT
 import org.loculus.backend.metrics.GET_SUBMITTED_DATA_ENDPOINT
 import org.loculus.backend.metrics.GET_SUBMITTED_METADATA_ENDPOINT
@@ -40,7 +42,10 @@ import org.loculus.backend.model.SubmissionParams
 import org.loculus.backend.model.SubmitModel
 import org.loculus.backend.service.datauseterms.DataUseTermsPreconditionValidator
 import org.loculus.backend.service.groupmanagement.GroupManagementPreconditionValidator
+import org.loculus.backend.service.submission.CursorValidation
 import org.loculus.backend.service.submission.PreprocessingQueueState
+import org.loculus.backend.service.submission.ReleasedDataChangesCursor
+import org.loculus.backend.service.submission.ReleasedDataChangesService
 import org.loculus.backend.service.submission.SubmissionDatabaseService
 import org.loculus.backend.types.AccessionVersion
 import org.loculus.backend.types.AccessionVersionsFilterWithApprovalScope
@@ -112,6 +117,7 @@ open class SubmissionController(
     private val groupManagementPreconditionValidator: GroupManagementPreconditionValidator,
     private val dataUseTermsPreconditionValidator: DataUseTermsPreconditionValidator,
     private val submissionMetrics: SubmissionMetrics,
+    private val releasedDataChangesService: ReleasedDataChangesService,
 ) {
     @Operation(description = SUBMIT_DESCRIPTION)
     @ApiResponse(responseCode = "200", description = SUBMIT_RESPONSE_DESCRIPTION)
@@ -383,6 +389,9 @@ open class SubmissionController(
         headers.contentType = MediaType.APPLICATION_NDJSON
         compression?.let { headers.add(HttpHeaders.CONTENT_ENCODING, it.compressionName) }
 
+        // Taken before the data is read, so that changes committed during the read are sent again next time.
+        headers.add(X_CHANGES_CURSOR, releasedDataChangesService.currentCursor(organism).serialize())
+
         val totalRecords = submissionDatabaseService.countReleasedSubmissions(organism)
         headers.add(X_TOTAL_RECORDS, totalRecords.toString())
         // TODO(https://github.com/loculus-project/loculus/issues/2778)
@@ -398,6 +407,96 @@ open class SubmissionController(
             requestStartNanos = requestStartNanos,
         ) {
             releasedDataModel.getReleasedData(organism)
+        }
+        return ResponseEntity.ok().headers(headers).body(streamBody)
+    }
+
+    @Operation(
+        description = "Released data of the accessions that changed since a cursor from get-released-data or an " +
+            "earlier call of this endpoint. Contains all released versions of each changed accession, in the format " +
+            "of get-released-data, followed by one line {\"removedAccession\": \"<accession>\"} for each " +
+            "changed accession that has no released version any more. Consumers delete all their rows of every " +
+            "accession in the response, then add the records. The response may contain unchanged accessions.",
+    )
+    @ResponseStatus(HttpStatus.OK)
+    @ApiResponse(
+        responseCode = "200",
+        description = "NDJSON of changed records and removed accessions",
+        headers = [
+            Header(
+                name = X_CHANGES_CURSOR,
+                description = "Cursor to pass as `since` in the next call",
+                schema = Schema(type = "string"),
+            ),
+            Header(
+                name = X_TOTAL_RECORDS,
+                description = "The total number of released records of the organism, after applying the changes",
+                schema = Schema(type = "integer"),
+            ),
+            Header(
+                name = "eTag",
+                description = "Same ETag as get-released-data",
+                schema = Schema(type = "string"),
+            ),
+        ],
+    )
+    @ApiResponse(responseCode = "304", description = "No database changes since the ETag in If-None-Match")
+    @ApiResponse(responseCode = "400", description = "The cursor cannot be parsed")
+    @ApiResponse(
+        responseCode = "410",
+        description = "The cursor expired (pipeline version or configuration changed, or it is too old). " +
+            "Download all released data with get-released-data instead.",
+    )
+    @GetMapping("/get-released-data-changes", produces = [MediaType.APPLICATION_NDJSON_VALUE])
+    fun getReleasedDataChanges(
+        @PathVariable @Valid organism: Organism,
+        @Parameter(description = "Cursor from the x-changes-cursor header of the previous response")
+        @RequestParam since: String,
+        @RequestParam compression: CompressionFormat?,
+        @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) ifNoneMatch: String?,
+    ): ResponseEntity<StreamingResponseBody> {
+        val requestStartNanos = System.nanoTime()
+        val cursor = ReleasedDataChangesCursor.parse(since)
+            ?: throw BadRequestException("Invalid cursor: $since")
+
+        val lastDatabaseWriteETagWithDate = releasedDataModel.getLastDatabaseWriteETagWithDate(
+            tableNames = RELEASED_DATA_RELATED_TABLES,
+            organism = organism,
+        )
+        if (ifNoneMatch == lastDatabaseWriteETagWithDate) {
+            submissionMetrics.recordPollingRequest(
+                GET_RELEASED_DATA_CHANGES_ENDPOINT,
+                organism.name,
+                HttpStatus.NOT_MODIFIED,
+                requestStartNanos,
+            )
+            return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(lastDatabaseWriteETagWithDate).build()
+        }
+
+        when (val validation = releasedDataChangesService.validate(cursor, organism)) {
+            is CursorValidation.Expired -> {
+                log.info { "Rejecting released data changes cursor for $organism: ${validation.reason}" }
+                return ResponseEntity.status(HttpStatus.GONE).build()
+            }
+
+            CursorValidation.Valid -> Unit
+        }
+
+        val headers = HttpHeaders()
+        headers.eTag = lastDatabaseWriteETagWithDate
+        headers.contentType = MediaType.APPLICATION_NDJSON
+        compression?.let { headers.add(HttpHeaders.CONTENT_ENCODING, it.compressionName) }
+        // Taken before the changes are read, so that changes committed during the read are sent again next time.
+        headers.add(X_CHANGES_CURSOR, releasedDataChangesService.currentCursor(organism).serialize())
+        headers.add(X_TOTAL_RECORDS, submissionDatabaseService.countReleasedSubmissions(organism).toString())
+
+        val streamBody = streamTransactioned(
+            compressionFormat = compression,
+            endpoint = GET_RELEASED_DATA_CHANGES_ENDPOINT,
+            organism = organism,
+            requestStartNanos = requestStartNanos,
+        ) {
+            releasedDataModel.getReleasedDataChanges(organism, cursor)
         }
         return ResponseEntity.ok().headers(headers).body(streamBody)
     }

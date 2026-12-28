@@ -229,6 +229,7 @@ private fun clearDatabaseStatement(): String = """
             seqset_to_citation_source,
             audit_log,
             table_update_tracker,
+            released_data_changes,
             task_lock
             cascade;
         alter sequence $ACCESSION_SEQUENCE_NAME restart with 1;
@@ -238,6 +239,8 @@ private fun clearDatabaseStatement(): String = """
         alter sequence seqset_citation_source_citation_source_id_seq restart with 1;
         alter sequence user_groups_table_id_seq restart with 1;
         alter sequence audit_log_id_seq restart with 1;
+        update released_data_changes_state
+            set expiry_processed_until = timezone('UTC', CURRENT_TIMESTAMP)::date, pruned_up_to = '0';
         insert into $CURRENT_PROCESSING_PIPELINE_TABLE_NAME values
             (1, now(), '$DEFAULT_ORGANISM'),
             (1, now(), '$OTHER_ORGANISM'),

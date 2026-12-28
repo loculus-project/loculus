@@ -24,6 +24,7 @@ private val getEndpointsThatArePublic = arrayOf(
     "/get-sequence-citations",
     "/get-author",
     "/*/get-released-data",
+    "/*/get-released-data-changes",
     "/files/get/**",
     "/groups/*",
 )
