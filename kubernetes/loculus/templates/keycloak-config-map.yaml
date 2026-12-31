@@ -105,6 +105,32 @@ data:
             }
           },
           {
+            "username": "testuser-automated",
+            "enabled": true,
+            "email": "testuser-automated@void.o",
+            "emailVerified" : true,
+            "firstName": "Automated",
+            "lastName": "TestUser",
+            "credentials": [
+              {
+                "type": "password",
+                "value": "testuser-automated"
+              }
+            ],
+            "realmRoles": [
+              "user",
+              "offline_access"
+            ],
+            "attributes": {
+              "university": "University of Test"
+            },
+            "clientRoles": {
+              "account": [
+                "manage-account"
+              ]
+            }
+          },
+          {
             "username": "superuser",
             "enabled": true,
             "email": "superuser@void.o",

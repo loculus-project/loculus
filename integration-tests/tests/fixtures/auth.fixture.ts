@@ -9,11 +9,15 @@ type TestFixtures = {
     testAccount: TestAccount;
 };
 
+// Set when seeding a preview: all tests then log in as this existing account instead of registering a new one.
+const fixedUsername = process.env.PLAYWRIGHT_TEST_USERNAME;
+const fixedPassword = process.env.PLAYWRIGHT_TEST_PASSWORD;
+
 export const test = base.extend<TestFixtures>({
     testAccount: async ({}, use) => {
         const testAccount: TestAccount = {
-            username: `test_user_${randomUUID().slice(0, 8)}`,
-            password: 'password',
+            username: fixedUsername ?? `test_user_${randomUUID().slice(0, 8)}`,
+            password: fixedPassword ?? 'password',
             email: `test_${randomUUID().slice(0, 8)}@test.com`,
             firstName: 'Test',
             lastName: 'User',
@@ -24,7 +28,13 @@ export const test = base.extend<TestFixtures>({
 
     authenticatedUser: async ({ page, testAccount }, use) => {
         const authPage = new AuthPage(page);
-        await authPage.createAccount(testAccount);
+        if (fixedUsername !== undefined) {
+            if (!(await authPage.login(testAccount.username, testAccount.password))) {
+                throw new Error(`Could not log in as ${testAccount.username}`);
+            }
+        } else {
+            await authPage.createAccount(testAccount);
+        }
         await use(testAccount);
     },
 });
