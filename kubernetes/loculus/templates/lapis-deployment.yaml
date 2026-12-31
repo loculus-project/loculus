@@ -10,6 +10,7 @@ metadata:
   name: loculus-lapis-{{ $key }}
   annotations:
 spec:
+  progressDeadlineSeconds: 1500  # the startup probe can wait for a long SILO import (e.g. mpox)
   replicas: {{ $.Values.replicas.lapis | default 1 }}
   selector:
     matchLabels:
@@ -49,15 +50,18 @@ spec:
             - name: lapis-silo-database-config-processed
               mountPath: /workspace/reference_genomes.json
               subPath: reference_genomes.json
+          # A data query only succeeds once SILO answers it, so at a LAPIS/SILO version bump the new LAPIS
+          # stays out of service until the new SILO has imported, and the old pair keeps serving.
           startupProbe:
             httpGet:
-              path: /actuator/health
+              path: /sample/aggregated
               port: 8080
             periodSeconds: 5
-            failureThreshold: 36 # 3 minutes to start
+            failureThreshold: 300 # 25 minutes: JVM start plus a long SILO import
+          # Independent of SILO, so LAPIS stays in service while SILO restarts.
           readinessProbe:
             httpGet:
-              path: /sample/info
+              path: /actuator/health/readiness
               port: 8080
             periodSeconds: 10
             failureThreshold: 3
