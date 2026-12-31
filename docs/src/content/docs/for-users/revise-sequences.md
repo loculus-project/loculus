@@ -40,3 +40,34 @@ To submit a revision, navigate to the `Submit` section of the Loculus website us
 Just as with an original submission, drag and drop (or select) the files where you have made the appropriate revisions. Click 'Upload' and proceed through the confirmation steps.
 
 You will be directed to the same processing page as you're taken to during initial submission, where you can view the sequences and their changes before releasing them. Once released, these changes will appear in the database after a few minutes, with the version numbers incremented.
+
+## Revising via the API
+
+You can also submit revisions through the HTTP API. To do so you need to:
+
+1. Identify the URL to the backend of the Loculus instance, see [Where are the APIs?](../../introduction/api-overview/#where-are-the-apis).
+2. Retrieve an authentication JSON web token: see the [Authenticating via API guide](../authenticate-via-api/).
+3. Send a POST request:
+   - The API path to use is: `<Backend URL>/<organism>/revise`
+   - The header should contain
+     - `Authorization: Bearer <authentication-token>`
+     - `Content-Type: multipart/form-data`
+   - The request body should contain the metadata TSV file and the FASTA file with the keys `metadataFile` and `sequenceFile`. The metadata file must contain the `accession` and `id` columns described
+     above.
+
+Unlike an original submission, the request needs no group ID: the revision belongs to the group that submitted the original sequence, and you must be a member of that group. The latest version of every accession in the metadata file must have been approved for release. If any entry does not meet these conditions, the request returns an error and none of the revisions are created.
+
+Below you can see an example of submitting a revision with cURL:
+
+```
+curl -X 'POST' \
+  '<Backend URL>/<organism>/revise' \
+  -H 'accept: application/json' \
+  -H 'Authorization: Bearer <authentication token>' \
+  -H 'Content-Type: multipart/form-data' \
+  -F 'metadataFile=@<metadata file name>' \
+  -F 'sequenceFile=@<fasta file name>'
+```
+
+The response is a list with the `accession`, the new `version` (one higher than before) and the `submissionId` of every revised sequence. As with the website, the data will now be processed, and you will
+have to approve the revision before it is released. You can see how to do this [here](../approve-submissions/).
