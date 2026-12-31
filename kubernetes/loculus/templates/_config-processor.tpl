@@ -10,12 +10,16 @@
   command: ["python3"]
   args: ["/app/config-processor.py", "/input", "/output"]
   resources:
+  {{- if .resources }}
+    {{- toYaml .resources | nindent 4 }}
+  {{- else }}
     requests:
       cpu: 50m
       memory: 64Mi
     limits:
       cpu: 500m
       memory: 256Mi
+  {{- end }}
   env:
     - name: LOCULUSSUB_smtpPassword
       valueFrom:

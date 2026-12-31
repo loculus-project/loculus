@@ -25,15 +25,19 @@ spec:
      {{- include "possiblePriorityClassName" . | nindent 6 }}
       {{- include "loculus.podScheduling" . | nindent 6 }}
       initContainers:
-{{- include "loculus.configProcessor" (dict "name" "keycloak-config" "dockerTag" $dockerTag "imagePullPolicy" .Values.imagePullPolicy) | nindent 8 }}
+{{- include "loculus.configProcessor" (dict "name" "keycloak-config" "dockerTag" $dockerTag "imagePullPolicy" .Values.imagePullPolicy "resources" (index .Values.resources "init-containers")) | nindent 8 }}
         - name: keycloak-theme-prep
           resources:
+          {{- with index .Values.resources "init-containers" }}
+            {{- toYaml . | nindent 12 }}
+          {{- else }}
             requests:
               cpu: 100m
               memory: 128Mi
             limits:
               cpu: 500m
               memory: 256Mi
+          {{- end }}
           image: "ghcr.io/loculus-project/keycloakify:{{ $dockerTag }}"
           volumeMounts:
             - name: theme-volume

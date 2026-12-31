@@ -27,12 +27,16 @@ spec:
         - name: ena-submission-flyway
           image: "ghcr.io/loculus-project/ena-submission-flyway:{{ $dockerTag }}"
           resources:
+          {{- with index $.Values.resources "init-containers" }}
+            {{- toYaml . | nindent 12 }}
+          {{- else }}
             requests:
               cpu: 100m
               memory: 128Mi
             limits:
               cpu: 500m
               memory: 256Mi
+          {{- end }}
           command: ['flyway', 'migrate']
           env:
             - name: FLYWAY_URL
