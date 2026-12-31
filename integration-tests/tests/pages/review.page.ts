@@ -223,16 +223,11 @@ export class ReviewPage {
     }
 
     async getAvailableSequenceTabs(): Promise<string[]> {
+        // The dialog renders its tabs after loading the sequences; reading earlier returns [],
+        // which also makes every `not.toContain` on the result pass vacuously.
         const tabs = this.sequenceTabs();
-        const count = await tabs.count();
-        const tabNames: string[] = [];
-
-        for (let i = 0; i < count; i++) {
-            const tabText = await tabs.nth(i).textContent();
-            if (tabText) tabNames.push(tabText.trim());
-        }
-
-        return tabNames;
+        await expect(tabs.first()).toBeVisible();
+        return (await tabs.allTextContents()).map((tab) => tab.trim()).filter(Boolean);
     }
 
     async expectFileProcessingError(pattern: RegExp, submissionId: string) {
