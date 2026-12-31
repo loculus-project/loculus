@@ -194,6 +194,30 @@ describe('SubmitForm', () => {
         });
     });
 
+    test('should offer a batch fix for a warning and show the fixed names', async () => {
+        mockRequest.backend.submit(200, testResponse);
+        mockRequest.backend.getGroupsOfUser();
+
+        const { getByRole, findByRole, queryByRole } = await uploadMetadataWithAuthorsAndClickSubmit();
+        await userEvent.click(await findByRole('button', { name: 'Continue under Open terms' }));
+
+        await userEvent.click(getByRole('button', { name: 'Treat last word as last name (2 entries)' }));
+
+        const rows = getByRole('table').querySelectorAll<HTMLTableRowElement>('tbody tr');
+        expect(Array.from(rows).map((row) => Array.from(row.cells).map((cell) => cell.textContent))).toEqual([
+            ['Anna', 'Smith'],
+            ['Tom J.', 'Perez'],
+            ['Anna', 'Xu'],
+        ]);
+        expect(queryByRole('button', { name: /Treat last word as last name/ })).toBeNull();
+
+        await userEvent.click(getByRole('button', { name: 'Names are correct' }));
+        await clickUploadInWizard();
+        await waitFor(() => {
+            expect(toast.error).not.toHaveBeenCalled();
+        });
+    });
+
     test('should go back from the author names step to the data use terms step', async () => {
         const { getByRole, findByRole, queryByRole } = await uploadMetadataWithAuthorsAndClickSubmit();
 
