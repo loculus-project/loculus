@@ -14,31 +14,13 @@
 
 {{- define "loculus.siloDatabaseConfig" }}
 {{- $schema := .schema }}
-{{- $rawUniqueSegments := (include "loculus.getNucleotideSegmentNames" .referenceGenomes | fromYaml).segments }}
-{{- $isSegmented := gt (len $rawUniqueSegments) 1 }}
 schema:
   instanceName: {{ $schema.organismName }}
   opennessLevel: OPEN
   metadata:
-  {{- range (concat .commonMetadata $schema.metadata) }}
-  {{- $currentItem := . }}
-  {{- if and $isSegmented .perSegment }}
-    {{- range $segment := $rawUniqueSegments }}
-    {{- with $currentItem }}
-    {{- include "loculus.siloDatabaseShared" . | nindent 4 }}
-      name: {{ printf "%s_%s" .name $segment | quote}}
-    {{- end }}
-    {{- end }}
-  {{- else }}
+  {{- range (include "loculus.queryMetadata" . | fromYaml).fields }}
     {{- include "loculus.siloDatabaseShared" . | nindent 4 }}
       name: {{ .name }}
-  {{- end }}
-  {{- end }}
-  {{- if $schema.files }}
-  {{- range $schema.files }}
-    - type: string
-      name: {{ .name }}
-  {{- end }}
   {{- end }}
   primaryKey: accessionVersion
   features:
