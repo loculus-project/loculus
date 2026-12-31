@@ -5,7 +5,7 @@ The purpose of this feature is to allow a single top level organism to contain m
 Motivation:
 
 - The current organism-based architecture does not scale effectively for virus species that have only a small number of sequences per organism.
-  each organism requires separate pods for LAPIS/SILO, ingest and preprocessing.
+  each organism requires separate pods for LAPIS/RhyDB, ingest and preprocessing.
 - It's inconvenient for submitters to have to split their uploads by suborganism, 
   just because the sequences map to different references
 - Much of the flexibility at the organism level isn't actually used in practice, causing configuration overhead
@@ -130,7 +130,7 @@ Consequences:
 
 * The backend only knows the merged reference genome and will not know about the individual suborganisms.
   It should be relatively agnostic to how the organisms are structured.
-  It just needs to make sure that the preprocessing output contains all segments and genes that are required for SILO.
+  It just needs to make sure that the preprocessing output contains all segments and genes that are required for RhyDB.
 * The names of the segments shown on the website will be different from the names of the segments in LAPIS and the backend.
   (In the single pathogen case, they will still be the same.)
 * When users query data from the API,
@@ -281,7 +281,7 @@ Once the suborganism is assigned, it runs Nextclade with the correct Nextclade d
 ```
 
 The backend will validate the preprocessing output against the merged reference genome
-since the merged reference genome is used in SILO and the preprocessing result will be fed into SILO.
+since the merged reference genome is used in RhyDB and the preprocessing result will be fed into RhyDB.
 
 Similar to how metadata columns can be added/removed without requiring a new preprocessing run,
 so should segments/suborganisms be allowed to be dynamically added/removed.
@@ -324,7 +324,7 @@ The processed sequences display should only show sequences that have a value ass
 
 The edit page should limit sequence file uploads to the maximum number of segments among all suborganisms.
 
-## LAPIS / SILO
+## LAPIS / RhyDB
 
 The reference genome will be a product "suborganism x segment":
 
@@ -362,7 +362,7 @@ for multi-segment:
 }
 ```
 
-Other than that, no changes are needed in LAPIS or SILO.
+Other than that, no changes are needed in LAPIS or RhyDB.
 
 Users of the LAPIS API will see the suborganism names in the sequence names and mutation names,
 e.g. a mutation `suborganism1:A123T` or `suborganism1_gene1:M45I`.

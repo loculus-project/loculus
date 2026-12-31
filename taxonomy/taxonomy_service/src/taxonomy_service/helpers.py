@@ -7,8 +7,8 @@ from fastapi import HTTPException
 
 from taxonomy_service.datatypes import Taxon
 
-# LAPIS/SILO uses Jackson to parse YAML files, which by default sets a limit of 3MB
-# If we send a lineage file over the limit to SILO it will crash and take down the
+# LAPIS/RhyDB uses Jackson to parse YAML files, which by default sets a limit of 3MB
+# If we send a lineage file over the limit to RhyDB it will crash and take down the
 # instance, so for large files we send back status 413 instead.
 LARGE_FILE_THRESHOLD = 2.5 * 1024 * 1024
 ROOT_TAX_ID = 1
@@ -222,7 +222,7 @@ def _prune(
 
 
 def convert_to_lineage_dict(taxa: Iterable[Taxon]) -> dict[str, dict]:
-    """Generate a dict that can be dumped to a SILO-compatible yaml
+    """Generate a dict that can be dumped to a RhyDB-compatible yaml
     file representing the taxonomic hierarchy.
     """
     result: dict[str, dict] = {}
