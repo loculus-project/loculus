@@ -185,9 +185,9 @@ class TaxonomyService:
         if taxon is None:
             message = (
                 f"'{unvalidated_host}' is not a recognized host. "
-                "Please provide an NCBI taxon ID or scientific name. "
-                f"Find valid hosts in NCBI Taxonomy ({TAXONOMY_BROWSER_URL}). "
-                "NOTE: only scientific names (not synonyms) and taxon IDs are supported."
+                "Please enter the scientific name or the NCBI taxon ID.\n"
+                "Note: common names and synonyms are not supported.\n"
+                f"You can look up valid hosts in NCBI Taxonomy ({TAXONOMY_BROWSER_URL})."
             )
             return lookup_failed(message, error_if_failed)
 

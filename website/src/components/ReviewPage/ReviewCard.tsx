@@ -345,26 +345,38 @@ const MetadataList: FC<MetadataListProps> = ({ data, accessionVersion, metadataD
         ),
     );
 
+const ColumnName: FC<{ annotation: ProcessingAnnotation; displayName: string }> = ({ annotation, displayName }) => {
+    const columns = annotation.unprocessedFields.filter(({ type }) => type === 'Metadata').map(({ name }) => name);
+    const column =
+        columns.length === 1
+            ? columns[0]
+            : columns.find((name) => annotation.processedFields.some((field) => field.name === name));
+    return column === undefined || column.toLowerCase() === displayName.toLowerCase() ? null : (
+        <span className='font-normal text-gray-500'> ({column})</span>
+    );
+};
+
 type ErrorsProps = {
     errors: ProcessingAnnotation[];
     accession: string;
     metadataDisplayNames: Map<string, string>;
 };
 
-const Errors: FC<ErrorsProps> = ({ errors, accession, metadataDisplayNames }) => {
+export const Errors: FC<ErrorsProps> = ({ errors, accession, metadataDisplayNames }) => {
     return (
         <div>
             <div className='flex flex-col gap-2 m-2 '>
-                {errors.map((error) => {
+                {errors.map((error, index) => {
                     const uniqueKey =
-                        error.processedFields.map((field) => field.type + field.name).join('.') + accession;
+                        error.processedFields.map((field) => field.type + field.name).join('.') +
+                        `${accession}-${index}`;
                     const processedFieldName = error.processedFields
                         .map((field) => metadataDisplayNames.get(field.name) ?? field.name)
                         .join(', ');
                     return (
                         <div key={uniqueKey} className='flex shrink-0'>
                             <p
-                                className='max-w-4xl border-l-4 border-red-500 pl-3 text-sm text-gray-700'
+                                className='max-w-4xl border-l-4 border-red-500 pl-3 text-sm text-gray-700 whitespace-pre-line'
                                 role='alert'
                                 data-testid='processing-error'
                                 data-tooltip-id={'error-tooltip-' + accession + '-' + uniqueKey}
@@ -372,6 +384,7 @@ const Errors: FC<ErrorsProps> = ({ errors, accession, metadataDisplayNames }) =>
                                 <span className='sr-only'>Error: </span>
                                 <span className='block font-semibold text-red-600'>
                                     {processedFieldName}
+                                    <ColumnName annotation={error} displayName={processedFieldName} />
                                     <span className='sr-only'>: </span>
                                 </span>
                                 <TextWithLinks text={error.message} />
@@ -394,24 +407,28 @@ type WarningsProps = {
     metadataDisplayNames: Map<string, string>;
 };
 
-const Warnings: FC<WarningsProps> = ({ warnings, accession, metadataDisplayNames }) => {
+export const Warnings: FC<WarningsProps> = ({ warnings, accession, metadataDisplayNames }) => {
     return (
         <div>
             <div className='flex flex-col gap-2 m-2 '>
-                {warnings.map((warning) => {
+                {warnings.map((warning, index) => {
                     const processedFieldName = warning.processedFields
                         .map((field) => metadataDisplayNames.get(field.name) ?? field.name)
                         .join(', ');
                     return (
                         <p
-                            key={warning.processedFields.map((field) => field.type + field.name).join('.') + accession}
-                            className='max-w-4xl border-l-4 border-yellow-500 pl-3 text-sm text-gray-700'
+                            key={
+                                warning.processedFields.map((field) => field.type + field.name).join('.') +
+                                `${accession}-${index}`
+                            }
+                            className='max-w-4xl border-l-4 border-yellow-500 pl-3 text-sm text-gray-700 whitespace-pre-line'
                             role='status'
                             data-testid='processing-warning'
                         >
                             <span className='sr-only'>Warning: </span>
                             <span className='block font-semibold text-yellow-700'>
                                 {processedFieldName}
+                                <ColumnName annotation={warning} displayName={processedFieldName} />
                                 <span className='sr-only'>: </span>
                             </span>
                             <TextWithLinks text={warning.message} />

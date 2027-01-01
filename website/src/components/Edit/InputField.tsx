@@ -39,9 +39,9 @@ export const InputField: FC<InputFieldProps> = ({ row, onChange, colorClassName,
                             onChange={(event) =>
                                 onChange({ ...row, value: event.target.value ? event.target.value : '' })
                             }
-                            className={`border border-gray-200 rounded-md w-full ${
+                            className={`border rounded-md w-full ${
                                 row.value !== row.initialValue ? 'pl-3 pr-12' : 'px-3'
-                            }  ${row.value === row.initialValue && colorClassName} h-8`}
+                            }  ${colorClassName} h-8`}
                             autoComplete='none'
                         />
                         <ComboboxOptions
@@ -92,7 +92,7 @@ export const InputField: FC<InputFieldProps> = ({ row, onChange, colorClassName,
                     id={row.key}
                     name={row.key}
                     type='text'
-                    className={`border border-gray-200 rounded-md w-full ${
+                    className={`border rounded-md w-full ${
                         row.value !== row.initialValue ? 'pl-3 pr-12' : 'px-3'
                     }  ${colorClassName} h-8`}
                     value={row.value}

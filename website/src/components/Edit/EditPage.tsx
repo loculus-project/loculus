@@ -2,13 +2,19 @@ import { type FC, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 
 import { EditableSequences } from './EditableSequences.ts';
-import { EditableMetadata, MetadataForm, SubmissionIdRow, Subtitle } from './MetadataForm.tsx';
+import { EditableMetadata, getUnknownRows, MetadataForm, SubmissionIdRow, Subtitle } from './MetadataForm.tsx';
 import { SequencesForm } from './SequencesForm.tsx';
 import { getClientLogger } from '../../clientLogger.ts';
 import { useBackendMutation } from '../../hooks/useBackend.ts';
 import { routes } from '../../routes/routes.ts';
 import { getErrorMessage } from '../../services/apiRequest.ts';
-import { type FilesByCategory, type SequenceEntryToEdit, approvedForReleaseStatus } from '../../types/backend.ts';
+import {
+    type FilesByCategory,
+    type ProcessingAnnotation,
+    type SequenceEntryToEdit,
+    approvedForReleaseStatus,
+    isAnnotationOfField,
+} from '../../types/backend.ts';
 import { type FileSharingConfig, type InputField, type SubmissionDataTypes } from '../../types/config.ts';
 import {
     getLatestAccessionVersionForRevision,
@@ -18,6 +24,7 @@ import {
 import type { ClientConfig } from '../../types/runtimeConfig.ts';
 import { getAccessionVersionString, parseAccessionVersionFromString } from '../../utils/extractAccessionVersion.ts';
 import { displayConfirmationDialog } from '../ConfirmationDialog.tsx';
+import { Errors, Warnings } from '../ReviewPage/ReviewCard.tsx';
 import { SequenceEntryHistoryMenu } from '../SequenceDetailsPage/SequenceEntryHistoryMenu.tsx';
 import { ExtraFilesUpload } from '../Submission/DataUploadForm.tsx';
 import {
@@ -46,6 +53,7 @@ type EditPageProps = {
     submissionDataTypes: SubmissionDataTypes;
     fileSharingConfig: FileSharingConfig;
     sequenceEntryHistory?: SequenceEntryHistory;
+    metadataDisplayNames?: Map<string, string>;
 };
 
 const logger = getClientLogger('EditPage');
@@ -59,6 +67,7 @@ const InnerEditPage: FC<EditPageProps> = ({
     submissionDataTypes,
     fileSharingConfig,
     sequenceEntryHistory,
+    metadataDisplayNames = new Map(),
 }) => {
     const [editableMetadata, setEditableMetadata] = useState(EditableMetadata.fromInitialData(dataToEdit));
     const [editableSequences, setEditableSequences] = useState(
@@ -203,6 +212,18 @@ const InnerEditPage: FC<EditPageProps> = ({
         return routes.revisePage(organism, dataToEdit.groupId, 'form', accession, version?.toString());
     };
 
+    const shownFieldNames = [
+        ...Array.from(groupedInputFields.values())
+            .flat()
+            .filter((field) => !field.noEdit)
+            .map((field) => field.name),
+        ...getUnknownRows(editableMetadata, groupedInputFields).map((row) => row.key),
+    ];
+    const isNotShownAtField = (annotation: ProcessingAnnotation) =>
+        !shownFieldNames.some((name) => isAnnotationOfField(dataToEdit, annotation, name, 'Metadata'));
+    const otherErrors = (dataToEdit.errors ?? []).filter(isNotShownAtField);
+    const otherWarnings = (dataToEdit.warnings ?? []).filter(isNotShownAtField);
+
     return (
         <>
             <div className='flex items-center justify-between mb-4'>
@@ -243,6 +264,25 @@ const InnerEditPage: FC<EditPageProps> = ({
                         </div>
                     </ErrorBox>
                 )}
+            {otherErrors.length + otherWarnings.length > 0 && (
+                <div className='rounded-lg border border-gray-200 bg-gray-50 p-2'>
+                    <h2 className='subtitle mx-2'>Errors and warnings that are not about a single field</h2>
+                    {otherErrors.length > 0 && (
+                        <Errors
+                            errors={otherErrors}
+                            accession={dataToEdit.accession}
+                            metadataDisplayNames={metadataDisplayNames}
+                        />
+                    )}
+                    {otherWarnings.length > 0 && (
+                        <Warnings
+                            warnings={otherWarnings}
+                            accession={dataToEdit.accession}
+                            metadataDisplayNames={metadataDisplayNames}
+                        />
+                    )}
+                </div>
+            )}
             <table className='customTable'>
                 <tbody className='w-full'>
                     <Subtitle title='Original data' bold />
@@ -251,6 +291,7 @@ const InnerEditPage: FC<EditPageProps> = ({
                         editableMetadata={editableMetadata}
                         setEditableMetadata={setEditableMetadata}
                         groupedInputFields={groupedInputFields}
+                        dataToEdit={dataToEdit}
                     />
                 </tbody>
             </table>

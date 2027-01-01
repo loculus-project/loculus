@@ -513,7 +513,7 @@ def get_output_metadata(  # noqa: C901
         for condition in spec.required_when:
             if (
                 required_when_error := check_required_when_condition(
-                    condition, output_field, unprocessed, output_metadata
+                    condition, unprocessed, output_metadata
                 )
             ) is not None:
                 requirement_errors.append(required_when_error)
@@ -533,7 +533,7 @@ def get_output_metadata(  # noqa: C901
 
 
 def build_missing_required_msg(output_field: str, input_fields: list[str], config: Config):
-    message = f"Metadata field `{output_field}` is required."
+    message = "This field is required."
     user_inputs = [field for field in input_fields if config.is_user_input(field)]
     if any(field != output_field for field in user_inputs):
         message += (
@@ -545,7 +545,6 @@ def build_missing_required_msg(output_field: str, input_fields: list[str], confi
 
 def check_required_when_condition(
     condition: str,
-    output_field: str,
     unprocessed: UnprocessedEntry | UnprocessedAfterNextclade,
     output_metadata: ProcessedMetadata,
 ) -> str | None:
@@ -553,20 +552,14 @@ def check_required_when_condition(
     if condition.startswith(FILES_PREFIX):
         file_category = FileCategory(condition.removeprefix(FILES_PREFIX))
         if unprocessed.files and unprocessed.files.get(file_category):
-            error_message = (
-                f"Metadata field `{output_field}` is required when "
-                f"`{file_category}` files are provided."
-            )
+            category_name = file_category.name.lower().replace("_", " ")
+            error_message = f"This field is required when {category_name} are provided."
     elif condition.startswith(PROCESSED_PREFIX):
         field_name = condition.removeprefix(PROCESSED_PREFIX)
         if not null_per_backend(output_metadata.get(field_name)):
-            error_message = (
-                f"Metadata field `{output_field}` is required when `{field_name}` exists."
-            )
+            error_message = f"This field is required when `{field_name}` exists."
     elif not null_per_backend(unprocessed.metadata.get(condition)):
-        error_message = (
-            f"Metadata field `{output_field}` is required when `{condition}` is provided."
-        )
+        error_message = f"This field is required when `{condition}` is provided."
 
     return error_message
 
@@ -717,7 +710,7 @@ def process_single(
             sequenceNameToFastaId=unprocessed.sequenceNameToFastaId,
         ),
         errors=list(
-            set(
+            dict.fromkeys(
                 unprocessed.errors
                 + iupac_errors
                 + max_seq_errors
@@ -727,7 +720,7 @@ def process_single(
                 + annotation_errors
             )
         ),
-        warnings=list(set(unprocessed.warnings + alignment_warnings + metadata_warnings)),
+        warnings=list(dict.fromkeys(unprocessed.warnings + alignment_warnings + metadata_warnings)),
     )
 
     return SubmissionData(
@@ -762,9 +755,11 @@ def process_single_unaligned(
         unprocessed=unprocessed,
         output_metadata=output_metadata,
         errors=list(
-            set(iupac_errors + metadata_errors + segment_assignment.alert.errors + file_errors)
+            dict.fromkeys(
+                iupac_errors + metadata_errors + segment_assignment.alert.errors + file_errors
+            )
         ),
-        warnings=list(set(metadata_warnings)),
+        warnings=list(dict.fromkeys(metadata_warnings)),
         sequenceNameToFastaId=segment_assignment.sequenceNameToFastaId,
     )
 

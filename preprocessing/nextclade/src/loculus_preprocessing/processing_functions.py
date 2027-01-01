@@ -291,6 +291,16 @@ def derive_date_range_string(lower: datetime, upper: datetime) -> str:
     return f"{lower.strftime('%Y-%m-%d')}/{upper.strftime('%Y-%m-%d')}"
 
 
+def invalid_date_message(date: str) -> str:
+    return f"'{date}' is not a valid date. Please use the format YYYY-MM-DD, YYYY-MM or YYYY."
+
+
+def date_range_error(args: FunctionArgs, message: str) -> RawProcessingResult:
+    if args["fieldType"] in {"dateRangeLower", "dateRangeUpper"}:
+        return RawProcessingResult()
+    return processing_error(message)
+
+
 class ProcessingFunctions:
     @classmethod
     def call_function(  # noqa: PLR0913, PLR0917
@@ -464,9 +474,10 @@ class ProcessingFunctions:
                 upper_date = convert_to_date_range(match.group(2))
 
                 if lower_date is None or upper_date is None:
-                    return processing_error(
-                        f"Metadata field {output_field}: "
-                        f"Detected date range but could not parse date: {input_date_str}."
+                    return date_range_error(
+                        args,
+                        f"'{input_date_str}' is not a valid date range. "
+                        "Please use the format YYYY-MM-DD/YYYY-MM-DD.",
                     )
                 msg = None
                 if lower_date.message or upper_date.message:
@@ -489,11 +500,12 @@ class ProcessingFunctions:
                 )
 
         if datum and datum.message:
-            warnings.append(f"Metadata field {output_field}:'{input_date_str}' - " + datum.message)
+            warnings.append(f"'{input_date_str}' - " + datum.message)
 
         if datum is None:
-            return processing_error(
-                f"Metadata field {output_field}: Date {input_date_str} could not be parsed."
+            return date_range_error(
+                args,
+                invalid_date_message(input_date_str),
             )
 
         logger.debug(f"parsed_date: {datum}")
@@ -503,8 +515,8 @@ class ProcessingFunctions:
                 f"Lower range of date: {datum.date_range_lower} > upper: {datum.date_range_upper}"
             )
             errors.append(
-                f"Metadata field {output_field}:'{input_date_str}' is an invalid date "
-                f"range. Lower bound: {datum.date_range_lower} is after upper "
+                f"'{input_date_str}' is an invalid date range. "
+                f"Lower bound: {datum.date_range_lower} is after upper "
                 f"bound: {datum.date_range_upper}."
             )
 
@@ -520,15 +532,13 @@ class ProcessingFunctions:
             logger.debug(
                 f"Lower range of date: {datum.date_range_lower} > {datetime.now(tz=pytz.utc)}"
             )
-            errors.append(f"Metadata field {output_field}:'{input_date_str}' is in the future.")
+            errors.append(f"'{input_date_str}' is in the future.")
 
         if release_date and datum.date_range_lower and (datum.date_range_lower > release_date):
             logger.debug(
                 f"Lower range of date: {datum.date_range_lower} > release_date: {release_date}"
             )
-            errors.append(
-                f"Metadata field {output_field}:'{input_date_str}' is after release date."
-            )
+            errors.append(f"'{input_date_str}' is after release date.")
 
         match args["fieldType"]:
             case "dateRangeString":
@@ -597,24 +607,22 @@ class ProcessingFunctions:
                 logger.debug(f"parsed_date: {parsed_date}")
 
                 if message:
-                    warnings.append(f"Metadata field {output_field}:'{date_str}' - " + message)
+                    warnings.append(f"'{date_str}' - " + message)
 
                 if parsed_date > datetime.now(tz=pytz.utc):
                     logger.debug(f"parsed_date: {parsed_date} > {datetime.now(tz=pytz.utc)}")
-                    errors.append(f"Metadata field {output_field}:'{date_str}' is in the future.")
+                    errors.append(f"'{date_str}' is in the future.")
 
                 if release_date and parsed_date > release_date:
                     logger.debug(f"parsed_date: {parsed_date} > release_date: {release_date}")
-                    errors.append(
-                        f"Metadata field {output_field}:'{date_str}'is after release date."
-                    )
+                    errors.append(f"'{date_str}' is after release date.")
 
                 return RawProcessingResult(datum=datum, warnings=warnings, errors=errors)
             except ValueError:
                 continue
 
         # If all parsing attempts fail, it's an unrecognized format
-        return processing_error(f"Metadata field {output_field}: Date format is not recognized.")
+        return processing_error(invalid_date_message(date_str))
 
     @staticmethod
     def parse_timestamp(  # noqa: PLR0913, PLR0917
@@ -1000,9 +1008,7 @@ class ProcessingFunctions:
             options = options_cache[output_field]
         else:
             options = compute_options_cache(output_field, args["options"])
-        error_msg = (
-            f"Metadata field {output_field}:'{input_datum}' - not in list of accepted options."
-        )
+        error_msg = f"'{input_datum}' is not in the list of accepted options."
         if standardized_input_datum in options:
             output_datum = options[standardized_input_datum]
         # Allow ingested data to include fields not in options

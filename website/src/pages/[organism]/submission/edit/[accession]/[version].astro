@@ -41,6 +41,9 @@ const dataToEdit = await serverBackendApi(accessToken).getDataToEdit({ organism,
                         groupedInputFields={groupedInputFields}
                         submissionDataTypes={schema.submissionDataTypes}
                         fileSharingConfig={getFileSharingConfig()}
+                        metadataDisplayNames={
+                            new Map(schema.metadata.map(({ name, displayName }) => [name, displayName ?? name]))
+                        }
                         client:load
                     />
                 </div>
