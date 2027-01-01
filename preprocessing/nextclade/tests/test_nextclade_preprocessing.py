@@ -1813,7 +1813,7 @@ multi_reference_cases = [
                 ProcessingAnnotationHelper(
                     ["ASSIGNED_REFERENCE"],
                     ["subtype"],
-                    "Metadata field `subtype` is required.",
+                    "This field is required.",
                 ),
             ]
         ),
@@ -1943,7 +1943,7 @@ multi_segment_multi_reference_cases = [
                 ProcessingAnnotationHelper(
                     ["ASSIGNED_REFERENCE"],
                     ["subtype_S"],
-                    "Metadata field `subtype_S` is required.",
+                    "This field is required.",
                 ),
             ]
         ),

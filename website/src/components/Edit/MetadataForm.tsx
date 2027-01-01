@@ -133,12 +133,14 @@ type MetadataFormProps = {
      * If not, these fields will be skipped.
      */
     isSubmitForm?: boolean;
+    dataToEdit?: SequenceEntryToEdit;
 };
 export const MetadataForm: FC<MetadataFormProps> = ({
     editableMetadata,
     setEditableMetadata,
     groupedInputFields,
     isSubmitForm: submitMode = false,
+    dataToEdit,
 }) => (
     <>
         <Subtitle title='Metadata' />
@@ -154,8 +156,9 @@ export const MetadataForm: FC<MetadataFormProps> = ({
                             key: inputField.name,
                             value: '',
                             initialValue: '',
-                            warnings: [],
-                            errors: [],
+                            ...(dataToEdit
+                                ? mapErrorsAndWarnings(dataToEdit, inputField.name, 'Metadata')
+                                : { warnings: [], errors: [] }),
                         };
 
                         // if we're in edit mode and the field is marked as 'noEdit': skip.
@@ -185,6 +188,13 @@ export const MetadataForm: FC<MetadataFormProps> = ({
     </>
 );
 
+export const getUnknownRows = ({ rows }: EditableMetadata, groupedInputFields: Map<string, InputField[]>): Row[] => {
+    const inputFieldNames = new Set(
+        Array.from(groupedInputFields.values()).flatMap((fields) => fields.map((field) => field.name)),
+    );
+    return rows.filter((row) => !inputFieldNames.has(row.key) && (row.initialValue !== '' || row.value !== ''));
+};
+
 /**
  * Submitted metadata can contain keys that are not input fields (e.g. fields marked as `noInput`
  * or fields that are not part of the schema at all). These would otherwise be invisible in the form
@@ -195,12 +205,7 @@ const UnknownFieldsSection: FC<Omit<MetadataFormProps, 'isSubmitForm'>> = ({
     setEditableMetadata,
     groupedInputFields,
 }) => {
-    const inputFieldNames = new Set(
-        Array.from(groupedInputFields.values()).flatMap((fields) => fields.map((field) => field.name)),
-    );
-    const unknownRows = editableMetadata.rows.filter(
-        (row) => !inputFieldNames.has(row.key) && (row.initialValue !== '' || row.value !== ''),
-    );
+    const unknownRows = getUnknownRows(editableMetadata, groupedInputFields);
 
     if (unknownRows.length === 0) return null;
 

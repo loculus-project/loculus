@@ -16,7 +16,12 @@ type EditableRowProps = {
 };
 
 export const EditableDataRow: FC<EditableRowProps> = ({ inputField, row, onChange }) => {
-    const colorClassName = row.errors.length > 0 ? 'text-red-600' : row.warnings.length > 0 ? 'text-yellow-600' : '';
+    const colorClassName =
+        row.errors.length > 0
+            ? 'border-red-400 bg-red-50'
+            : row.warnings.length > 0
+              ? 'border-yellow-400 bg-yellow-50'
+              : 'border-gray-200';
 
     const hasDescription = [inputField.definition, inputField.guidance, inputField.example].some(
         (value) => value !== undefined,
@@ -33,7 +38,7 @@ export const EditableDataRow: FC<EditableRowProps> = ({ inputField, row, onChang
     return (
         <>
             <tr className='table-fixed w-full'>
-                <td className={`w-1/4 relative ${colorClassName}`}>
+                <td className='w-1/4 relative'>
                     <label htmlFor={row.key}>
                         {startOfLabel.length > 0 && <span>{startOfLabel} </span>}
                         <span className='whitespace-nowrap'>
@@ -74,17 +79,27 @@ export const EditableDataRow: FC<EditableRowProps> = ({ inputField, row, onChang
                 <tr>
                     <td />
                     <td />
-                    <td className='text-xs'>
-                        {row.errors.map((error) => (
-                            <div key={error} className='text-red-600'>
-                                <TextWithLinks text={error} />
+                    <td className='relative -top-1.5 text-sm text-gray-700 whitespace-pre-line'>
+                        {row.errors.length > 0 && (
+                            <div className='border-l-4 border-red-500 pl-3'>
+                                {row.errors.map((error) => (
+                                    <p key={error}>
+                                        <TextWithLinks text={error} />
+                                        {inputField.options !== undefined && ' Choose a value from the list.'}
+                                    </p>
+                                ))}
+                                {inputField.example !== undefined && <p>Example: {inputField.example}</p>}
                             </div>
-                        ))}
-                        {row.warnings.map((warning) => (
-                            <div key={warning} className='text-yellow-600'>
-                                <TextWithLinks text={warning} />
+                        )}
+                        {row.warnings.length > 0 && (
+                            <div className='border-l-4 border-yellow-500 pl-3'>
+                                {row.warnings.map((warning) => (
+                                    <p key={warning}>
+                                        <TextWithLinks text={warning} />
+                                    </p>
+                                ))}
                             </div>
-                        ))}
+                        )}
                     </td>
                 </tr>
             ) : null}

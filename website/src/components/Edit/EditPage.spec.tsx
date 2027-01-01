@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ToastContainer } from 'react-toastify';
 import { beforeEach, describe, expect, test } from 'vitest';
@@ -15,6 +15,8 @@ import {
 } from '../../../vitest.setup.ts';
 import {
     approvedForReleaseStatus,
+    type ProcessingAnnotation,
+    type ProcessingAnnotationSourceType,
     type SequenceEntryToEdit,
     type SubmittedMetadataRecord,
 } from '../../types/backend.ts';
@@ -66,6 +68,7 @@ function renderEditPage({
     clientConfig = dummyConfig,
     allowSubmissionOfConsensusSequences = true,
     sequenceEntryHistory = undefined as SequenceEntryHistory | undefined,
+    inputFields = groupedInputFields,
 } = {}) {
     render(
         <QueryClientProvider client={queryClient}>
@@ -74,7 +77,7 @@ function renderEditPage({
                 dataToEdit={editedData}
                 clientConfig={clientConfig}
                 accessToken={testAccessToken}
-                groupedInputFields={groupedInputFields}
+                groupedInputFields={inputFields}
                 submissionDataTypes={{
                     consensusSequences: allowSubmissionOfConsensusSequences,
                     maxSequencesPerEntry: 1,
@@ -172,6 +175,76 @@ describe('EditPage', () => {
         renderEditPage();
 
         expect(screen.queryByText('Unrecognized input fields')).not.toBeInTheDocument();
+    });
+
+    test('should show every error and warning once, next to its field or above the form', () => {
+        const annotation = (
+            from: string[],
+            to: string,
+            message: string,
+            type: ProcessingAnnotationSourceType = 'Metadata',
+        ): ProcessingAnnotation => ({
+            unprocessedFields: from.map((name) => ({ name, type })),
+            processedFields: [{ name: to, type }],
+            message,
+        });
+        renderEditPage({
+            inputFields: new Map([['Header', ['country', 'date', 'host', 'authors'].map((name) => ({ name }))]]),
+            editedData: {
+                ...defaultReviewData,
+                errors: [
+                    annotation(['date'], 'date', 'date error'),
+                    annotation(['host'], 'hostTaxonId', 'host error'),
+                    annotation(['authors'], 'authors', 'authors missing'),
+                    annotation(['main'], 'main', 'alignment error', 'NucleotideSequence'),
+                    annotation(['reads.fastq.gz'], 'reads.fastq.gz', 'file error', 'File'),
+                ],
+                warnings: [annotation(['country', 'date'], 'displayName', 'display name warning')],
+                submittedData: {
+                    ...defaultReviewData.submittedData,
+                    metadata: { country: 'Spain', date: '12/05/2020', host: 'Human' },
+                },
+                processedData: {
+                    ...defaultReviewData.processedData,
+                    metadata: { country: 'Spain', date: null, hostTaxonId: null, authors: null, displayName: 'name' },
+                },
+            },
+        });
+
+        const form = within(screen.getByRole('table'));
+        const expectNextToField = (field: string, message: string) =>
+            expect(form.getByText(message).closest('tr')?.previousElementSibling).toBe(
+                form.getByLabelText(field).closest('tr'),
+            );
+        expectNextToField('date', 'date error');
+        expectNextToField('host', 'host error');
+        expectNextToField('authors', 'authors missing');
+
+        const messagesAboveForm = (testId: string) =>
+            screen.getAllByTestId(testId).map((element) => element.textContent);
+        expect(messagesAboveForm('processing-error')).toEqual([
+            'Error: main: alignment error',
+            'Error: reads.fastq.gz: file error',
+        ]);
+        expect(messagesAboveForm('processing-warning')).toEqual(['Warning: displayName: display name warning']);
+        expect(form.queryByText(/alignment error|file error|display name warning/)).not.toBeInTheDocument();
+    });
+
+    test('should say what to enter below an error', () => {
+        renderEditPage({
+            inputFields: new Map([
+                ['Header', [{ name: metadataKey, options: [{ name: 'Canada' }], example: 'Canada' }]],
+            ]),
+        });
+
+        expect(screen.getByText('errorMessage Choose a value from the list.')).toBeInTheDocument();
+        expect(screen.getByText('Example: Canada')).toBeInTheDocument();
+    });
+
+    test('should not show a list above the form when every message is next to its field', () => {
+        renderEditPage();
+
+        expect(screen.queryByText('Errors and warnings that are not about a single field')).not.toBeInTheDocument();
     });
 
     test('should refuse to submit edits when the sequence was discarded', async () => {

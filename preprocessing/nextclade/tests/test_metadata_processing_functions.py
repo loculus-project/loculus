@@ -50,12 +50,12 @@ test_case_definitions = [
                 ProcessingAnnotationHelper(
                     ["name_required"],
                     ["name_required"],
-                    "Metadata field `name_required` is required.",
+                    "This field is required.",
                 ),
                 ProcessingAnnotationHelper(
                     ["ncbi_required_collection_date"],
                     ["required_collection_date"],
-                    "Metadata field `required_collection_date` is required. Please provide input metadata field(s): `ncbi_required_collection_date`",
+                    "This field is required. Please provide input metadata field(s): `ncbi_required_collection_date`",
                 ),
             ]
         ),
@@ -73,7 +73,7 @@ test_case_definitions = [
                 ProcessingAnnotationHelper(
                     ["ncbi_required_collection_date"],
                     ["required_collection_date"],
-                    "Metadata field `required_collection_date` is required. Please provide input metadata field(s): `ncbi_required_collection_date`",
+                    "This field is required. Please provide input metadata field(s): `ncbi_required_collection_date`",
                 ),
             ]
         ),
@@ -137,7 +137,7 @@ test_case_definitions = [
                 ProcessingAnnotationHelper(
                     ["continent"],
                     ["continent"],
-                    "Metadata field continent:'Afrika' - not in list of accepted options.",
+                    "'Afrika' is not in the list of accepted options.",
                 ),
             ]
         ),
@@ -158,7 +158,10 @@ test_case_definitions = [
                 ProcessingAnnotationHelper(
                     ["ncbi_required_collection_date"],
                     ["required_collection_date"],
-                    "Metadata field required_collection_date: Date format is not recognized.",
+                    (
+                        "'not a date' is not a valid date. "
+                        "Please use the format YYYY-MM-DD, YYYY-MM or YYYY."
+                    ),
                 ),
             ]
         ),
@@ -182,7 +185,7 @@ test_case_definitions = [
                 ProcessingAnnotationHelper(
                     ["collection_date"],
                     ["collection_date"],
-                    "Metadata field collection_date:'2088-12-01' is in the future.",
+                    "'2088-12-01' is in the future.",
                 ),
             ]
         ),
@@ -205,7 +208,10 @@ test_case_definitions = [
                 ProcessingAnnotationHelper(
                     ["collection_date"],
                     ["collection_date"],
-                    "Metadata field collection_date: Date format is not recognized.",
+                    (
+                        "'01-02-2024' is not a valid date. "
+                        "Please use the format YYYY-MM-DD, YYYY-MM or YYYY."
+                    ),
                 ),
             ]
         ),
@@ -256,10 +262,7 @@ test_case_definitions = [
                 ProcessingAnnotationHelper(
                     ["collection_date"],
                     ["collection_date"],
-                    (
-                        "Metadata field collection_date:'2023' - Month and day are missing. "
-                        "Assuming January 1st."
-                    ),
+                    "'2023' - Month and day are missing. Assuming January 1st.",
                 ),
             ]
         ),
@@ -374,7 +377,7 @@ test_case_definitions = [
                 ProcessingAnnotationHelper(
                     ["collection_date"],
                     ["collection_date"],
-                    "Metadata field collection_date:'2023-12' - Day is missing. Assuming the 1st.",
+                    "'2023-12' - Day is missing. Assuming the 1st.",
                 ),
             ]
         ),
@@ -830,7 +833,7 @@ test_metadata_dependency_test_definitions = [
                 ProcessingAnnotationHelper(
                     ["A"],
                     ["A"],
-                    ("Metadata field A:'2022' - Month and day are missing. Assuming January 1st."),
+                    "'2022' - Month and day are missing. Assuming January 1st.",
                 ),
             ]
         ),
@@ -866,7 +869,7 @@ test_metadata_dependency_test_definitions = [
                 ProcessingAnnotationHelper(
                     ["required_when_raw_reads"],
                     ["required_when_raw_reads"],
-                    "Metadata field `required_when_raw_reads` is required when `rawReads` files are provided.",
+                    "This field is required when raw reads are provided.",
                 ),
             ]
         ),
@@ -899,7 +902,7 @@ test_metadata_dependency_test_definitions = [
                 ProcessingAnnotationHelper(
                     ["required_when_processed_A"],
                     ["required_when_processed_A"],
-                    "Metadata field `required_when_processed_A` is required when `A` exists.",
+                    "This field is required when `A` exists.",
                 ),
             ]
         ),
@@ -927,12 +930,15 @@ test_metadata_dependency_test_definitions = [
                 ProcessingAnnotationHelper(
                     ["A"],
                     ["A"],
-                    "Metadata field A: Date format is not recognized.",
+                    (
+                        "'not_a_date' is not a valid date. "
+                        "Please use the format YYYY-MM-DD, YYYY-MM or YYYY."
+                    ),
                 ),
                 ProcessingAnnotationHelper(
                     ["required_when_input_A"],
                     ["required_when_input_A"],
-                    "Metadata field `required_when_input_A` is required when `A` is provided.",
+                    "This field is required when `A` is provided.",
                 ),
             ]
         ),
@@ -964,7 +970,7 @@ test_metadata_dependency_test_definitions = [
                 ProcessingAnnotationHelper(
                     ["multi_dep"],
                     ["multi_dep"],
-                    "Metadata field `multi_dep` is required when `A` exists.",
+                    "This field is required when `A` exists.",
                 ),
             ]
         ),
@@ -1000,12 +1006,12 @@ test_metadata_dependency_test_definitions = [
                 ProcessingAnnotationHelper(
                     ["multi_dep"],
                     ["multi_dep"],
-                    "Metadata field `multi_dep` is required when `A` exists.",
+                    "This field is required when `A` exists.",
                 ),
                 ProcessingAnnotationHelper(
                     ["multi_dep"],
                     ["multi_dep"],
-                    "Metadata field `multi_dep` is required when `rawReads` files are provided.",
+                    "This field is required when raw reads are provided.",
                 ),
             ]
         ),
@@ -1211,7 +1217,7 @@ def test_required_field_message_lists_only_user_input_fields() -> None:
         if annotation.processedFields
     }
     assert messages["required_field"] == (
-        "Metadata field `required_field` is required. "
+        "This field is required. "
         "Please provide input metadata field(s): `user_input`, `extra_user_input`"
     )
 
@@ -1429,7 +1435,21 @@ date_range_cases = [
         date="not.date",
         field_type="dateRangeString",
         submitted_at=ts_from_ymd(2021, 12, 16),
-        expected_error="Metadata field field_name: Date not.date could not be parsed.",
+        expected_error=(
+            "'not.date' is not a valid date. Please use the format YYYY-MM-DD, YYYY-MM or YYYY."
+        ),
+    ),
+    DateRangeCase(
+        name="dateRangeLower: invalid date is only reported by dateRangeString.",
+        date="not.date",
+        field_type="dateRangeLower",
+        submitted_at=ts_from_ymd(2021, 12, 16),
+    ),
+    DateRangeCase(
+        name="dateRangeUpper: invalid date is only reported by dateRangeString.",
+        date="not.date",
+        field_type="dateRangeUpper",
+        submitted_at=ts_from_ymd(2021, 12, 16),
     ),
     DateRangeCase(
         name="dateRangeLower: empty date should be returned as None.",
@@ -1520,10 +1540,13 @@ date_range_cases = [
         date="20-01-2020/2021-06-30",
         field_type="dateRangeString",
         submitted_at=ts_from_ymd(2022, 1, 1),
-        expected_error=(
-            "Metadata field field_name: Detected date range but could not parse date: "
-            "20-01-2020/2021-06-30."
-        ),
+        expected_error="Detected date range but could not parse date: 20-01-2020/2021-06-30.",
+    ),
+    DateRangeCase(
+        name="dateRangeUpper: invalid date range format is only reported by dateRangeString.",
+        date="20-01-2020/2021-06-30",
+        field_type="dateRangeUpper",
+        submitted_at=ts_from_ymd(2022, 1, 1),
     ),
     DateRangeCase(
         name="Date range with lower bound after upper bound is reported as an error.",
@@ -1531,7 +1554,7 @@ date_range_cases = [
         field_type="dateRangeString",
         submitted_at=ts_from_ymd(2022, 1, 1),
         expected_error=(
-            "Metadata field field_name:'2022-01-01/2021-06-30' is an invalid date range. "
+            "'2022-01-01/2021-06-30' is an invalid date range. "
             "Lower bound: 2022-01-01 00:00:00+00:00 is after upper bound: "
             "2021-06-30 00:00:00+00:00."
         ),
@@ -1923,7 +1946,7 @@ def test_call_function_converts_raw_errors_to_annotations() -> None:
     assert len(result.errors) == 1
 
     annotation = result.errors[0]
-    assert "not in list of accepted options" in annotation.message
+    assert "not in the list of accepted options" in annotation.message
     assert annotation.processedFields == (
         AnnotationSource(name=output_field, type=AnnotationSourceType.METADATA),
     )

@@ -274,21 +274,29 @@ export const sequenceEntryToEdit = accessionVersion.merge(
 );
 export type SequenceEntryToEdit = z.infer<typeof sequenceEntryToEdit>;
 
+export const isAnnotationOfField = (
+    editedData: SequenceEntryToEdit,
+    annotation: ProcessingAnnotation,
+    key: string,
+    type: ProcessingAnnotationSourceType,
+): boolean => {
+    const hasOwnOutput = key in editedData.processedData.metadata;
+    const fields = hasOwnOutput
+        ? annotation.processedFields
+        : [...annotation.processedFields, ...annotation.unprocessedFields];
+    return fields.some((field) => field.name === key && field.type === type);
+};
+
 export const mapErrorsAndWarnings = (
     editedData: SequenceEntryToEdit,
     key: string,
     type: ProcessingAnnotationSourceType,
 ): { errors: string[]; warnings: string[] } => ({
     errors: (editedData.errors ?? [])
-        .filter(
-            (error) => error.processedFields.find((field) => field.name === key && field.type === type) !== undefined,
-        )
+        .filter((error) => isAnnotationOfField(editedData, error, key, type))
         .map((error) => error.message),
     warnings: (editedData.warnings ?? [])
-        .filter(
-            (warning) =>
-                warning.processedFields.find((field) => field.name === key && field.type === type) !== undefined,
-        )
+        .filter((warning) => isAnnotationOfField(editedData, warning, key, type))
         .map((warning) => warning.message),
 });
 
