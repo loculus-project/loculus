@@ -41,7 +41,7 @@ def client():
 
 
 def test_successful_submission_returns_empty_validation_result(client, monkeypatch):
-    monkeypatch.setattr(api, "validate_raw_reads_submission", lambda **kwargs: None)
+    monkeypatch.setattr(api, "validate_raw_reads_submission", lambda **kwargs: [])
 
     response = client.post("/process-files", json=VALID_PAYLOAD)
 

@@ -1,4 +1,6 @@
 import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -7,13 +9,14 @@ import requests
 from raw_reads_processing.bam_preparation import prepare_bam_for_deacon
 from raw_reads_processing.config import Config
 from raw_reads_processing.datatypes import (
+    Annotation,
     FileIdAndNameAndReadUrl,
     FileName,
     RequestWithFiles,
 )
 from raw_reads_processing.deacon import validate_bam_with_deacon, validate_with_deacon
 from raw_reads_processing.deadline import ProcessingDeadline
-from raw_reads_processing.errors import ProcessingFailure
+from raw_reads_processing.errors import InvalidSubmission, ProcessingFailure
 from raw_reads_processing.file_format_validation import (
     FileFormat,
     validate_compression,
@@ -48,10 +51,40 @@ def download_file(
     logger.debug(f"Successfully downloaded file '{file.name}' to '{save_path}'")
 
 
+@contextmanager
+def _collect(errors: list[Annotation]) -> Iterator[None]:
+    try:
+        yield
+    except InvalidSubmission as e:
+        errors.append(e.error)
+
+
+def _validate_each_with_readtools(
+    files: dict[FileName, Path],
+    file_format: FileFormat,
+    config: Config,
+    deadline: ProcessingDeadline,
+) -> list[Annotation]:
+    file_names_by_message: dict[str, list[FileName]] = {}
+    for file_name, path in files.items():
+        try:
+            validate_with_readtools(
+                {file_name: path},
+                file_format,
+                deadline.remaining(config.read_validation_timeout_seconds),
+            )
+        except InvalidSubmission as e:
+            file_names_by_message.setdefault(e.error.message, []).append(file_name)
+    return [
+        Annotation(fileNames=file_names, message=message)
+        for message, file_names in file_names_by_message.items()
+    ]
+
+
 def validate_raw_reads_submission(
     config: Config,
     request_with_files: RequestWithFiles,
-) -> None:
+) -> list[Annotation]:
     deadline = ProcessingDeadline(config.processing_timeout_seconds)
     files = request_with_files.files
     logger.debug(
@@ -62,6 +95,7 @@ def validate_raw_reads_submission(
     file_format = validate_file_extensions([file.name for file in files])
     validate_file_numbers(file_format, [file.name for file in files])
 
+    errors: list[Annotation] = []
     try:
         with TemporaryDirectory() as tmp_dir:
             local_files: dict[FileName, Path] = {}
@@ -70,35 +104,59 @@ def validate_raw_reads_submission(
                 download_file(config, file, downloaded_file_path, deadline)
                 local_files[file.name] = downloaded_file_path
 
-            validate_compression(local_files, file_format)
-            validate_with_readtools(
-                local_files,
-                file_format,
-                deadline.remaining(config.read_validation_timeout_seconds),
+            readable_files: dict[FileName, Path] = {}
+            for file_name, path in local_files.items():
+                with _collect(errors):
+                    validate_compression({file_name: path}, file_format)
+                    readable_files[file_name] = path
+            if not readable_files:
+                return errors
+
+            with _collect(errors):
+                validate_with_readtools(
+                    readable_files,
+                    file_format,
+                    deadline.remaining(config.read_validation_timeout_seconds),
+                )
+            if errors and len(readable_files) > 1:
+                errors = (
+                    _validate_each_with_readtools(
+                        readable_files, file_format, config, deadline
+                    )
+                    or errors
+                )
+            deadline.remaining()
+            with _collect(errors):
+                if file_format == FileFormat.BAM:
+                    file_name, bam_path = next(iter(readable_files.items()))
+                    prepared = prepare_bam_for_deacon(
+                        file_name,
+                        bam_path,
+                        Path(tmp_dir),
+                        deadline.remaining(config.bam_preparation_timeout_seconds),
+                    )
+                    validate_bam_with_deacon(
+                        prepared,
+                        tmp_dir,
+                        config,
+                        deadline.remaining(config.deacon_filter_timeout_seconds),
+                    )
+                else:
+                    validate_with_deacon(
+                        readable_files,
+                        tmp_dir,
+                        config,
+                        deadline.remaining(config.deacon_filter_timeout_seconds),
+                    )
+            deadline.remaining()
+    except ProcessingFailure as failure:
+        if errors:
+            logger.warning(
+                "Returning the problems found in %s although a later check failed: %s",
+                request_with_files.accessionVersion,
+                failure,
             )
-            deadline.remaining()
-            if file_format == FileFormat.BAM:
-                file_name, bam_path = next(iter(local_files.items()))
-                prepared = prepare_bam_for_deacon(
-                    file_name,
-                    bam_path,
-                    Path(tmp_dir),
-                    deadline.remaining(config.bam_preparation_timeout_seconds),
-                )
-                validate_bam_with_deacon(
-                    prepared,
-                    tmp_dir,
-                    config,
-                    deadline.remaining(config.deacon_filter_timeout_seconds),
-                )
-            else:
-                validate_with_deacon(
-                    local_files,
-                    tmp_dir,
-                    config,
-                    deadline.remaining(config.deacon_filter_timeout_seconds),
-                )
-            deadline.remaining()
-    except ProcessingFailure:
+            return errors
         deadline.remaining()
         raise
+    return errors

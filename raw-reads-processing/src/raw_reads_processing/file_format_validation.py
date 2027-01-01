@@ -48,6 +48,12 @@ ACCEPTED_FORMATS = [FileFormat.FASTQ, FileFormat.BAM]
 PAIRED_END_SUBMISSION_HINT = (
     "Paired-end FASTQ files must be submitted as separate, de-interleaved files."
 )
+READ_NAME_TOO_LONG = "Read name length exceeds 256 characters"
+READ_HEADER_TOO_LONG_HINT = (
+    "A read header is longer than 256 characters. Please shorten the header lines, "
+    "for example by keeping only the text before the first space, "
+    "and upload the file again."
+)
 FASTQ_NUMBER_HINT = "We only allow 1 FASTQ file for single-end reads or 2 FASTQ files for paired-end reads."
 
 
@@ -104,6 +110,7 @@ def _parse_validation_error(stdout: str, stderr: str) -> str:
     details = stdout[marker_pos:].partition("\n")[2]
     details = "; ".join(filter(None, map(str.strip, details.splitlines())))
     details = _condense_duplicate_read_name_errors(details)
+    details = details.replace(READ_NAME_TOO_LONG, READ_HEADER_TOO_LONG_HINT)
     return f"File validation failed while running ENA readtools. {details}".rstrip()
 
 
@@ -343,6 +350,8 @@ def validate_with_readtools(
             stdout=error.stdout,
             stderr=error.stderr,
         )
+        for file_name, path in file_name_to_path.items():
+            validation_error = validation_error.replace(str(path), file_name)
         logger.error(validation_error)
         raise InvalidSubmission(
             error=Annotation(

@@ -166,10 +166,9 @@ def test_host_reads_above_threshold_is_an_error(tmp_path):
         accessionVersion="accession.1",
         files=[_file("reads.fastq.gz", url=str(reads))],
     )
-    with pytest.raises(InvalidSubmission) as exc_info:
-        process_files.validate_raw_reads_submission(_config(), files)
-    assert exc_info.value.error.message.endswith(deacon_module.DEACON_ERROR_PROMPT)
-    assert "Found: 3 reads (75.00%)" in exc_info.value.error.message
+    [error] = process_files.validate_raw_reads_submission(_config(), files)
+    assert error.message.endswith(deacon_module.DEACON_ERROR_PROMPT)
+    assert "Found: 3 reads (75.00%)" in error.message
 
 
 @pytest.mark.usefixtures("mock_downstream", "deacon_index")
@@ -185,8 +184,7 @@ def test_host_reads_at_or_below_threshold_passes(tmp_path):
         accessionVersion="accession.1",
         files=[_file("reads.fastq.gz", url=str(reads))],
     )
-    result = process_files.validate_raw_reads_submission(_config(), files)
-    assert result is None  # no error raised
+    assert process_files.validate_raw_reads_submission(_config(), files) == []
 
 
 def test_deacon_message_states_measured_values_without_limits():
