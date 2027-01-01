@@ -1441,6 +1441,53 @@ class TestRevisionAssemblyModificationTests(TestSubmission):
         check_sent_to_loculus(self.db_engine, sequences_to_upload)
 
 
+class TestRevisionAsFasta(TestSubmission):
+    @pytest.mark.parametrize(
+        "original_as_fasta",
+        [
+            pytest.param(False, id="flatfile_original"),
+            pytest.param(True, id="fasta_original"),
+        ],
+    )
+    @patch(
+        "ena_deposition.upload_external_metadata_to_loculus.submit_external_metadata", autospec=True
+    )
+    @patch("ena_deposition.call_loculus.get_group_info", autospec=True)
+    def test_revise(
+        self,
+        mock_get_group_info: Mock,
+        mock_submit_external_metadata: Mock,
+        original_as_fasta: bool,
+    ) -> None:
+        self.config.set_alias_suffix = "revision" + str(uuid.uuid4())
+        self.config.submit_assembly_as_fasta = original_as_fasta
+        multi_segment_submission(
+            self.db_engine,
+            self.config,
+            self.slack_config,
+            mock_get_group_info,
+            mock_submit_external_metadata,
+        )
+
+        self.config.submit_assembly_as_fasta = True
+        sequences_to_upload = get_revisions(config=self.config)
+        for entry in sequences_to_upload.values():
+            entry["unalignedNucleotideSequences"]["L"] = entry["unalignedNucleotideSequences"]["L"][
+                :-1
+            ]
+        upload_sequences(self.config, self.db_engine, sequences_to_upload)
+        check_sequences_uploaded(self.db_engine, sequences_to_upload)
+
+        create_project_sync_state_with_submission_table(self.db_engine, self.config)
+        project_table_create(self.db_engine, self.config)
+        check_project_submission_submitted(self.db_engine, self.config, sequences_to_upload)
+        _test_successful_sample_submission(self.db_engine, self.config, sequences_to_upload)
+        _test_successful_assembly_submission(self.db_engine, self.config, sequences_to_upload)
+
+        get_external_metadata_and_send_to_loculus(self.db_engine, self.config)
+        check_sent_to_loculus(self.db_engine, sequences_to_upload)
+
+
 class TestRevisionNoAssemblyModificationTests(TestSubmission):
     @patch(
         "ena_deposition.upload_external_metadata_to_loculus.submit_external_metadata", autospec=True
