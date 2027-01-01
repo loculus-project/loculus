@@ -20,6 +20,7 @@ from .config import (
 )
 from .ena_builders import (
     create_chromosome_list,
+    create_fasta,
     create_flatfile,
     create_manifest,
     get_description,
@@ -159,7 +160,15 @@ def create_manifest_object(
     chromosome_list_file = create_chromosome_list(list_object=chromosome_list_object, dir=dir)
     logger.debug("Created chromosome list file")
 
-    flat_file = create_flatfile(config, metadata, ena_organism, unaligned_nucleotide_sequences, dir)
+    flat_file, fasta_file = None, None
+    if config.submit_assembly_as_fasta:
+        fasta_file = create_fasta(
+            submission_row.accession, ena_organism, unaligned_nucleotide_sequences, dir
+        )
+    else:
+        flat_file = create_flatfile(
+            config, metadata, ena_organism, unaligned_nucleotide_sequences, dir
+        )
     assembly_manifest_fields_mapping = config.assembly_manifest_fields_mapping
 
     try:
@@ -168,6 +177,7 @@ def create_manifest_object(
             sample=sample_accession,
             assemblyname=assembly_name,
             flatfile=flat_file,
+            fasta=fasta_file,
             chromosome_list=chromosome_list_file,
             description=get_description(config, metadata),
             moleculetype=ena_organism.molecule_type,

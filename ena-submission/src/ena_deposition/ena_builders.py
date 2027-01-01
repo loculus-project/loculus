@@ -345,6 +345,30 @@ def create_flatfile(
     return gzip_filename
 
 
+def create_fasta(
+    accession: str,
+    organism_metadata: EnaOrganismDetails,
+    unaligned_nucleotide_sequences: dict[str, str | None],
+    dir: str | None,
+) -> str:
+    if dir:
+        os.makedirs(dir, exist_ok=True)
+        filename = os.path.join(dir, "sequences.fasta.gz")
+    else:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".fasta.gz") as temp:
+            filename = temp.name
+
+    multi_segment = organism_metadata.is_multi_segment()
+
+    with gzip.open(filename, "wt", encoding="utf-8") as file:
+        for seq_name, sequence in unaligned_nucleotide_sequences.items():
+            if sequence:
+                sequence_id = f"{accession}_{seq_name}" if multi_segment else accession
+                file.write(f">{sequence_id}\n{sequence}\n")
+
+    return filename
+
+
 def create_manifest(
     manifest: AssemblyManifest | RawReadsManifest, is_broker: bool = False, dir: str | None = None
 ) -> str:

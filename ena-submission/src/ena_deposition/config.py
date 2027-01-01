@@ -161,6 +161,7 @@ class Config(BaseModel):
     log_level: str = "DEBUG"
 
     allow_revision_with_manifest_changes: bool = True
+    submit_assembly_as_fasta: bool = False
     retry_threshold_min: int = 240
     slack_retry_substrings: list[str] = field(default_factory=list)
     slack_retry_threshold_min: int = 720

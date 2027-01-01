@@ -28,6 +28,7 @@ from ena_deposition.create_raw_reads import (
 from ena_deposition.create_sample import construct_sample_set_object
 from ena_deposition.ena_builders import (
     create_chromosome_list,
+    create_fasta,
     create_flatfile,
     create_manifest,
     dataclass_to_xml,
@@ -113,6 +114,7 @@ def mock_config():
     config.ena_checklist = "ERC000033"
     config.set_alias_suffix = None
     config.is_broker = True
+    config.submit_assembly_as_fasta = False
     config.ena_submission_url = "https://test.url"
     config.ena_reports_service_url = "https://test.url"
     config.ena_submission_password = SecretStr("test_password")
@@ -346,6 +348,32 @@ class AssemblyCreationTests(unittest.TestCase):
 
         # Additional check: ensure no &apos; entities are present
         self.assertNotIn("&apos;", generated_content, "Flatfile should not contain &apos; entities")
+
+    def test_create_fasta(self):
+        for organism, sequences, expected in (
+            (mock_organism(), self.unaligned_sequences, ">LOC_0001TLY\nCTTAACTTTGAGAGAGTGAATT\n"),
+            (
+                mock_multi_segmented_organism(),
+                {"seg1": None, "seg2": "ACGT", "seg3": "TTGA"},
+                ">LOC_0001TLY_seg2\nACGT\n>LOC_0001TLY_seg3\nTTGA\n",
+            ),
+        ):
+            fasta_path = create_fasta(self.seq_key, organism, sequences, dir=self.tmp_dir)
+            with gzip.open(fasta_path, "rt", encoding="utf-8") as f:
+                self.assertEqual(f.read(), expected)
+
+    @mock.patch("ena_deposition.call_loculus.get_group_info")
+    def test_manifest_contains_fasta_instead_of_flatfile(self, mock_get_group_info):
+        config = mock_config()
+        config.submit_assembly_as_fasta = True
+        mock_get_group_info.return_value = TEST_GROUP
+        manifest = create_manifest_object(
+            config, "sample", "study", sample_data_in_submission_table(), dir=self.tmp_dir
+        )
+        rows = Path(create_manifest(manifest, is_broker=True)).read_text(encoding="utf-8")
+        self.assertIn(f"FASTA\t{self.tmp_dir}/sequences.fasta.gz\n", rows)
+        self.assertIn("AUTHORS\t", rows)
+        self.assertNotIn("FLATFILE", rows)
 
     def test_create_chromosome_list_multi_segment(self):
         chromosome_list = create_chromosome_list_object(
