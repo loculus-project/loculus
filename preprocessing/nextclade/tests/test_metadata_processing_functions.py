@@ -1540,7 +1540,10 @@ date_range_cases = [
         date="20-01-2020/2021-06-30",
         field_type="dateRangeString",
         submitted_at=ts_from_ymd(2022, 1, 1),
-        expected_error="Detected date range but could not parse date: 20-01-2020/2021-06-30.",
+        expected_error=(
+            "'20-01-2020/2021-06-30' is not a valid date range. "
+            "Please use the format YYYY-MM-DD/YYYY-MM-DD."
+        ),
     ),
     DateRangeCase(
         name="dateRangeUpper: invalid date range format is only reported by dateRangeString.",

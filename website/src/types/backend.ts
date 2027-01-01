@@ -280,10 +280,11 @@ export const isAnnotationOfField = (
     key: string,
     type: ProcessingAnnotationSourceType,
 ): boolean => {
-    const hasOwnOutput = key in editedData.processedData.metadata;
-    const fields = hasOwnOutput
-        ? annotation.processedFields
-        : [...annotation.processedFields, ...annotation.unprocessedFields];
+    const isOnlyInputOfAnotherField =
+        !(key in editedData.processedData.metadata) && annotation.unprocessedFields.length === 1;
+    const fields = isOnlyInputOfAnotherField
+        ? [...annotation.processedFields, ...annotation.unprocessedFields]
+        : annotation.processedFields;
     return fields.some((field) => field.name === key && field.type === type);
 };
 

@@ -189,7 +189,9 @@ describe('EditPage', () => {
             message,
         });
         renderEditPage({
-            inputFields: new Map([['Header', ['country', 'date', 'host', 'authors'].map((name) => ({ name }))]]),
+            inputFields: new Map([
+                ['Header', ['country', 'date', 'host', 'authors', 'ageFrom', 'ageTo'].map((name) => ({ name }))],
+            ]),
             editedData: {
                 ...defaultReviewData,
                 errors: [
@@ -198,6 +200,7 @@ describe('EditPage', () => {
                     annotation(['authors'], 'authors', 'authors missing'),
                     annotation(['main'], 'main', 'alignment error', 'NucleotideSequence'),
                     annotation(['reads.fastq.gz'], 'reads.fastq.gz', 'file error', 'File'),
+                    annotation(['ageFrom', 'ageTo'], 'age', 'age error'),
                 ],
                 warnings: [annotation(['country', 'date'], 'displayName', 'display name warning')],
                 submittedData: {
@@ -225,9 +228,10 @@ describe('EditPage', () => {
         expect(messagesAboveForm('processing-error')).toEqual([
             'Error: main: alignment error',
             'Error: reads.fastq.gz: file error',
+            'Error: age: age error',
         ]);
         expect(messagesAboveForm('processing-warning')).toEqual(['Warning: displayName: display name warning']);
-        expect(form.queryByText(/alignment error|file error|display name warning/)).not.toBeInTheDocument();
+        expect(form.queryByText(/alignment error|file error|age error|display name warning/)).not.toBeInTheDocument();
     });
 
     test('should say what to enter below an error', () => {

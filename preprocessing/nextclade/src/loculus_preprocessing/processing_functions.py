@@ -476,7 +476,8 @@ class ProcessingFunctions:
                 if lower_date is None or upper_date is None:
                     return date_range_error(
                         args,
-                        f"Detected date range but could not parse date: {input_date_str}.",
+                        f"'{input_date_str}' is not a valid date range. "
+                        "Please use the format YYYY-MM-DD/YYYY-MM-DD.",
                     )
                 msg = None
                 if lower_date.message or upper_date.message:
