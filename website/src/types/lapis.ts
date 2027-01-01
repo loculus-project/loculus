@@ -1,4 +1,4 @@
-import z, { type ZodTypeAny } from 'zod';
+import z, { type ZodType } from 'zod';
 
 import { accessionVersion, type ProblemDetail } from './backend.ts';
 import { parseUnixTimestamp } from '../utils/parseUnixTimestamp.ts';
@@ -75,7 +75,7 @@ export type FileEntry = {
     url: string;
 };
 
-const details = z.record(metadatum);
+const details = z.record(z.string(), metadatum);
 export type Details = z.infer<typeof details>;
 
 export const detailsResponse = makeLapisResponse(z.array(details));
@@ -94,7 +94,7 @@ const lineageDefinitionEntry = z.object({
 export const lineageDefinition = z.record(z.string(), lineageDefinitionEntry);
 export type LineageDefinition = z.infer<typeof lineageDefinition>;
 
-function makeLapisResponse<T extends ZodTypeAny>(data: T) {
+function makeLapisResponse<T extends ZodType>(data: T) {
     return z.object({
         data,
         info: z.object({
@@ -121,25 +121,21 @@ export const versionStatusSchema = z.enum([
 
 export type VersionStatus = z.infer<typeof versionStatusSchema>;
 
-const rawSequenceEntryHistoryEntry = accessionVersion.merge(
-    z.object({
-        accessionVersion: z.string(),
-        versionStatus: versionStatusSchema,
-        isRevocation: z.boolean(),
-        submittedAtTimestamp: z.number(),
-    }),
-);
+const rawSequenceEntryHistoryEntry = accessionVersion.extend({
+    accessionVersion: z.string(),
+    versionStatus: versionStatusSchema,
+    isRevocation: z.boolean(),
+    submittedAtTimestamp: z.number(),
+});
 
 export const sequenceEntryHistoryEntry = rawSequenceEntryHistoryEntry.transform((raw) => ({
     ...raw,
     submittedAtTimestamp: parseUnixTimestamp(raw.submittedAtTimestamp),
 }));
 
-export const parsedSequenceEntryHistoryEntrySchema = rawSequenceEntryHistoryEntry.merge(
-    z.object({
-        submittedAtTimestamp: z.string(),
-    }),
-);
+export const parsedSequenceEntryHistoryEntrySchema = rawSequenceEntryHistoryEntry.extend({
+    submittedAtTimestamp: z.string(),
+});
 
 export type SequenceEntryHistoryEntry = z.infer<typeof sequenceEntryHistoryEntry>;
 
