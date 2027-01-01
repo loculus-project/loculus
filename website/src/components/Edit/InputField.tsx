@@ -41,7 +41,7 @@ export const InputField: FC<InputFieldProps> = ({ row, onChange, colorClassName,
                             }
                             className={`border rounded-md w-full ${
                                 row.value !== row.initialValue ? 'pl-3 pr-12' : 'px-3'
-                            }  ${row.value === row.initialValue ? colorClassName : 'border-gray-200'} h-8`}
+                            }  ${colorClassName} h-8`}
                             autoComplete='none'
                         />
                         <ComboboxOptions

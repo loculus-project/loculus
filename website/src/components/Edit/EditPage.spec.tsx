@@ -241,6 +241,19 @@ describe('EditPage', () => {
         expect(screen.getByText('Example: Canada')).toBeInTheDocument();
     });
 
+    test('should show a field without error colours once it was edited', async () => {
+        renderEditPage();
+        const input = screen.getByDisplayValue(editableEntry);
+        expect(input).toHaveClass('bg-red-50');
+
+        await userEvent.type(input, 'x');
+        expect(input).not.toHaveClass('bg-red-50');
+        expect(screen.getByText('errorMessage')).toBeInTheDocument();
+
+        await userEvent.type(input, '{Backspace}');
+        expect(input).toHaveClass('bg-red-50');
+    });
+
     test('should not show a list above the form when every message is next to its field', () => {
         renderEditPage();
 

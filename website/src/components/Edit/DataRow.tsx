@@ -16,10 +16,11 @@ type EditableRowProps = {
 };
 
 export const EditableDataRow: FC<EditableRowProps> = ({ inputField, row, onChange }) => {
+    const isEdited = row.value !== row.initialValue;
     const colorClassName =
-        row.errors.length > 0
+        !isEdited && row.errors.length > 0
             ? 'border-red-400 bg-red-50'
-            : row.warnings.length > 0
+            : !isEdited && row.warnings.length > 0
               ? 'border-yellow-400 bg-yellow-50'
               : 'border-gray-200';
 
@@ -62,7 +63,7 @@ export const EditableDataRow: FC<EditableRowProps> = ({ inputField, row, onChang
                     </label>
                 </td>
                 <td className='text-right'>
-                    <div className='pr-2 flex flex-row items-center'>
+                    <div className={`pr-2 flex flex-row items-center ${isEdited ? 'invisible' : ''}`}>
                         <ErrorAndWarningIcons row={row} />
                     </div>
                 </td>
@@ -79,9 +80,11 @@ export const EditableDataRow: FC<EditableRowProps> = ({ inputField, row, onChang
                 <tr>
                     <td />
                     <td />
-                    <td className='relative -top-1.5 text-sm text-gray-700 whitespace-pre-line'>
+                    <td
+                        className={`relative -top-1.5 text-sm whitespace-pre-line ${isEdited ? 'text-gray-500' : 'text-gray-700'}`}
+                    >
                         {row.errors.length > 0 && (
-                            <div className='border-l-4 border-red-500 pl-3'>
+                            <div className={`border-l-4 pl-3 ${isEdited ? 'border-gray-200' : 'border-red-500'}`}>
                                 {row.errors.map((error) => (
                                     <p key={error}>
                                         <TextWithLinks text={error} />
@@ -92,7 +95,7 @@ export const EditableDataRow: FC<EditableRowProps> = ({ inputField, row, onChang
                             </div>
                         )}
                         {row.warnings.length > 0 && (
-                            <div className='border-l-4 border-yellow-500 pl-3'>
+                            <div className={`border-l-4 pl-3 ${isEdited ? 'border-gray-200' : 'border-yellow-500'}`}>
                                 {row.warnings.map((warning) => (
                                     <p key={warning}>
                                         <TextWithLinks text={warning} />
