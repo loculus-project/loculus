@@ -43,6 +43,7 @@ import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption.PostgreSQL.MODE
 import org.jetbrains.exposed.v1.datetime.KotlinLocalDateTimeColumnType
 import org.jetbrains.exposed.v1.datetime.dateTimeParam
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
@@ -1023,7 +1024,7 @@ class SubmissionDatabaseService(
     private fun durationTillNowInMs(startTime: Instant): Long =
         dateProvider.getCurrentInstant().minus(startTime, DateTimeUnit.MILLISECOND)
 
-    fun getLatestVersions(organism: Organism): Map<Accession, Version> {
+    fun getLatestVersions(organism: Organism, accessions: Collection<String>? = null): Map<Accession, Version> {
         val startTime = dateProvider.getCurrentInstant()
         val maxVersionExpression = SequenceEntriesView.versionColumn.max()
         val result = SequenceEntriesView
@@ -1033,13 +1034,17 @@ class SubmissionDatabaseService(
                     organism,
                 )
             }
+            .apply { accessions?.let { andWhere { SequenceEntriesView.accessionColumn inList it } } }
             .groupBy(SequenceEntriesView.accessionColumn)
             .associate { it[SequenceEntriesView.accessionColumn] to it[maxVersionExpression]!! }
         log.info { "Getting latest versions for $organism took ${durationTillNowInMs(startTime)} ms" }
         return result
     }
 
-    fun getLatestRevocationVersions(organism: Organism): Map<Accession, Version> {
+    fun getLatestRevocationVersions(
+        organism: Organism,
+        accessions: Collection<String>? = null,
+    ): Map<Accession, Version> {
         val startTime = dateProvider.getCurrentInstant()
         val maxVersionExpression = SequenceEntriesView.versionColumn.max()
 
@@ -1049,6 +1054,7 @@ class SubmissionDatabaseService(
                     (SequenceEntriesView.isRevocationColumn eq true) and
                     SequenceEntriesView.organismIs(organism)
             }
+            .apply { accessions?.let { andWhere { SequenceEntriesView.accessionColumn inList it } } }
             .groupBy(SequenceEntriesView.accessionColumn)
             .associate { it[SequenceEntriesView.accessionColumn] to it[maxVersionExpression]!! }
         log.info { "Getting latest revocation versions for $organism took ${durationTillNowInMs(startTime)} ms" }
@@ -1070,7 +1076,10 @@ class SubmissionDatabaseService(
     }
 
     // Make sure to keep in sync with countReleasedSubmissions query
-    fun streamReleasedSubmissions(organism: Organism): Sequence<RawProcessedData> = SequenceEntriesView.join(
+    fun streamReleasedSubmissions(
+        organism: Organism,
+        accessions: Collection<String>? = null,
+    ): Sequence<RawProcessedData> = SequenceEntriesView.join(
         DataUseTermsTable,
         JoinType.LEFT,
         additionalConstraint = {
@@ -1098,6 +1107,7 @@ class SubmissionDatabaseService(
                 organism,
             )
         }
+        .apply { accessions?.let { andWhere { SequenceEntriesView.accessionColumn inList it } } }
         .orderBy(
             SequenceEntriesView.accessionColumn to SortOrder.ASC,
             SequenceEntriesView.versionColumn to SortOrder.ASC,

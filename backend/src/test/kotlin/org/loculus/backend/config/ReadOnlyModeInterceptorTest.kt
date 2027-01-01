@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import org.loculus.backend.errors.ServiceUnavailableException
+import org.loculus.backend.query.LapisController
+import org.springframework.web.method.HandlerMethod
 
 class ReadOnlyModeInterceptorTest {
     private val response: HttpServletResponse = mockk(relaxed = true)
@@ -50,6 +52,15 @@ class ReadOnlyModeInterceptorTest {
             }
             assertThat(thrown.message, `is`("This Loculus instance is in read-only mode; write requests are disabled."))
         }
+    }
+
+    @Test
+    fun `GIVEN readOnlyMode enabled THEN query engine POST queries pass`() {
+        val interceptor = ReadOnlyModeInterceptor(backendConfig(readOnly = true))
+
+        val queryHandler: HandlerMethod = mockk()
+        every { queryHandler.beanType } returns LapisController::class.java
+        assertThat(interceptor.preHandle(request("POST"), response, queryHandler), `is`(true))
     }
 
     private fun request(method: String): HttpServletRequest {
