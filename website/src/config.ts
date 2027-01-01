@@ -375,7 +375,7 @@ export function getDataUseTermsAgreementHTML() {
     return getWebsiteConfig().dataUseTermsAgreementHTML;
 }
 
-function readTypedConfigFile<Schema extends z.ZodTypeAny>(
+function readTypedConfigFile<Schema extends z.ZodType>(
     configDir: string,
     fileName: string,
     schema: Schema,
@@ -383,7 +383,7 @@ function readTypedConfigFile<Schema extends z.ZodTypeAny>(
     const configFilePath = path.join(configDir, fileName);
     const json = JSON.parse(fs.readFileSync(configFilePath, 'utf8'));
     try {
-        return schema.parse(json) as z.infer<Schema>;
+        return schema.parse(json);
     } catch (e) {
         const zodError = e as ZodError;
         throw new Error(`Type error reading ${configFilePath}: ${zodError.message}`);
