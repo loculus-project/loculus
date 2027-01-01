@@ -342,22 +342,10 @@ export const group = newGroup.extend({
 });
 export type Group = z.infer<typeof group>;
 
-export const groupDetails = z.object({
-    group,
-    /**
-     * List of users in the group.
-     * Null when the requesting user is not authenticated or not authorized to view members.
-     */
-    users: z
-        .array(
-            z.object({
-                name: z.string(),
-            }),
-        )
-        .nullable(),
+export const groupUser = z.object({
+    username: z.string(),
 });
-
-export type GroupDetails = z.infer<typeof groupDetails>;
+export type GroupUser = z.infer<typeof groupUser>;
 
 export const pageQuery = z.object({
     pageOneIndexed: z.number(),

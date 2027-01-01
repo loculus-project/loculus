@@ -10,7 +10,7 @@ import type { ContinueSubmissionIntent } from '../../routes/routes.ts';
 import { getErrorMessage } from '../../services/apiRequest.ts';
 import { lapisApi } from '../../services/lapisApi.ts';
 import { GROUP_ID_FIELD, IS_REVOCATION_FIELD, VERSION_STATUS_FIELD } from '../../settings.ts';
-import type { Address, Group, GroupDetails } from '../../types/backend.ts';
+import type { Address, Group, GroupUser } from '../../types/backend.ts';
 import { versionStatuses } from '../../types/lapis.ts';
 import { type ClientConfig } from '../../types/runtimeConfig.ts';
 import { displayConfirmationDialog } from '../ConfirmationDialog.js';
@@ -26,7 +26,8 @@ import IwwaArrowDown from '~icons/iwwa/arrow-down';
 const logger = getClientLogger('GroupPage');
 
 type GroupPageProps = {
-    prefetchedGroupDetails: GroupDetails;
+    prefetchedGroup: Group;
+    prefetchedUsers: GroupUser[] | undefined;
     clientConfig: ClientConfig;
     accessToken: string | undefined;
     username: string;
@@ -40,7 +41,8 @@ type GroupPageProps = {
 };
 
 const InnerGroupPage: FC<GroupPageProps> = ({
-    prefetchedGroupDetails,
+    prefetchedGroup,
+    prefetchedUsers,
     clientConfig,
     accessToken,
     username,
@@ -52,15 +54,15 @@ const InnerGroupPage: FC<GroupPageProps> = ({
     dateFieldForGroupGraph,
     organismsWithGroupGraphField,
 }) => {
-    const groupName = prefetchedGroupDetails.group.groupName;
-    const groupId = prefetchedGroupDetails.group.groupId;
+    const { groupId, groupName } = prefetchedGroup;
     const [newUserName, setNewUserName] = useState('');
 
     const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined);
 
-    const { groupDetails, removeFromGroup, addUserToGroup } = useGroupMembership(
+    const { users, removeFromGroup, addUserToGroup } = useGroupMembership(
         { clientConfig, accessToken },
-        prefetchedGroupDetails,
+        prefetchedGroup,
+        prefetchedUsers,
         setErrorMessage,
     );
 
@@ -70,8 +72,8 @@ const InnerGroupPage: FC<GroupPageProps> = ({
         setNewUserName('');
     };
 
-    const userIsGroupMember = groupDetails.users?.some((user) => user.name === username) ?? false;
-    const userHasEditPrivileges = userGroups.some((group) => group.groupId === prefetchedGroupDetails.group.groupId);
+    const userIsGroupMember = users?.some((user) => user.username === username) ?? false;
+    const userHasEditPrivileges = userGroups.some((group) => group.groupId === groupId);
 
     const { lapisUrls } = clientConfig;
     const organismKeys = organisms.map(({ key }) => key);
@@ -151,7 +153,7 @@ const InnerGroupPage: FC<GroupPageProps> = ({
                         >
                             {userGroups.map(
                                 (group) =>
-                                    group.groupId !== prefetchedGroupDetails.group.groupId && (
+                                    group.groupId !== groupId && (
                                         <DropdownMenuItem
                                             key={group.groupId}
                                             href={routes.groupOverviewPage(group.groupId)}
@@ -178,7 +180,7 @@ const InnerGroupPage: FC<GroupPageProps> = ({
                             <Button
                                 className='object-right p-2 loculusColor text-white rounded-sm px-4'
                                 onClick={() => {
-                                    const isLastMember = (groupDetails.users?.length ?? 0) <= 1;
+                                    const isLastMember = (users?.length ?? 0) <= 1;
                                     const lastMemberWarning =
                                         'You are the last user in this group. Leaving will leave the group without any members, meaning that nobody is able to add future members. ';
                                     const dialogText = `${isLastMember ? lastMemberWarning : ''}Are you sure you want to leave the ${groupName} group?`;
@@ -207,18 +209,18 @@ const InnerGroupPage: FC<GroupPageProps> = ({
                 <table className='w-full'>
                     <tbody>
                         <TableRow label='Group ID' noWrapLabel>
-                            {groupDetails.group.groupId}
+                            {groupId}
                         </TableRow>
                         <TableRow label='Institution' noWrapLabel>
-                            {groupDetails.group.institution}
+                            {prefetchedGroup.institution}
                         </TableRow>
                         {accessToken && (
                             <TableRow label='Contact email' noWrapLabel>
-                                {groupDetails.group.contactEmail}
+                                {prefetchedGroup.contactEmail}
                             </TableRow>
                         )}
                         <TableRow label='Address' noWrapLabel>
-                            <PostalAddress address={groupDetails.group.address} />
+                            <PostalAddress address={prefetchedGroup.address} />
                         </TableRow>
                     </tbody>
                 </table>
@@ -287,22 +289,25 @@ const InnerGroupPage: FC<GroupPageProps> = ({
                     </form>
                     <div className='flex-1 overflow-y-auto'>
                         <ul>
-                            {groupDetails.users?.map((user) => (
-                                <li key={user.name} className='flex items-center gap-6 bg-gray-100 p-2 mb-2 rounded-sm'>
-                                    <span className='text-lg'>{user.name}</span>
-                                    {user.name !== username && (
+                            {users?.map((user) => (
+                                <li
+                                    key={user.username}
+                                    className='flex items-center gap-6 bg-gray-100 p-2 mb-2 rounded-sm'
+                                >
+                                    <span className='text-lg'>{user.username}</span>
+                                    {user.username !== username && (
                                         <Button
                                             onClick={() => {
                                                 displayConfirmationDialog({
-                                                    dialogText: `Are you sure you want to remove ${user.name} from the group ${groupName}?`,
+                                                    dialogText: `Are you sure you want to remove ${user.username} from the group ${groupName}?`,
                                                     onConfirmation: async () => {
-                                                        await removeFromGroup(user.name);
+                                                        await removeFromGroup(user.username);
                                                     },
                                                 });
                                             }}
                                             className='px-2 py-1 loculusColor text-white rounded-sm'
                                             title='Remove user from group'
-                                            aria-label={`Remove User ${user.name}`}
+                                            aria-label={`Remove User ${user.username}`}
                                         >
                                             Remove user
                                         </Button>
@@ -381,39 +386,39 @@ async function fetchTimeSeriesData(
 }
 
 /**
- * The group details, and actions to add or remove members. Errors are reported via `setErrorMessage`.
+ * The users of the group, and actions to add or remove them. Errors are reported via `setErrorMessage`.
  */
 function useGroupMembership(
     context: BackendContext,
-    prefetchedGroupDetails: GroupDetails,
+    { groupId, groupName }: Group,
+    prefetchedUsers: GroupUser[] | undefined,
     setErrorMessage: (message: string) => void,
 ) {
-    const { groupId, groupName } = prefetchedGroupDetails.group;
-
-    const groupDetails = useBackendQuery(
+    const users = useBackendQuery(
         context,
-        'getGroupDetails',
+        'getGroupUsers',
         { groupId },
         {
             enabled: false,
-            initialData: prefetchedGroupDetails,
+            initialData: prefetchedUsers,
             // eslint-disable-next-line @typescript-eslint/no-deprecated -- Supported in TanStack Query v4; move to a useEffect on `error` when upgrading to v5.
-            onError: (error) => setErrorMessage(`Failed to query Group ${groupName}: ${getErrorMessage(error)}`),
+            onError: (error) =>
+                setErrorMessage(`Failed to query users of group ${groupName}: ${getErrorMessage(error)}`),
         },
     );
-    const refetchGroupDetails = () => groupDetails.refetch();
+    const refetchUsers = () => users.refetch();
 
     const addUser = useBackendMutation(context, 'addUserToGroup', {
-        onSuccess: refetchGroupDetails,
+        onSuccess: refetchUsers,
         onError: (error) => setErrorMessage(`Failed to add user to group: ${getErrorMessage(error)}`),
     });
     const removeUser = useBackendMutation(context, 'removeUserFromGroup', {
-        onSuccess: refetchGroupDetails,
+        onSuccess: refetchUsers,
         onError: (error) => setErrorMessage(`Failed to leave group: ${getErrorMessage(error)}`),
     });
 
     return {
-        groupDetails: groupDetails.data ?? prefetchedGroupDetails,
+        users: users.data,
         // Errors are already reported in `onError`
         addUserToGroup: (username: string) => addUser.mutateAsync({ groupId, username }).catch(() => undefined),
         removeFromGroup: (username: string) => removeUser.mutateAsync({ groupId, username }).catch(() => undefined),

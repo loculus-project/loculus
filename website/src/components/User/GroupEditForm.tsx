@@ -2,19 +2,19 @@ import { type FC } from 'react';
 
 import { routes } from '../../routes/routes.ts';
 import { backendApi } from '../../services/backendApi.ts';
-import type { GroupDetails, NewGroup } from '../../types/backend.ts';
+import type { Group, NewGroup } from '../../types/backend.ts';
 import { type ClientConfig } from '../../types/runtimeConfig.ts';
 import { GroupForm } from '../Group/GroupForm.tsx';
 import { withQueryProvider } from '../common/withQueryProvider.tsx';
 
 interface GroupEditFormProps {
-    prefetchedGroupDetails: GroupDetails;
+    prefetchedGroup: Group;
     clientConfig: ClientConfig;
     accessToken: string;
 }
 
-const InnerGroupEditForm: FC<GroupEditFormProps> = ({ prefetchedGroupDetails, clientConfig, accessToken }) => {
-    const { groupId, ...groupInfo } = prefetchedGroupDetails.group;
+const InnerGroupEditForm: FC<GroupEditFormProps> = ({ prefetchedGroup, clientConfig, accessToken }) => {
+    const { groupId, ...groupInfo } = prefetchedGroup;
 
     const backend = backendApi(clientConfig.backendUrl, accessToken);
 
