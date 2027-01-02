@@ -83,6 +83,14 @@ Raw reads submissions go through `validate_raw_reads_submission`, which checks:
 2. For BAM, extract and account for primary reads with samtools.
 3. Screen for human contamination with Deacon.
 
+A problem in one step does not stop the later steps, so submitters see all problems at
+once. Only a wrong file type or number of files is reported on its own, before anything
+is downloaded. A file with damaged compression is not checked further.
+
+readtools stops at its first problem. When a pair fails, each file is checked again on its
+own, so that every file gets its own message. If a later step fails internally, the
+problems found so far are still returned.
+
 readtools and Deacon are existing dependencies used for FASTQ validation and human-read
 screening. BAM support reuses both and adds samtools to fully read the BAM and extract
 temporary FASTA inputs for Deacon.
