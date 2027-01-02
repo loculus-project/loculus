@@ -131,12 +131,14 @@ In a loop:
 
 - Get sequences in `submission_table` in state READY_TO_SUBMIT
   - if (bioprojectAccession exists in the metadata): only consider entries in the `project_table` for (group_id, organism) with this bioproject accession
+  - else if (an earlier version of the accession already has a project): only consider the project of the latest such version
+  - else: only consider the default project for (group_id, organism), i.e. the one created by us (`submitter_provided` is false)
   - if (there exists exactly one corresponding entry in the `project_table`):
     - if (entry is in status SUBMITTED): update `submission_table` to SUBMITTED_PROJECT (add center_name and project_id).
     - else: wait
-  - else: create a project entry in `project_table` for (group_id, organism) (with the bioprojectAccession as result if it exists in the metadata) -> creates a unique `project_id`.
+  - else: create a project entry in `project_table` for (group_id, organism) (with the bioprojectAccession as result and `submitter_provided` set to true if it exists in the metadata) -> creates a unique `project_id`.
 - Get entries in `project_table` in state READY, get the group info from Loculus
-  - if (entry already has a bioproject accession): check that it exists and is public in ENA, set status to SUBMITTED, else set status to HAS_ERRORS
+  - if (entry is `submitter_provided`): check that it exists and is public in ENA, set status to SUBMITTED, else set status to HAS_ERRORS
   - else: prepare submission object, set status to SUBMITTING
     - if (submission succeeds): set status to SUBMITTED and fill in results: the result of a successful submission is `bioproject_accession` and an ena-internal `ena_submission_accession`.
     - else: set status to HAS_ERRORS and fill in errors
@@ -155,10 +157,10 @@ In a loop
   - if (there exists an entry in the `sample_table` for the corresponding (accession, version)):
     - if (entry is in status SUBMITTED): update `submission_table` to SUBMITTED_SAMPLE.
     - else: wait
-  - else: create sample entry in `sample_table` for (accession, version) (with the biosampleAccession as result if it exists in the metadata).
+  - else: create sample entry in `sample_table` for (accession, version) (with the biosampleAccession as result and `submitter_provided` set to true if it exists in the metadata). A biosampleAccession that we created ourselves for an earlier version of the same accession is not treated as submitter provided, so the sample is still revised.
 - Get entries in `sample_table` in state READY
   - if (entry is a revision but not the latest version of the accession): skip
-  - if (entry already has a biosample accession): check that it exists and is public in ENA, set status to SUBMITTED, else set status to HAS_ERRORS
+  - if (entry is `submitter_provided`): check that it exists and is public in ENA, set status to SUBMITTED, else set status to HAS_ERRORS
   - else: prepare submission object, set status to SUBMITTING. The sample alias is `{accession}:{organism}:{unique_project_suffix}` (independent of the version), revisions are sent to ENA as a `MODIFY` of the existing sample.
     - if (submission succeeds): set status to SUBMITTED and fill in results, the results of a successful submission are a `biosample_accession` (starting with SAM) and an ena-internal `ena_submission_accession`.
     - else: set status to HAS_ERRORS and fill in errors
@@ -170,7 +172,7 @@ In a loop
 - Get sequences in `submission_table` in state SUBMITTED_SAMPLE and `submit_raw_reads` True (the sequence has raw read files or an insdcRawReadsAccession).
   - if (there exists an entry in the `raw_reads_table` for the corresponding (accession, version)):
     - if (entry is in status SUBMITTED): update `submission_table` to SUBMITTED_RAW_READS.
-  - else: create entry in `raw_reads_table` for (accession, version) (with the insdcRawReadsAccession as result if it exists in the metadata).
+  - else: create entry in `raw_reads_table` for (accession, version) (with the insdcRawReadsAccession as result and `submitter_provided` set to true if it exists in the metadata). An insdcRawReadsAccession that we created ourselves for an earlier version of the same accession is not marked as submitter provided.
 - Get entries in `raw_reads_table` in state READY
   - if (entry already has a run accession): check that it exists and is public in ENA, set status to SUBMITTED, else set status to HAS_ERRORS (also if the entry has both a run accession and raw read files)
   - if (entry is a revision):
@@ -226,7 +228,7 @@ Runs a FastAPI server (default `127.0.0.1:5000`, configurable via `ena_depositio
 
 A new version of a sequence is added to the `submission_table` as its own (accession, version) entry and goes through all steps again. An entry with version > 1 is treated as a revision if another version of the same accession is in the `submission_table`. Note that the pipeline does not wait for the previous version to have finished submission before processing the revision.
 
-- **Project**: the existing project for (group_id, organism) is reused, so the revision gets the bioproject accession immediately.
+- **Project**: the project of the previous version is reused, so the revision gets the bioproject accession immediately. Assemblies cannot be moved to another bioproject once they are live: if the submitter provides a different bioproject accession the assembly revision is set to `HAS_ERRORS`.
 - **Sample**: the sample is resubmitted as a `MODIFY` of the existing ENA sample (same alias), this returns the same biosample accession. Note it is ok to send a modify request even if there are no biosample changes between versions. The previous version must already have been created in ENA for this to succeed.
 - **Raw reads**: only resubmitted if the raw read files changed, otherwise the results of the last version are copied.
 - **Assembly**: only resubmitted if the data that would be sent to ENA changed (see above), otherwise the status and results of the last version are copied. Note that ENA does not allow revisions of assemblies if the consensus sequence has not changed (this is most likely because unlike the biosample assemblies are versioned), additionally it is not possible to revise a consensus sequence back to a previous version. If the last version is still in state WAITING the revision will poll ENA for the same `erz_accession`. If `allow_revision_with_manifest_changes` is False, revision of metadata fields in the assembly manifest is not possible programmatically (an email must be sent to ENA) - the pipeline will set the assembly revision entry to the `HAS_ERRORS` state and we will receive a slack notification.

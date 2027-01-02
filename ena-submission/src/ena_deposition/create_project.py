@@ -34,6 +34,7 @@ from .submission_db_helper import (
     db_init,
     find_conditions_in_db,
     find_errors_or_stuck_in_db,
+    get_previous_project_id,
     retry_failed_submissions_for_matching_errors,
     set_accession_does_not_exist_error,
     update_db_where_conditions,
@@ -147,9 +148,11 @@ def sync_state_with_submission_table(db_engine: Engine, config: Config):
     1. Find all entries in submission_table in state READY_TO_SUBMIT
     2. If (exists entry/entries in the project_table for (group_id, organism)):
     a.      If (exists "bioproject" in "metadata") filter to that entry
-    b.      If (in state SUBMITTED) update state in submission_table to SUBMITTED_PROJECT
+    b.      Else if (an earlier version has a project) filter to that entry
+    c.      Else filter to the default project, i.e. the one created by us
+    d.      If (in state SUBMITTED) update state in submission_table to SUBMITTED_PROJECT
     3. Else create corresponding entry in project_table in state READY
-            (add "bioproject" to result if exists in metadata)
+            (add "bioproject" to result and set submitter_provided if exists in metadata)
     """
     conditions = {"status_all": StatusAll.READY_TO_SUBMIT}
     ready_to_submit = find_conditions_in_db(db_engine, SubmissionTableEntry, conditions=conditions)
@@ -176,8 +179,19 @@ def sync_state_with_submission_table(db_engine: Engine, config: Config):
                 if project.result
                 and project.result.get(EnaResultField.BIOPROJECT) == submitter_provided_bioproject
             ]
+        # Live assemblies cannot be moved to another project, so revisions keep their project
+        elif previous_project_id := get_previous_project_id(db_engine, row.pkey):
+            corresponding_project = [
+                project
+                for project in existing_corresponding_projects
+                if project.project_id == previous_project_id
+            ]
         else:
-            corresponding_project = existing_corresponding_projects
+            corresponding_project = [
+                project
+                for project in existing_corresponding_projects
+                if not project.submitter_provided
+            ]
 
         if len(corresponding_project) == 1 and corresponding_project[0].status == str(
             Status.SUBMITTED
@@ -216,6 +230,7 @@ def sync_state_with_submission_table(db_engine: Engine, config: Config):
                 result={EnaResultField.BIOPROJECT: submitter_provided_bioproject}
                 if submitter_provided_bioproject
                 else None,
+                submitter_provided=bool(submitter_provided_bioproject),
             ),
         )
         if project_row is None:
@@ -260,7 +275,7 @@ def project_table_create(
             logger.error(f"Was unable to get group info for group: {row.group_id}, {e}")
             continue
 
-        if row.result and row.result.get(EnaResultField.BIOPROJECT):
+        if row.submitter_provided:
             update_with_existing_bioproject(
                 db_engine, config, row, center_name=group_info.institution
             )

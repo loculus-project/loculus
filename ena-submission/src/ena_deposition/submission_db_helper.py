@@ -158,6 +158,8 @@ class ProjectTableEntry(Base):
     finished_at: Mapped[datetime | None] = mapped_column(default=None)
     center_name: Mapped[str | None] = mapped_column(default=None)
     result: Mapped[dict[str, str | Sequence[str]] | None] = mapped_column(JSONB, default=None)
+    # True if the accession was provided by the submitter, False if created by us.
+    submitter_provided: Mapped[bool] = mapped_column(default=False)
     ena_first_publicly_visible: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=None
     )
@@ -187,6 +189,8 @@ class SampleTableEntry(Base):
     started_at: Mapped[datetime] = mapped_column(default_factory=lambda: datetime.now(tz=pytz.utc))
     finished_at: Mapped[datetime | None] = mapped_column(default=None)
     result: Mapped[dict[str, str | Sequence[str]] | None] = mapped_column(JSONB, default=None)
+    # True if the accession was provided by the submitter, False if created by us.
+    submitter_provided: Mapped[bool] = mapped_column(default=False)
     ena_first_publicly_visible: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=None
     )
@@ -216,6 +220,8 @@ class RawReadsTableEntry(Base):
     started_at: Mapped[datetime] = mapped_column(default_factory=lambda: datetime.now(tz=pytz.utc))
     finished_at: Mapped[datetime | None] = mapped_column(default=None)
     result: Mapped[dict[str, str | Sequence[str]] | None] = mapped_column(JSONB, default=None)
+    # True if the accession was provided by the submitter, False if created by us.
+    submitter_provided: Mapped[bool] = mapped_column(default=False)
     ena_run_first_publicly_visible: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=None
     )
@@ -571,6 +577,39 @@ def get_last_entry(db_engine: Engine, accession_version: AccessionVersion) -> Su
         raise RuntimeError(error_msg)
 
     return last_version_rows[0]
+
+
+def get_previous_project_id(db_engine: Engine, seq_key: AccessionVersion) -> int | None:
+    """Return the project_id used by earlier versions of *seq_key*, if any."""
+    conditions = {"accession": seq_key.accession}
+    earlier = [
+        row
+        for row in find_conditions_in_db(db_engine, SubmissionTableEntry, conditions)
+        if row.version < seq_key.version and row.project_id
+    ]
+    if not earlier:
+        return None
+    return max(earlier, key=lambda row: row.version).project_id
+
+
+def is_biosample_created_by_us(db_engine: Engine, accession: Accession, biosample: str) -> bool:
+    """Return True if we created *biosample* for any version of *accession*."""
+    rows = find_conditions_in_db(
+        db_engine,
+        SampleTableEntry,
+        conditions={"accession": accession, "submitter_provided": False},
+    )
+    return any(row.result and row.result.get(EnaResultField.BIOSAMPLE) == biosample for row in rows)
+
+
+def is_run_created_by_us(db_engine: Engine, accession: Accession, run: str) -> bool:
+    """Return True if we created *run* for any version of *accession*."""
+    rows = find_conditions_in_db(
+        db_engine,
+        RawReadsTableEntry,
+        conditions={"accession": accession, "submitter_provided": False},
+    )
+    return any(row.result and row.result.get(EnaResultField.RUN) == run for row in rows)
 
 
 def get_project_and_sample_results(

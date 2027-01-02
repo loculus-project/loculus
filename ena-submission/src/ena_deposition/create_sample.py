@@ -1,6 +1,7 @@
 import logging
 import re
 import threading
+from collections import Counter
 from dataclasses import asdict
 from datetime import datetime
 
@@ -33,6 +34,7 @@ from .submission_db_helper import (
     db_init,
     find_conditions_in_db,
     find_errors_or_stuck_in_db,
+    is_biosample_created_by_us,
     is_latest_revision,
     is_revision,
     retry_failed_submissions_for_matching_errors,
@@ -204,9 +206,8 @@ def sync_state_with_submission_table(db_engine: Engine, config: Config):
     1. Find all entries in submission_table in state SUBMITTED_PROJECT
     2. If (exists an entry in the sample_table for (accession, version)):
     a.      If (in state SUBMITTED) update state in submission_table to SUBMITTED_SAMPLE
-    3. If (exists config.loculus_accession_fields.biosample in "metadata"):
-        create entry in sample_table, update state to SUBMITTED_SAMPLE
-    4. Else create corresponding entry in sample_table
+    3. Else create corresponding entry in sample_table. If "metadata" contains a biosample
+        that we did not create for this accession: add it to result, set submitter_provided
     """
     # Check submission_table for newly added sequences
     conditions = {"status_all": StatusAll.SUBMITTED_PROJECT}
@@ -214,6 +215,8 @@ def sync_state_with_submission_table(db_engine: Engine, config: Config):
     logger.debug(
         f"Found {len(ready_to_submit)} entries in submission_table in status SUBMITTED_PROJECT"
     )
+
+    unsubmitted_sample_statuses: Counter[str] = Counter()
     for row in ready_to_submit:
         seq_key = asdict(row.pkey)
 
@@ -232,10 +235,7 @@ def sync_state_with_submission_table(db_engine: Engine, config: Config):
             )
             continue
         if len(corresponding_sample) == 1:
-            logger.debug(
-                f"Entry for {seq_key} already exists in sample_table with status "
-                f"{corresponding_sample[0].status}, not updating submission_table status."
-            )
+            unsubmitted_sample_statuses[str(corresponding_sample[0].status)] += 1
             continue
         if len(corresponding_sample) > 1:
             logger.error(
@@ -243,16 +243,24 @@ def sync_state_with_submission_table(db_engine: Engine, config: Config):
                 "submission_table status or adding to sample_table."
             )
             continue
-        biosample = None
         # TODO(#6845): remove this and prevent users from submitting `biosampleAccession` once
         # raw read submission is fully implemented and tested
-        if row and row.seq_metadata.get(config.loculus_accession_fields.biosample):
-            biosample = row.seq_metadata[config.loculus_accession_fields.biosample]
+        biosample = row.seq_metadata.get(config.loculus_accession_fields.biosample)
+        if biosample and is_biosample_created_by_us(db_engine, row.accession, biosample):
+            # Submitter re-sent our own biosample in a revision, still submit sample changes
+            biosample = None
         add_to_db(
             db_engine,
             SampleTableEntry(
-                **seq_key, result={EnaResultField.BIOSAMPLE: biosample} if biosample else None
+                **seq_key,
+                result={EnaResultField.BIOSAMPLE: biosample} if biosample else None,
+                submitter_provided=bool(biosample),
             ),
+        )
+    if unsubmitted_sample_statuses:
+        logger.debug(
+            f"{unsubmitted_sample_statuses.total()} entries already in sample_table but not yet "
+            f"SUBMITTED, by status: {dict(unsubmitted_sample_statuses)}"
         )
 
 
@@ -287,7 +295,7 @@ def sample_table_create(db_engine: Engine, config: Config):
 
         # TODO(#6845): remove this and prevent users from submitting `biosampleAccession` once raw
         # read submission is fully implemented and tested
-        if row.result and row.result.get(EnaResultField.BIOSAMPLE):
+        if row.submitter_provided:
             update_with_existing_biosample(db_engine, sample_data_in_submission_table[0], config)
             continue
 
