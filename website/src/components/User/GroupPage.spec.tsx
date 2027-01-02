@@ -4,19 +4,15 @@ import { describe, expect, test } from 'vitest';
 import { GroupPage } from './GroupPage';
 import { testAccessToken, testConfig, testDatabaseName, testGroups, testUser } from '../../../vitest.setup';
 
-const DUMMY_GROUP_DETAILS = {
-    group: testGroups[0],
-    users: [testUser],
-};
-
 describe('GroupPage', () => {
     test('test authenticated can edit view', () => {
         render(
             <GroupPage
-                prefetchedGroupDetails={DUMMY_GROUP_DETAILS}
+                prefetchedGroup={testGroups[0]}
+                prefetchedUsers={[testUser]}
                 clientConfig={testConfig.public}
                 accessToken={testAccessToken}
-                username={testUser.name}
+                username={testUser.username}
                 userGroups={testGroups}
                 organisms={[]}
                 databaseName={testDatabaseName}
@@ -36,10 +32,11 @@ describe('GroupPage', () => {
     test('test authenticated cannot edit view', () => {
         render(
             <GroupPage
-                prefetchedGroupDetails={DUMMY_GROUP_DETAILS}
+                prefetchedGroup={testGroups[0]}
+                prefetchedUsers={[testUser]}
                 clientConfig={testConfig.public}
                 accessToken={testAccessToken}
-                username={testUser.name}
+                username={testUser.username}
                 userGroups={[]}
                 organisms={[]}
                 databaseName={testDatabaseName}
@@ -59,7 +56,8 @@ describe('GroupPage', () => {
     test('test unauthenticated view', () => {
         render(
             <GroupPage
-                prefetchedGroupDetails={DUMMY_GROUP_DETAILS}
+                prefetchedGroup={testGroups[0]}
+                prefetchedUsers={undefined}
                 clientConfig={testConfig.public}
                 accessToken=''
                 username=''

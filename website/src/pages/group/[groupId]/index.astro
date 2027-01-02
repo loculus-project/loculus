@@ -1,4 +1,6 @@
 ---
+import { ok, Result } from 'neverthrow';
+
 import { GroupPage } from '../../../components/User/GroupPage';
 import ErrorBox from '../../../components/common/ErrorBox.tsx';
 import { getConfiguredOrganisms, getRuntimeConfig, getSchema, getWebsiteConfig } from '../../../config';
@@ -35,8 +37,11 @@ if (isNaN(groupId)) {
 }
 
 const backendApi = serverBackendApi(accessToken);
-const groupDetailsResult = await backendApi.getGroupDetails({ groupId });
-const userGroupsResponse = await backendApi.getGroupsOfUser();
+const [groupResult, groupUsersResult, userGroupsResponse] = await Promise.all([
+    backendApi.getGroup({ groupId }),
+    accessToken !== undefined ? backendApi.getGroupUsers({ groupId }) : ok(undefined),
+    backendApi.getGroupsOfUser(),
+]);
 const userGroups = userGroupsResponse.match(
     (groups) => groups,
     () => [],
@@ -44,16 +49,17 @@ const userGroups = userGroupsResponse.match(
 ---
 
 <BaseLayout
-    title={groupDetailsResult.match(
-        (groupDetails) => groupDetails.group.groupName,
+    title={groupResult.match(
+        (group) => group.groupName,
         () => 'Group error',
     )}
     activeTopNavigationItem='account'
 >
-    {groupDetailsResult.match(
-        (groupDetails) => (
+    {Result.combine([groupResult, groupUsersResult]).match(
+        ([group, groupUsers]) => (
             <GroupPage
-                prefetchedGroupDetails={groupDetails}
+                prefetchedGroup={group}
+                prefetchedUsers={groupUsers}
                 accessToken={accessToken}
                 clientConfig={clientConfig}
                 username={username}

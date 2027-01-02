@@ -18,17 +18,17 @@ if (isNaN(groupId)) {
     });
 }
 
-const groupDetailsResult = await serverBackendApi(accessToken).getGroupDetails({ groupId });
+const groupResult = await serverBackendApi(accessToken).getGroup({ groupId });
 ---
 
 <BaseLayout title='Edit group' activeTopNavigationItem='account'>
     {!accessToken ? (
         <NeedToLogin message='You need to be logged in to edit this group.' />
     ) : (
-        groupDetailsResult.match(
-            (groupDetails) => (
+        groupResult.match(
+            (group) => (
                 <GroupEditForm
-                    prefetchedGroupDetails={groupDetails}
+                    prefetchedGroup={group}
                     accessToken={accessToken}
                     clientConfig={clientConfig}
                     client:load

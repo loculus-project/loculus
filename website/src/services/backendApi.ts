@@ -12,7 +12,7 @@ import {
     type EditedSequenceEntryData,
     getSequencesResponse,
     group,
-    groupDetails,
+    groupUser,
     info,
     type NewGroup,
     pipelineVersionStatistics,
@@ -51,6 +51,8 @@ export type GetReviewDataQueries = {
     page: number;
     size: number;
 };
+
+const V1 = 'v1alpha';
 
 type Organism = { organism: string };
 type SeqSetVersion = { seqSetId: string; version: number | string };
@@ -181,7 +183,7 @@ export function backendApi(backendUrl: string, accessToken?: string) {
         getGroupsOfUser: (_params?: undefined, { signal }: RequestOptions = {}) =>
             sendRequest(backendUrl, {
                 method: 'get',
-                path: '/user/groups',
+                path: `/${V1}/me/groups`,
                 headers,
                 signal,
                 responseSchema: z.array(group),
@@ -191,26 +193,35 @@ export function backendApi(backendUrl: string, accessToken?: string) {
         getGroups: ({ name }: { name?: string } = {}, { signal }: RequestOptions = {}) =>
             sendRequest(backendUrl, {
                 method: 'get',
-                path: '/groups',
+                path: `/${V1}/groups`,
                 params: { name },
                 headers,
                 signal,
                 responseSchema: z.array(group),
             }),
 
-        getGroupDetails: ({ groupId }: { groupId: number }, { signal }: RequestOptions = {}) =>
+        getGroup: ({ groupId }: { groupId: number }, { signal }: RequestOptions = {}) =>
             sendRequest(backendUrl, {
                 method: 'get',
-                path: apiPath`/groups/${groupId}`,
+                path: apiPath`/${V1}/groups/${groupId}`,
                 headers,
                 signal,
-                responseSchema: groupDetails,
+                responseSchema: group,
+            }),
+
+        getGroupUsers: ({ groupId }: { groupId: number }, { signal }: RequestOptions = {}) =>
+            sendRequest(backendUrl, {
+                method: 'get',
+                path: apiPath`/${V1}/groups/${groupId}/users`,
+                headers,
+                signal,
+                responseSchema: z.array(groupUser),
             }),
 
         createGroup: (newGroup: NewGroup) =>
             sendRequest(backendUrl, {
                 method: 'post',
-                path: '/groups',
+                path: `/${V1}/groups`,
                 data: newGroup,
                 headers,
                 responseSchema: group,
@@ -219,17 +230,25 @@ export function backendApi(backendUrl: string, accessToken?: string) {
         editGroup: ({ groupId, ...newGroup }: NewGroup & { groupId: number }) =>
             sendRequest(backendUrl, {
                 method: 'put',
-                path: apiPath`/groups/${groupId}`,
+                path: apiPath`/${V1}/groups/${groupId}`,
                 data: newGroup,
                 headers,
                 responseSchema: group,
             }),
 
         addUserToGroup: ({ groupId, username }: { groupId: number; username: string }) =>
-            sendRequest(backendUrl, { method: 'put', path: apiPath`/groups/${groupId}/users/${username}`, headers }),
+            sendRequest(backendUrl, {
+                method: 'put',
+                path: apiPath`/${V1}/groups/${groupId}/users/${username}`,
+                headers,
+            }),
 
         removeUserFromGroup: ({ groupId, username }: { groupId: number; username: string }) =>
-            sendRequest(backendUrl, { method: 'delete', path: apiPath`/groups/${groupId}/users/${username}`, headers }),
+            sendRequest(backendUrl, {
+                method: 'delete',
+                path: apiPath`/${V1}/groups/${groupId}/users/${username}`,
+                headers,
+            }),
 
         // ---------------------------------------------------------------- seqsets
         getSeqSetsOfUser: (_params?: undefined, { signal }: RequestOptions = {}) =>

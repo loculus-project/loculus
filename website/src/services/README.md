@@ -24,29 +24,29 @@ Response schemas are zod schemas in `src/types/` (e.g. `types/backend.ts`, `type
 inferred type:
 
 ```ts
-export const groupDetails = z.object({ group /* , ... */ });
-export type GroupDetails = z.infer<typeof groupDetails>;
+export const groupUser = z.object({ username: z.string() });
+export type GroupUser = z.infer<typeof groupUser>;
 ```
 
 ### 2. Add the endpoint to `backendApi.ts`
 
 Add a function to the object returned by `backendApi`, in the section of its domain (submission, groups, seqsets, ...).
-For example, this is how `getGroupDetails` and `editGroup` are defined:
+For example, this is how `getGroupUsers` and `editGroup` are defined:
 
 ```ts
-getGroupDetails: ({ groupId }: { groupId: number }, { signal }: RequestOptions = {}) =>
+getGroupUsers: ({ groupId }: { groupId: number }, { signal }: RequestOptions = {}) =>
     sendRequest(backendUrl, {
         method: 'get',
-        path: apiPath`/groups/${groupId}`,
+        path: apiPath`/${V1}/groups/${groupId}/users`,
         headers,
         signal,
-        responseSchema: groupDetails,
+        responseSchema: z.array(groupUser),
     }),
 
 editGroup: ({ groupId, ...newGroup }: NewGroup & { groupId: number }) =>
     sendRequest(backendUrl, {
         method: 'put',
-        path: apiPath`/groups/${groupId}`,
+        path: apiPath`/${V1}/groups/${groupId}`,
         data: newGroup,
         headers,
         responseSchema: group,
@@ -68,7 +68,8 @@ Conventions:
   (see `getSeqSetRecords`).
 - **Multipart uploads:** pass `data: toFormData(files)`. **File downloads:** pass `responseType: 'blob'` and
   `responseSchema: z.instanceof(Blob)`; error responses stay readable for `getErrorMessage`.
-- **Name the function after the operation** (`getGroupDetails`, `approveProcessedData`), not after the URL.
+- **Endpoints of the v1 API** start with `/${V1}`, the version prefix defined at the top of `backendApi.ts`.
+- **Name the function after the operation** (`getGroupUsers`, `approveProcessedData`), not after the URL.
 
 That's it: the endpoint can now be used everywhere below.
 
@@ -81,12 +82,12 @@ returns a `Result<T, ProblemDetail>` instead of throwing. Errors are logged and 
 ---
 import { serverBackendApi } from '../../../services/serverApi.ts';
 
-const groupDetailsResult = await serverBackendApi(accessToken).getGroupDetails({ groupId });
+const groupResult = await serverBackendApi(accessToken).getGroup({ groupId });
 ---
 
-{groupDetailsResult.match(
-    (groupDetails) => (
-        <GroupEditForm prefetchedGroupDetails={groupDetails} client:load />
+{groupResult.match(
+    (group) => (
+        <GroupEditForm prefetchedGroup={group} client:load />
     ),
     (problemDetail) => (
         <ErrorBox>Failed to fetch group details: {problemDetail.detail}</ErrorBox>
@@ -192,7 +193,7 @@ Mock requests at the network level with [MSW](https://mswjs.io/) and `testServer
 and client-side code:
 
 ```ts
-testServer.use(http.get(`${testConfig.serverSide.backendUrl}/groups/1`, () => Response.json(groupDetails)));
+testServer.use(http.get(`${testConfig.serverSide.backendUrl}/v1alpha/groups/1`, () => Response.json(group)));
 ```
 
 `mockRequest.backend` and `mockRequest.lapis` in `vitest.setup.ts` contain handlers for common endpoints.

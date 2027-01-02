@@ -163,7 +163,7 @@ const backendRequestMocks = {
     },
     getGroupsOfUser: (statusCode: number = 200, response: unknown = [{ groupName: DEFAULT_GROUP_NAME }]) => {
         testServer.use(
-            http.get(`${testConfig.serverSide.backendUrl}/user/groups`, () => {
+            http.get(`${testConfig.serverSide.backendUrl}/v1alpha/me/groups`, () => {
                 return new Response(JSON.stringify(response), {
                     status: statusCode,
                 });
@@ -328,7 +328,7 @@ const lapisRequestMocks = {
     },
 };
 
-export const testUser = { name: 'testUser' };
+export const testUser = { username: 'testUser' };
 
 export const testGroups: Group[] = [
     {
