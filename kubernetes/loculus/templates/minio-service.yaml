@@ -9,7 +9,12 @@ spec:
   {{- template "loculus.serviceType" . }}
   selector:
     app: loculus
+    {{- if and .Values.runDevelopmentMainDatabase (not .Values.developmentDatabasePersistence) }}
+    # MinIO runs in the loculus-database pod so the two stores are recreated together.
+    component: database
+    {{- else }}
     component: minio
+    {{- end }}
   ports:
     - port: 8084
       targetPort: 9000

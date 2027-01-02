@@ -41,6 +41,11 @@ spec:
               path: "/liveness"
               port: "http"
             periodSeconds: 10
+            {{- if and $.Values.runDevelopmentMainDatabase (not $.Values.developmentDatabasePersistence) }}
+            # The empty-schema query is allowed 2s. Give the probe time to record
+            # "unreachable" instead of killing the probe while the query is in flight.
+            timeoutSeconds: 5
+            {{- end }}
           readinessProbe:
             httpGet:
               path: "/readiness"
@@ -70,6 +75,13 @@ spec:
             - "--spring.datasource.password=$(DB_PASSWORD)"
             - "--spring.datasource.url=$(DB_URL)"
             - "--spring.datasource.username=$(DB_USERNAME)"
+            {{- if and $.Values.runDevelopmentMainDatabase (not $.Values.developmentDatabasePersistence) }}
+            # The dev database stand-in is empty after its pod is recreated. Flyway
+            # runs only at process start, so fail liveness until this process is
+            # replaced. The indicator stays up when the database is unreachable.
+            - "--loculus.health.restart-on-empty-schema=true"
+            - "--management.endpoint.health.group.liveness.include=livenessState,ephemeralSchema"
+            {{- end }}
             - "--spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://loculus-keycloak-service:8083/realms/loculus/protocol/openid-connect/certs"
             - {{ printf "--spring.security.oauth2.resourceserver.jwt.issuer-uri=%s/realms/loculus" (include "loculus.keycloakUrl" . | trimSuffix "/") | quote }}
             - "--loculus.cleanup.task.reset-stale-in-processing-after-seconds={{- .Values.preprocessingTimeout | default 120 }}"

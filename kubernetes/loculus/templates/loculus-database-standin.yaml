@@ -1,4 +1,17 @@
 {{- if .Values.runDevelopmentMainDatabase }}
+{{- $coupleDevStores := and .Values.s3.enabled .Values.runDevelopmentS3 (not .Values.developmentDatabasePersistence) }}
+{{- if $coupleDevStores }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dev-store-sync
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+data:
+  dev-store-sync.sh: |
+{{ .Files.Get "scripts/dev-store-sync.sh" | indent 4 }}
+---
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -25,6 +38,13 @@ spec:
         component: database
     spec:
       {{- include "loculus.podScheduling" . | nindent 6 }}
+      {{- if $coupleDevStores }}
+      # Postgres and MinIO lose their data when their own container is recreated.
+      # Sharing a pod makes a drain or eviction recreate both, and dev-store-sync
+      # restarts the other container when only one of them dies. See
+      # scripts/dev-store-sync.sh.
+      shareProcessNamespace: true
+      {{- end }}
       containers:
       - name: database
         image: "{{ $.Values.images.postgres.repository }}:{{ $.Values.images.postgres.tag }}"
@@ -54,10 +74,86 @@ spec:
         volumeMounts:
         - name: init-scripts
           mountPath: /docker-entrypoint-initdb.d
+      {{- if $coupleDevStores }}
+      - name: minio
+        image: "{{ $.Values.images.minio.repository }}:{{ $.Values.images.minio.tag }}"
+        imagePullPolicy: "{{ $.Values.images.minio.pullPolicy }}"
+        {{- include "loculus.resources" (list "minio" $.Values) | nindent 8 }}
+        args: ["server", "/data"]
+        ports:
+          - containerPort: 9000
+        env:
+          - name: MINIO_ROOT_USER
+            valueFrom:
+              secretKeyRef:
+                name: s3-bucket
+                key: accessKey
+          - name: MINIO_ROOT_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: s3-bucket
+                key: secretKey
+        readinessProbe:
+          httpGet:
+            path: /minio/health/ready
+            port: 9000
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 6
+        lifecycle:
+          postStart:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -e
+                  attempt=0
+                  until mc alias set local http://localhost:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" \
+                    && mc mb --ignore-existing local/{{ .Values.s3.bucket.bucket }} \
+                    && mc anonymous set-json /policy/policy.json local/{{ .Values.s3.bucket.bucket }}; do
+                    attempt=$((attempt + 1))
+                    if [ "$attempt" -ge 60 ]; then
+                      echo "Could not set up bucket {{ .Values.s3.bucket.bucket }} after 60 attempts" >&2
+                      exit 1
+                    fi
+                    sleep 2
+                  done
+                  echo "Bucket {{ .Values.s3.bucket.bucket }} ensured."
+        volumeMounts:
+          - name: policy-volume
+            mountPath: /policy
+      - name: dev-store-sync
+        image: "{{ $.Values.images.busybox.repository }}:{{ $.Values.images.busybox.tag }}"
+        imagePullPolicy: "{{ $.Values.images.busybox.pullPolicy }}"
+        command: ["/bin/sh", "/scripts/dev-store-sync.sh"]
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            memory: 32Mi
+        volumeMounts:
+          - name: dev-store-sync-script
+            mountPath: /scripts
+            readOnly: true
+          - name: dev-store-sync
+            mountPath: /dev-store-sync
+      {{- end }}
       volumes:
       - name: init-scripts
         configMap:
           name: loculus-database-init
+      {{- if $coupleDevStores }}
+      - name: policy-volume
+        configMap:
+          name: minio-policies
+      - name: dev-store-sync-script
+        configMap:
+          name: dev-store-sync
+      - name: dev-store-sync
+        emptyDir: {}
+      {{- end }}
 ---
 apiVersion: v1
 kind: ConfigMap
